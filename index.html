@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-j6QWUgt5mRv18uFQFdB1qME2YsRsLWuaJ3lbvVzj5yc='; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0svT9BdmupdgTYrrBkSDVo++BQz8h6XxchQC5o04u2M='; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <title>限定閲覧</title>
 <style>
 :root {
@@ -73,7 +73,6 @@ a { color: var(--accent); }
   border-radius: 8px; background: var(--paper); padding: 8px 12px; font-size: 13px;
 }
 .info-wrap:hover #infoTip, #infoBtn:focus-visible + #infoTip, #infoBtn[aria-expanded="true"] + #infoTip { display: block; }
-.version-bar { justify-content: center; flex-wrap: wrap; margin: 18px 12px 0; }
 .shell {
   max-width: 1360px; margin: auto; display: grid; gap: 28px; padding: 20px 24px 80px;
   grid-template-columns: 232px minmax(0, 1fr) 216px; align-items: start;
@@ -184,7 +183,52 @@ dialog label, dialog p { font-size: 14px; }
   .chapter { flex-shrink: 0; }
   .paper { padding: 24px 34px 40px 18px; }
   .annot-trigger { right: -29px; }
-  .version-bar .btn { padding-inline: 8px; }
+}
+
+.version-bar {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+  gap: 8px; margin: 18px 12px 0;
+}
+.version-tabs, .language-switch {
+  display: inline-flex; align-items: center; gap: 2px; padding: 2px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--soft, var(--line-soft));
+}
+.language-switch { border-radius: 999px; background: transparent; }
+.version-bar button {
+  min-height: 32px; min-width: 48px; padding: 3px 8px; border: 1px solid transparent;
+  border-radius: 6px; background: transparent; color: var(--secondary, var(--ink-2));
+  font-size: 13px; white-space: nowrap; transition: background 0.15s, color 0.15s;
+}
+.language-switch button { min-width: 50px; border-radius: 999px; }
+.version-bar button:not(:disabled):hover { color: var(--accent); }
+.version-bar button[aria-selected="true"], .version-bar button[aria-pressed="true"] {
+  background: var(--surface, var(--paper)); color: var(--accent); border-color: var(--line);
+}
+.language-switch button:disabled { opacity: 0.48; cursor: default; }
+.thesis-masthead {
+  margin: 0 0 32px; padding: 0 0 24px; border-bottom: 1px solid var(--line);
+}
+.thesis-masthead.compact { margin-bottom: 22px; padding-bottom: 16px; }
+.paper .thesis-masthead h1 {
+  margin: 6px 0 0; padding: 0; border: 0; font-family: inherit;
+  font-size: 25px; line-height: 1.5; letter-spacing: 0;
+}
+.paper .thesis-masthead :is(.affiliation, .author) {
+  text-align: left; margin: 0; color: var(--secondary, var(--ink-2));
+  font: 13px/1.5 var(--font-ui, var(--ui));
+}
+.paper .thesis-masthead .author { margin-top: 12px; }
+.thesis-keywords {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 8px; margin-top: 14px;
+  font: 12px/1.5 var(--font-ui, var(--ui)); color: var(--secondary, var(--ink-2));
+}
+.thesis-keywords .keyword {
+  border: 1px solid var(--line); border-radius: 5px; padding: 2px 7px;
+}
+.summary-30s .paper p { line-height: 1.95; }
+@media (max-width: 780px) {
+  .paper .thesis-masthead h1 { font-size: 22px; }
 }
 </style>
 </head>
@@ -255,20 +299,120 @@ dialog label, dialog p { font-size: 14px; }
     </div>
   </form>
 </dialog>
-<script>
-'use strict';
+<script>'use strict';
+
+const THESIS_VERSIONS = {
+  '30s': {label: '30秒', ja: '約 30 秒', zh: '约 30 秒'},
+  '5m': {label: '5分', ja: '約 5 分', zh: '约 5 分钟'},
+  full: {label: '全文'},
+};
+const THESIS_LANGUAGES = {ja: {label: '日本語', tag: 'ja'}, zh: {label: '中文', tag: 'zh-CN'}};
+
+function thesisLanguage(version, preferred) {
+  return version === 'full' ? 'ja' : preferred;
+}
+
+function thesisMetric(data, version, lang) {
+  const summary = data.summaries[version]?.[lang];
+  const count = (summary ? summary.chars : data.stats.bodyChars).toLocaleString() + ' 字';
+  return summary ? THESIS_VERSIONS[version][lang] + ' · ' + count : count;
+}
+
+function summaryLocation(id) {
+  // Legacy notes stay readable; their anchors are not reassigned to new paragraphs.
+  const match = /^summary_(30s|5m)(?:_(ja|zh))?$/.exec(id);
+  if (!match) return null;
+  const [, version, lang = 'zh'] = match;
+  return {version, lang, label: THESIS_VERSIONS[version].label + (lang === 'ja' ? '・日' : '・中')};
+}
+
+function thesisControls(version, lang, panelId, selectVersion, selectLanguage) {
+  const bar = document.createElement('div');
+  bar.className = 'version-bar';
+  const tabs = document.createElement('div');
+  tabs.className = 'version-tabs';
+  tabs.setAttribute('role', 'tablist');
+  tabs.setAttribute('aria-label', 'バージョン切替');
+  const keys = Object.keys(THESIS_VERSIONS);
+  for (const [key, {label}] of Object.entries(THESIS_VERSIONS)) {
+    const control = document.createElement('button');
+    control.type = 'button';
+    control.id = 'version-' + key;
+    control.dataset.ver = key;
+    control.textContent = label;
+    control.setAttribute('role', 'tab');
+    control.setAttribute('aria-controls', panelId);
+    control.setAttribute('aria-selected', String(key === version));
+    control.tabIndex = key === version ? 0 : -1;
+    control.addEventListener('click', () => selectVersion(key));
+    control.addEventListener('keydown', e => {
+      const index = keys.indexOf(key);
+      const next = {
+        ArrowLeft: keys[(index - 1 + keys.length) % keys.length],
+        ArrowRight: keys[(index + 1) % keys.length],
+        Home: keys[0], End: keys[keys.length - 1],
+      }[e.key];
+      if (!next) return;
+      e.preventDefault();
+      selectVersion(next);
+    });
+    tabs.append(control);
+  }
+  const languages = document.createElement('div');
+  languages.className = 'language-switch';
+  languages.setAttribute('role', 'group');
+  languages.setAttribute('aria-label', '言語切替');
+  for (const [key, {label, tag}] of Object.entries(THESIS_LANGUAGES)) {
+    const control = document.createElement('button');
+    control.type = 'button';
+    control.dataset.lang = key;
+    control.lang = tag;
+    control.textContent = label;
+    control.setAttribute('aria-pressed', String(key === lang));
+    if (version === 'full' && key === 'zh') {
+      control.disabled = true;
+      control.setAttribute('aria-disabled', 'true');
+      control.title = '全文は日本語のみ';
+    }
+    control.addEventListener('click', () => selectLanguage(key));
+    languages.append(control);
+  }
+  bar.append(tabs, languages);
+  return bar;
+}
+
+function thesisMasthead(meta, lang, compact) {
+  const node = document.createElement('header');
+  node.className = 'thesis-masthead' + (compact ? ' compact' : '');
+  function add(parent, tag, text, className = '') {
+    const child = document.createElement(tag);
+    if (className) child.className = className;
+    if (text) child.textContent = text;
+    parent.append(child);
+    return child;
+  }
+  add(node, 'p', meta.affiliation, 'affiliation');
+  add(node, 'h1', meta.title);
+  if (!compact) {
+    add(node, 'p', meta.author, 'author');
+    const keywords = add(node, 'div', '', 'thesis-keywords');
+    add(keywords, 'span', lang === 'ja' ? 'キーワード' : '关键词');
+    for (const keyword of meta.keywords) add(keywords, 'span', keyword, 'keyword');
+  }
+  return node;
+}
+
 const $ = id => document.getElementById(id);
 const readerPath = new URL('payload.enc.json', location.href).pathname;
 const sessionKey = 'encrypted-reader-aes-v1:' + readerPath;
 const memoKey = 'encrypted-reader-memos-v1:' + readerPath;
-const versions = {'30s': '30秒 · 中文', '5m': '5分钟 · 中文', full: '完整版 · 日本語'};
 const views = ['thesis', 'memo'];
 const filters = {open: '未対応', done: '対応済', all: 'すべて'};
 const encoder = new TextEncoder();
 let payload = null;
 let notes = [];
 let view = 'thesis';
-let version = 'full';
+const state = {thesisVersion: 'full', thesisLang: 'ja'};
 let chapter = 'all';
 let filter = 'open';
 let pendingAnchor = null;
@@ -312,7 +456,7 @@ function readNotes() {
     return saved.filter(note => note &&
       typeof note.id === 'string' && typeof note.text === 'string' &&
       typeof note.resolved === 'boolean' && typeof note.pid === 'string' &&
-      /^(?:ch0[1-8]|ch99|summary_(?:30s|5m))-b[1-9]\d*$/.test(note.pid))
+      /^(?:ch0[1-8]|ch99|summary_(?:30s|5m)(?:_(?:ja|zh))?)-b[1-9]\d*$/.test(note.pid))
       .map(({id, pid, text, resolved}) => ({id, pid, text, resolved}));
   } catch (_) { return []; }
 }
@@ -386,7 +530,8 @@ function resetReader() {
   payload = null;
   notes = [];
   view = 'thesis';
-  version = 'full';
+  state.thesisVersion = 'full';
+  state.thesisLang = 'ja';
   chapter = 'all';
   filter = 'open';
   pendingAnchor = null;
@@ -411,7 +556,7 @@ function resetReader() {
 function openReader(data) {
   payload = data;
   notes = readNotes();
-  document.title = data.title + ' — 修士論文';
+  document.title = data.meta.ja.title + ' — 修士論文';
   $('infoTip').textContent = data.updatedAt;
   $('lockScreen').hidden = true;
   $('reader').hidden = false;
@@ -488,8 +633,11 @@ async function restoreSession() {
 }
 
 function updateHeader() {
-  const summary = view === 'thesis' && payload.summaries[version];
-  $('statChars').textContent = (summary ? summary.chars : payload.stats.bodyChars).toLocaleString() + ' 字';
+  const version = view === 'thesis' ? state.thesisVersion : 'full';
+  const lang = thesisLanguage(version, state.thesisLang);
+  const stat = $('statChars');
+  stat.lang = THESIS_LANGUAGES[lang].tag;
+  stat.textContent = thesisMetric(payload, version, lang);
   $('memoBadge').textContent = notes.filter(note => !note.resolved).length;
   $('search').disabled = view !== 'thesis';
   for (const name of views) {
@@ -565,6 +713,7 @@ function chapterRail() {
 function addToc(layout, paper, headings, label, full) {
   if (!headings.length) return;
   const toc = element('nav', undefined, 'toc');
+  toc.lang = paper.lang;
   toc.setAttribute('aria-label', label);
   const picker = element('select', undefined, 'toc-picker');
   picker.setAttribute('aria-label', label);
@@ -585,30 +734,27 @@ function addToc(layout, paper, headings, label, full) {
 }
 
 function renderThesis() {
-  const summary = payload.summaries[version];
+  const version = state.thesisVersion;
+  const lang = thesisLanguage(version, state.thesisLang);
+  const summary = payload.summaries[version]?.[lang];
   const items = summary ? [summary] : payload.chapters.filter(c => chapter === 'all' || c.id === chapter);
-  const container = element('div', undefined, 'seg version-bar');
-  container.setAttribute('role', 'tablist');
-  container.setAttribute('aria-label', '版の切替');
   function selectVersion(next) {
     if (next === version) return;
-    version = next;
+    state.thesisVersion = next;
     updateHeader();
     renderThesis();
     $('version-' + next).focus({preventScroll: true});
     window.scrollTo(0, 0);
   }
-  for (const [key, label] of Object.entries(versions)) {
-    const control = button(label, () => selectVersion(key));
-    control.id = 'version-' + key;
-    control.lang = key === 'full' ? 'ja' : 'zh-CN';
-    control.setAttribute('role', 'tab');
-    control.setAttribute('aria-controls', 'versionPanel');
-    control.setAttribute('aria-selected', String(key === version));
-    control.tabIndex = key === version ? 0 : -1;
-    control.addEventListener('keydown', event => tabKeys(event, Object.keys(versions), key, selectVersion));
-    container.append(control);
+  function selectLanguage(next) {
+    if (version === 'full' || next === lang) return;
+    state.thesisLang = next;
+    updateHeader();
+    renderThesis();
+    $('thesisPane').querySelector(`[data-lang="${next}"]`).focus({preventScroll: true});
+    window.scrollTo(0, 0);
   }
+  const container = thesisControls(version, lang, 'versionPanel', selectVersion, selectLanguage);
   const layout = element('div', undefined, 'shell ' + (summary ? 'summary-' + version : 'full'));
   layout.id = 'versionPanel';
   layout.setAttribute('role', 'tabpanel');
@@ -616,7 +762,7 @@ function renderThesis() {
   layout.tabIndex = 0;
   if (!summary) layout.append(chapterRail());
   const paper = element('article', undefined, 'paper');
-  paper.lang = summary ? 'zh-CN' : 'ja';
+  paper.lang = THESIS_LANGUAGES[lang].tag;
   for (const [i, section] of items.entries()) {
     if (i > 0) paper.append(element('hr'));
     const content = element('section');
@@ -633,7 +779,10 @@ function renderThesis() {
       ? items.filter(item => item.headings.length).map(item => ({...item.headings[0], text: item.title}))
       : items[0].headings.filter(h => h.level >= 2);
   }
-  addToc(layout, paper, headings, summary ? '目录' : '目次', !summary);
+  addToc(layout, paper, headings, lang === 'zh' ? '目录' : '目次', !summary);
+  if (summary || chapter === 'all' || chapter === 'ch01') {
+    paper.prepend(thesisMasthead(payload.meta[lang], lang, version === '30s'));
+  }
 
   const byAnchor = new Map();
   for (const note of notes) {
@@ -654,7 +803,7 @@ function renderThesis() {
   for (const table of paper.querySelectorAll('.table-wrap')) {
     table.tabIndex = 0;
     table.setAttribute('role', 'region');
-    table.setAttribute('aria-label', summary ? '表格' : '表');
+    table.setAttribute('aria-label', lang === 'zh' ? '表格' : '表');
   }
   $('thesisPane').replaceChildren(container, layout);
   highlight();
@@ -735,15 +884,15 @@ $('composeDialog').addEventListener('close', () => {
 
 function targetFor(pid) {
   const id = pid.split('-b')[0];
-  const summary = Object.keys(payload.summaries).find(key => payload.summaries[key].id === id);
-  return summary ? {version: summary, chapter: 'all', label: versions[summary]}
-    : {version: 'full', chapter: id, label: payload.chapters.find(c => c.id === id)?.title || id};
+  return summaryLocation(id)
+    || {version: 'full', chapter: id, label: payload.chapters.find(c => c.id === id)?.title || id};
 }
 
 function jumpToMemo(note) {
   const target = targetFor(note.pid);
-  version = target.version;
-  chapter = target.chapter;
+  state.thesisVersion = target.version;
+  if (target.lang) state.thesisLang = target.lang;
+  else chapter = target.chapter;
   chooseView('thesis');
   const passage = $(note.pid);
   jump(passage || $('versionPanel'));
