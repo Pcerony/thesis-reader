@@ -7,35 +7,34 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FAF9F6">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6jcwzYjeHF0LmNywyNbUGj5TQiXAzPLut1t8F1JDlzw='; style-src 'unsafe-inline'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-g0diWHJSMEdM9Uxc/DyZfctlnysOepdXFeF8o/wEc1E='; style-src 'unsafe-inline'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
 :root {
   --bg: #FAF9F6; --paper: #fff; --ink: #18181b; --secondary: #52525b;
   --line: #e7e5e0; --soft: #f0eee9; --accent: #27583c; --selected: #edf4f0; --danger: #b42318;
-  --hl-bg: rgba(250, 204, 21, 0.30); --hl-line: #ca8a04;
+  --hl-bg: rgba(250, 204, 21, 0.42); --hl-line: #d97706;
   --bracket-bg: #eef5f0; --bracket-line: #9bc4aa; --bracket-ink: #1e4b31;
   --edit-bg: rgba(245, 158, 11, 0.08);
-  --band-intro: rgba(59, 130, 246, 0.035); --band-intro-edge: #3b82f6;
-  --band-method: rgba(139, 92, 246, 0.035); --band-method-edge: #8b5cf6;
-  --band-tool1: rgba(217, 119, 6, 0.035); --band-tool1-edge: #d97706;
-  --band-tool2: rgba(39, 88, 60, 0.045); --band-tool2-edge: #27583c;
-  --band-closing: rgba(100, 116, 139, 0.035); --band-closing-edge: #64748b;
+  --adhd-topic: rgba(16, 185, 129, 0.095);
+  --adhd-evidence: rgba(14, 165, 233, 0.075);
+  --adhd-contrast: rgba(168, 85, 247, 0.085);
+  --adhd-alt: rgba(120, 113, 108, 0.07);
+  --font-size: 16.5px;
   --ui: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "PingFang SC", "Yu Gothic", sans-serif;
-  --serif: "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif; --header: 56px;
+  --serif: "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
 }
 :root[data-theme="dark"] {
-  --bg: #111312; --paper: #191c1a; --ink: #e8e6e0; --secondary: #a1a1aa;
+  --bg: #111312; --paper: #181b19; --ink: #e8e6e0; --secondary: #a1a1aa;
   --line: #2a2f2c; --soft: #222724; --accent: #68b885; --selected: #1c2e24; --danger: #f97066;
-  --hl-bg: rgba(250, 204, 21, 0.22); --hl-line: #facc15;
+  --hl-bg: rgba(250, 204, 21, 0.30); --hl-line: #facc15;
   --bracket-bg: #1b2d22; --bracket-line: #3e7052; --bracket-ink: #a7e0bc;
   --edit-bg: rgba(251, 191, 36, 0.09);
-  --band-intro: rgba(96, 165, 250, 0.055); --band-intro-edge: #60a5fa;
-  --band-method: rgba(167, 139, 250, 0.055); --band-method-edge: #a78bfa;
-  --band-tool1: rgba(251, 191, 36, 0.055); --band-tool1-edge: #fbbf24;
-  --band-tool2: rgba(104, 184, 133, 0.075); --band-tool2-edge: #68b885;
-  --band-closing: rgba(148, 163, 184, 0.055); --band-closing-edge: #94a3b8;
+  --adhd-topic: rgba(52, 211, 153, 0.11);
+  --adhd-evidence: rgba(56, 189, 248, 0.095);
+  --adhd-contrast: rgba(192, 132, 252, 0.11);
+  --adhd-alt: rgba(255, 255, 255, 0.055);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -75,168 +74,172 @@ a { color: var(--accent); }
 #unlockBtn { width: 100%; height: 44px; margin-top: 12px; }
 #unlockError { color: var(--danger); font-size: 13px; margin-top: 8px; }
 #unlockError:empty { margin: 0; }
-.topbar {
-  position: sticky; top: 0; z-index: 4; min-height: var(--header);
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
-  background: var(--bg); border-bottom: 1px solid var(--line); padding: 6px 20px;
-  grid-template-areas: "brand nav tools";
+
+/* Minimal unobtrusive floating drawer trigger (hides permanent chrome while reading) */
+.fab-menu {
+  position: fixed; z-index: 25; top: calc(10px + env(safe-area-inset-top)); right: 12px;
+  width: 40px; height: 40px; border-radius: 999px; border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  color: var(--ink); font-size: 17px; display: inline-grid; place-items: center;
+  opacity: 0.78; box-shadow: 0 2px 10px rgba(0,0,0,0.08); transition: opacity 0.2s, transform 0.2s;
 }
-.brand, .top-actions, .seg { display: flex; align-items: center; gap: 6px; }
-.brand { grid-area: brand; font-size: 14px; min-width: 0; }
-.nav-tabs { grid-area: nav; }
-.top-actions { grid-area: tools; justify-content: flex-end; }
-.brand strong, #lockBtn, .nav-tabs button { white-space: nowrap; }
+.fab-menu:hover, .fab-menu:focus-visible { opacity: 1; border-color: var(--accent); }
+.fab-menu.recessed { opacity: 0.42; }
+
+/* Secondary slide-over menu drawer */
+.drawer-backdrop {
+  position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,0.36);
+}
+.menu-drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 31;
+  width: min(88vw, 370px); background: var(--paper); border-left: 1px solid var(--line);
+  padding: calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+  overflow-y: auto; display: flex; flex-direction: column; gap: 16px;
+  box-shadow: -8px 0 28px rgba(0,0,0,0.16);
+}
+.drawer-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding-bottom: 10px; border-bottom: 1px solid var(--line);
+}
+.drawer-top strong { font-size: 15px; }
+.drawer-sec { display: flex; flex-direction: column; gap: 8px; }
+.drawer-label { font-size: 12px; color: var(--secondary); font-weight: 600; }
+.seg { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .metric-pill, .badge {
   background: var(--soft); border-radius: 999px; padding: 2px 8px; font-size: 12px;
   font-variant-numeric: tabular-nums; color: var(--secondary); white-space: nowrap;
 }
-.badge { display: inline-block; min-width: 20px; text-align: center; }
-#search { width: min(100%, 170px); height: 36px; font-size: 13px; }
-.info-wrap { position: relative; }
-#infoTip {
-  display: none; position: absolute; top: calc(100% + 8px); right: 0; z-index: 5;
-  max-width: calc(100vw - 24px); width: max-content; border: 1px solid var(--line);
-  border-radius: 8px; background: var(--paper); padding: 8px 12px; font-size: 13px;
-}
-.info-wrap:hover #infoTip, #infoBtn:focus-visible + #infoTip, #infoBtn[aria-expanded="true"] + #infoTip { display: block; }
-.subtools {
-  max-width: 1360px; margin: 10px auto 0; padding: 0 24px;
-  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px;
-}
-.subtools .seg { flex-wrap: wrap; justify-content: center; }
+.badge { display: inline-block; min-width: 18px; text-align: center; }
+#search { width: 100%; height: 38px; font-size: 13.5px; }
+
+/* Pure reading canvas (zero permanent header or decorative side stripes) */
 .shell {
-  max-width: 1360px; margin: auto; display: grid; gap: 28px; padding: 18px 24px 96px;
-  grid-template-columns: 232px minmax(0, 1fr) 216px; align-items: start;
-  grid-template-areas: "chapters article toc";
+  max-width: 1200px; margin: auto; display: grid; gap: 28px;
+  padding: calc(18px + env(safe-area-inset-top)) 20px 88px;
+  grid-template-columns: minmax(0, 760px) 200px; justify-content: center;
+  align-items: start; grid-template-areas: "article toc";
 }
-.summary-30s { grid-template-columns: minmax(0, 740px); justify-content: center; grid-template-areas: "article"; }
-.summary-5m {
-  grid-template-columns: minmax(0, 800px) 216px; justify-content: center; grid-template-areas: "article toc";
-}
-.chapters, .toc { position: sticky; top: calc(var(--header) + 18px); max-height: calc(100vh - var(--header) - 36px); overflow: auto; }
-.chapters { grid-area: chapters; display: grid; gap: 2px; }
-.chapter {
-  background: none; border: 1px solid transparent; border-radius: 8px; padding: 8px 10px;
-  text-align: left; color: var(--secondary); font-size: 13px;
-}
-.chapter:hover { background: var(--soft); }
-.toc { grid-area: toc; padding-left: 14px; border-left: 1px solid var(--line); }
-.toc a { display: block; padding: 4px 0; font-size: 13px; text-decoration: none; overflow-wrap: anywhere; }
-.toc a:hover { text-decoration: underline; }
-.toc .subheading { padding-left: 12px; color: var(--secondary); }
-.toc-picker { display: none; width: 100%; max-width: 100%; font-size: 13px; min-height: 38px; }
+.summary-30s { grid-template-columns: minmax(0, 720px); grid-template-areas: "article"; }
+.toc { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow: auto; grid-area: toc; padding-left: 14px; border-left: 1px solid var(--line); }
+.toc a { display: block; padding: 4px 0; font-size: 13px; text-decoration: none; overflow-wrap: anywhere; color: var(--secondary); }
+.toc a:hover { color: var(--accent); text-decoration: underline; }
+.toc .subheading { padding-left: 12px; }
+.toc-picker { display: none; width: 100%; max-width: 100%; font-size: 13px; min-height: 38px; margin-bottom: 14px; }
+
 .paper {
-  grid-area: article; min-width: 0; padding: 38px 50px 64px; overflow-wrap: anywhere;
+  grid-area: article; min-width: 0; padding: 40px 48px 64px; overflow-wrap: anywhere;
   background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
-  font: 16px/1.9 var(--serif);
+  font: var(--font-size)/1.92 var(--serif);
 }
 .paper[lang="zh-CN"] { font-family: "Songti SC", "Noto Serif SC", "PingFang SC", var(--serif); }
-.paper :is(h1,h2,h3,h4,h5,h6), .annot-block, .fm-sec { scroll-margin-top: calc(var(--header) + 18px); }
+.paper :is(h1,h2,h3,h4,h5,h6), .annot-block, .fm-sec { scroll-margin-top: 20px; }
 .paper :is(h1,h2,h3,h4,h5,h6) { font-family: var(--ui); line-height: 1.45; }
-.paper h1 { font-size: 23px; margin: 0 0 22px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
-.paper h2 { margin: 28px 0 12px; font-size: 18px; }
-.paper :is(h3,h4,h5,h6) { font-size: 15px; margin: 22px 0 10px; }
+.paper h1 { font-size: 1.45em; margin: 0 0 20px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.paper h2 { margin: 28px 0 12px; font-size: 1.15em; }
+.paper :is(h3,h4,h5,h6) { font-size: 1em; margin: 22px 0 10px; }
 .paper p, .paper ul, .paper ol { margin: 0 0 16px; }
 .paper ul, .paper ol { padding-left: 22px; }
 .paper li + li { margin-top: 6px; }
 .paper blockquote, .paper pre { margin: 12px 0 18px; padding: 10px 14px; background: var(--bg); }
-.paper blockquote { border-left: 3px solid var(--accent); }
+.paper blockquote { border-left: 2px solid var(--line); }
 .paper pre { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
 .paper code { font-size: .86em; }
 .paper hr { border: 0; border-top: 1px solid var(--line); margin: 30px 0; }
 .paper .caption-line { font: 13px/1.6 var(--ui); color: var(--secondary); }
-.todo-pill { background: #fdf2e1; color: #835015; padding: 1px 5px; border-radius: 4px; font-size: .88em; }
+.todo-pill { background: #fdf2e1; color: #835015; padding: 1px 5px; border-radius: 4px; font-size: .85em; }
 :root[data-theme="dark"] .todo-pill { background: #3b2a12; color: #fbbf24; }
 .table-wrap { overflow-x: auto; margin: 12px 0 20px; -webkit-overflow-scrolling: touch; }
 .paper table { border-collapse: collapse; width: 100%; font: 13px/1.55 var(--ui); }
 .paper th, .paper td { border-bottom: 1px solid var(--line); padding: 8px 10px; vertical-align: top; }
 .paper th { background: var(--bg); white-space: nowrap; }
 
-/* Color bands & chapter reading aids */
-.ch-sec { padding: 14px 16px; border-radius: 10px; border-left: 3px solid transparent; margin: 0 -8px 18px; transition: background 0.2s; }
-.ch-sec.banded[data-band="intro"] { background: var(--band-intro); border-left-color: var(--band-intro-edge); }
-.ch-sec.banded[data-band="method"] { background: var(--band-method); border-left-color: var(--band-method-edge); }
-.ch-sec.banded[data-band="tool1"] { background: var(--band-tool1); border-left-color: var(--band-tool1-edge); }
-.ch-sec.banded[data-band="tool2"] { background: var(--band-tool2); border-left-color: var(--band-tool2-edge); }
-.ch-sec.banded[data-band="closing"] { background: var(--band-closing); border-left-color: var(--band-closing-edge); }
-
-.logic-bar {
-  margin: 0 0 20px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
-  background: var(--bg); font-family: var(--ui);
+/* Integrated 5-minute disclosure directly inside full-text chapters (calm paper tone, zero blue cards) */
+.ch-5m-inline {
+  margin: 0 0 22px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); padding: 8px 12px; font-family: var(--ui);
 }
-.chain-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12.5px; }
+.ch-5m-inline summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center;
+  justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 13.5px; color: var(--secondary);
+}
+.ch-5m-inline summary::-webkit-details-marker { display: none; }
+.ch-5m-inline[open] summary { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--line); color: var(--ink); }
+.ch-5m-body { font-size: 14.5px; line-height: 1.75; }
+.ch-5m-body p:last-child { margin-bottom: 0; }
+.fm-controls { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.fm-controls .btn.sm { min-width: 30px; min-height: 28px; }
+
+/* Logic chains inside secondary drawer */
+.drawer-chapters { display: grid; gap: 4px; max-height: 220px; overflow-y: auto; }
+.chapter {
+  background: none; border: 1px solid transparent; border-radius: 8px; padding: 7px 10px;
+  text-align: left; color: var(--secondary); font-size: 13px;
+}
+.chapter:hover { background: var(--soft); }
+.chain-list { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 12px; margin-top: 4px; }
 .chain-node {
-  border: 1px solid var(--line); background: var(--paper); border-radius: 999px;
-  padding: 3px 10px; color: var(--ink); font-size: 12px;
+  border: 1px solid var(--line); background: var(--bg); border-radius: 999px;
+  padding: 2px 9px; font-size: 12px; color: var(--ink);
 }
 .chain-node.current { border-color: var(--accent); background: var(--selected); color: var(--accent); font-weight: 600; }
-.chain-arrow { color: var(--secondary); font-size: 12px; }
+.chain-arrow { color: var(--secondary); font-size: 11px; }
 
-.bridge-card {
-  margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px;
-  background: var(--paper); font: 13.5px/1.65 var(--ui);
-}
-.bridge-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-.bridge-body { color: var(--ink); margin: 0 0 10px; }
-.sec-micro {
-  margin: -4px 0 14px; padding: 5px 10px; border-left: 2px solid var(--accent);
-  background: var(--selected); border-radius: 0 6px 6px 0;
-  font: 13px/1.5 var(--ui); color: var(--secondary);
-}
-
-/* 5-minute combinator */
+/* 5-minute combinator section card */
 .fm-sec {
-  padding: 14px 16px; margin: 0 -10px 16px; border: 1px solid var(--line); border-radius: 10px;
+  padding: 14px 16px; margin: 0 -6px 16px; border: 1px solid var(--line); border-radius: 8px;
   background: var(--paper); transition: border-color 0.2s, box-shadow 0.25s;
 }
 .fm-sec.cascaded { border-color: var(--accent); box-shadow: 0 0 0 2px var(--selected); }
-.fm-head {
-  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
-  gap: 8px; margin-bottom: 10px;
-}
+.fm-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .fm-head h2 { margin: 0; font-size: 17px; }
-.fm-controls { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-.fm-controls .btn.sm { min-width: 34px; }
 
-/* Inline annotations, highlights & inline edits */
-.annot-block { position: relative; border-radius: 6px; padding: 2px 4px; margin: 0 -4px; transition: background 0.15s; }
+/* ADHD intra-paragraph structural highlighting (distinct gentle tints, NEVER blocks user highlight) */
+.adhd-topic { background: var(--adhd-topic); border-radius: 3px; padding: 1px 0; }
+.adhd-evidence { background: var(--adhd-evidence); border-radius: 3px; padding: 1px 0; }
+.adhd-contrast { background: var(--adhd-contrast); border-radius: 3px; padding: 1px 0; }
+.adhd-alt { background: var(--adhd-alt); border-radius: 3px; padding: 1px 0; }
+
+/* User highlight & TRUE inline bracket notes inside sentences */
+.user-hl {
+  background: var(--hl-bg) !important;
+  border-bottom: 2.5px solid var(--hl-line) !important;
+  color: var(--ink) !important;
+  border-radius: 2px; padding: 0 2px;
+}
+.inline-bracket {
+  display: inline; margin: 0 3px; padding: 1px 5px; border-radius: 5px;
+  border: 1px solid var(--bracket-line); background: var(--bracket-bg); color: var(--bracket-ink);
+  font: 0.84em/1.4 var(--ui); vertical-align: baseline; word-break: break-word;
+}
+.inline-bracket.resolved { opacity: 0.58; text-decoration: line-through; }
+.bracket-editor {
+  display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px;
+  margin: 0 4px; padding: 2px 7px; border-radius: 7px;
+  border: 1.5px solid var(--accent); background: var(--paper);
+  font: 13.5px/1.35 var(--ui); max-width: 100%; vertical-align: middle;
+}
+.bracket-mark { color: var(--accent); font-weight: 700; }
+.bracket-input {
+  border: 0; outline: none; background: transparent; color: var(--ink);
+  min-width: 130px; width: min(52vw, 280px); max-width: 100%; padding: 2px 0;
+  font: 13.5px/1.35 var(--ui);
+}
+
+.annot-block { position: relative; border-radius: 6px; padding: 2px 4px; margin: 0 -4px; }
 .annot-block.editing-note { background: var(--edit-bg); }
 .annot-tools {
   display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;
   margin-left: 6px; font-family: var(--ui);
 }
 .annot-trigger, .edit-trigger {
-  min-width: 28px; min-height: 26px; padding: 0 7px; border: 1px solid var(--line);
-  border-radius: 6px; background: var(--paper); color: var(--accent); font: 12px/1.2 var(--ui);
+  min-width: 26px; min-height: 24px; padding: 0 6px; border: 1px solid var(--line);
+  border-radius: 6px; background: var(--paper); color: var(--accent); font: 11.5px/1.2 var(--ui);
+  opacity: 0.65;
 }
-.annot-trigger { opacity: 0.72; }
 .annot-block:hover .annot-trigger, .annot-block:focus-within .annot-trigger, .has-notes .annot-trigger { opacity: 1; }
-@media (hover: none) { .annot-trigger { opacity: 1; min-width: 34px; min-height: 30px; } }
-.user-hl {
-  background: var(--hl-bg); border-bottom: 2px solid var(--hl-line);
-  border-radius: 2px; padding: 0 1px;
-}
-.inline-notes { display: inline; font-family: var(--ui); }
-.bracket-pill {
-  display: inline-flex; align-items: center; gap: 4px; margin: 2px 0 2px 6px;
-  padding: 2px 8px; border-radius: 6px; border: 1px solid var(--bracket-line);
-  background: var(--bracket-bg); color: var(--bracket-ink);
-  font: 13px/1.4 var(--ui); vertical-align: baseline; max-width: 100%;
-  text-align: left; overflow-wrap: anywhere;
-}
-.bracket-pill.resolved { opacity: 0.62; text-decoration: line-through; }
-.bracket-editor {
-  display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px;
-  margin: 4px 0 4px 6px; padding: 3px 8px; border-radius: 8px;
-  border: 1.5px solid var(--accent); background: var(--paper);
-  font: 13.5px/1.4 var(--ui); max-width: 100%; vertical-align: middle;
-}
-.bracket-mark { color: var(--accent); font-weight: 700; }
-.bracket-input {
-  border: 0; outline: none; background: transparent; color: var(--ink);
-  min-width: 160px; width: min(56vw, 320px); max-width: 100%; padding: 2px 0;
-  font: 13.5px/1.4 var(--ui);
-}
+@media (hover: none) { .annot-trigger { opacity: 0.85; min-width: 32px; min-height: 28px; } }
+
 .inline-edit-box { margin: 8px 0 12px; font-family: var(--ui); }
 .inline-textarea { width: 100%; min-height: 92px; line-height: 1.6; resize: vertical; }
 .inline-edit-actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: 6px; }
@@ -245,18 +248,18 @@ a { color: var(--accent); }
   background: var(--selected); border-radius: 4px; padding: 2px 6px; margin-left: 6px;
 }
 
-/* Floating single-tap selection button (zero submenus) */
+/* TOP-positioned single-tap selection button (always above Android Google Touch-to-Search bar) */
 .sel-pill {
-  position: fixed; z-index: 6; left: 50%; transform: translateX(-50%);
-  bottom: calc(18px + env(safe-area-inset-bottom));
-  min-height: 44px; padding: 8px 20px; border-radius: 999px;
+  position: fixed; z-index: 60; left: 50%; transform: translateX(-50%);
+  top: calc(12px + env(safe-area-inset-top));
+  min-height: 44px; padding: 0 22px; border-radius: 999px;
   border: 1px solid var(--accent); background: var(--accent); color: #fff;
-  font: 600 14px/1 var(--ui); box-shadow: 0 6px 20px rgba(0,0,0,0.22);
+  font: 700 14px/1 var(--ui); box-shadow: 0 8px 28px rgba(0,0,0,0.30);
 }
 :root[data-theme="dark"] .sel-pill { color: #0f1511; }
 
 mark { background: #fce8a6; color: #18181b; }
-#memoPane { max-width: 960px; margin: auto; padding: 20px 16px 80px; }
+#memoPane { max-width: 820px; margin: auto; padding: calc(20px + env(safe-area-inset-top)) 16px 80px; }
 .memo-tools, .memo-actions, .dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .memo-tools { justify-content: space-between; margin-bottom: 16px; }
 .memo-card { border: 1px solid var(--line); border-radius: 10px; background: var(--paper); margin-bottom: 10px; padding: 14px; }
@@ -274,7 +277,7 @@ dialog h2 { font-size: 17px; margin: 0 0 12px; }
 dialog p { font-size: 14px; }
 .dialog-actions { justify-content: flex-end; }
 #notice:not(:empty) {
-  position: fixed; z-index: 7; bottom: calc(16px + env(safe-area-inset-bottom)); right: 16px;
+  position: fixed; z-index: 65; bottom: calc(16px + env(safe-area-inset-bottom)); right: 16px;
   max-width: calc(100% - 32px); border-radius: 8px; background: var(--ink); color: var(--bg);
   padding: 8px 12px; font-size: 13px; display: inline-flex; align-items: center; gap: 10px;
 }
@@ -282,40 +285,16 @@ dialog p { font-size: 14px; }
   border: 1px solid currentColor; border-radius: 5px; background: transparent;
   color: inherit; padding: 2px 8px; font-size: 12px;
 }
-@media (max-width: 1120px) {
-  .full { grid-template-columns: 200px minmax(0, 1fr); grid-template-areas: "chapters article"; }
-  .full .toc { display: none; }
-  .full .toc-picker { display: block; margin-bottom: 14px; }
-}
-@media (max-width: 1080px) {
-  .summary-5m { grid-template-columns: minmax(0, 800px); grid-template-areas: "toc" "article"; gap: 14px; }
-  .summary-5m .toc {
-    position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2px 12px; border: 0; padding: 0; max-height: none;
-  }
+@media (max-width: 1040px) {
+  .shell { grid-template-columns: minmax(0, 760px); grid-template-areas: "article"; }
+  .toc { display: none; }
+  .toc-picker { display: block; }
 }
 @media (max-width: 780px) {
-  :root { --header: 88px; }
-  .topbar {
-    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
-    grid-template-areas: "brand brand theme lock info" "nav nav search search search";
-    padding: 6px 12px; gap: 6px 6px;
-  }
-  .top-actions { display: contents; }
-  #themeBtn { grid-area: theme; }
-  .info-wrap { grid-area: info; }
-  #lockBtn { grid-area: lock; }
-  #search { grid-area: search; width: 100%; }
-  .subtools { padding: 0 12px; }
-  .shell { padding: 12px 10px 96px; gap: 10px; }
-  .full { grid-template-columns: minmax(0, 1fr); grid-template-areas: "chapters" "article"; }
-  .chapters { position: static; display: flex; overflow-x: auto; max-height: none; padding-bottom: 2px; }
-  .chapter { flex-shrink: 0; min-height: 38px; }
-  .paper { padding: 20px 14px 36px; border-radius: 8px; font-size: 15.5px; line-height: 1.85; }
-  .ch-sec { padding: 12px 12px; margin: 0 -4px 14px; }
-  .fm-sec { padding: 12px; margin: 0 -4px 14px; }
-  .summary-5m .toc { grid-template-columns: 1fr; }
-  .bracket-input { width: min(64vw, 260px); }
+  .shell { padding: calc(12px + env(safe-area-inset-top)) 10px 88px; gap: 12px; }
+  .paper { padding: 22px 14px 40px; border-radius: 8px; line-height: 1.88; }
+  .fm-sec { padding: 12px; margin: 0 -2px 14px; }
+  .bracket-input { width: min(60vw, 240px); }
 }
 
 .version-bar {
@@ -390,27 +369,14 @@ dialog p { font-size: 14px; }
   </form>
 </main>
 <div id="reader" hidden>
-  <header class="topbar">
-    <div class="brand"><strong>修士論文</strong><span class="metric-pill" id="statChars"></span></div>
-    <div class="seg nav-tabs" role="tablist" aria-label="閲覧画面">
-      <button class="btn" id="thesisTab" type="button" role="tab" aria-controls="thesisPane" aria-selected="true">論文</button>
-      <button class="btn" id="memoTab" type="button" role="tab" aria-controls="memoPane" aria-selected="false" tabindex="-1">メモ <span id="memoBadge" class="badge">0</span></button>
-    </div>
-    <div class="top-actions">
-      <input id="search" type="search" aria-label="本文を検索" aria-keyshortcuts="/" placeholder="検索 (/)">
-      <button id="themeBtn" class="icon-btn btn" type="button" aria-label="配色切替" aria-pressed="false" title="配色切替">🌙</button>
-      <button id="lockBtn" class="btn" type="button">ロック</button>
-      <div class="info-wrap">
-        <button id="infoBtn" type="button" class="icon-btn btn" aria-label="論文情報" aria-describedby="infoTip" aria-expanded="false">ⓘ</button>
-        <div id="infoTip" role="tooltip"></div>
-      </div>
-    </div>
-  </header>
+  <button id="menuBtn" class="fab-menu" type="button" aria-label="メニューを開く" aria-controls="menuDrawer" aria-expanded="false">☰</button>
+  <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
+  <aside id="menuDrawer" class="menu-drawer" role="dialog" aria-modal="true" aria-label="閲覧設定" hidden></aside>
   <main id="app">
-    <section id="thesisPane" role="tabpanel" aria-labelledby="thesisTab" tabindex="0"></section>
-    <section id="memoPane" role="tabpanel" aria-labelledby="memoTab" tabindex="0" hidden></section>
+    <section id="thesisPane" tabindex="0"></section>
+    <section id="memoPane" tabindex="0" hidden></section>
   </main>
-  <button id="selAction" class="sel-pill" type="button" hidden>画线标注</button>
+  <button id="selAction" class="sel-pill" type="button" hidden>✎ 划线标注</button>
   <div id="notice" role="status" aria-live="polite"></div>
 </div>
 <input id="importInput" type="file" accept="application/json,.json" hidden>
@@ -434,7 +400,7 @@ const THESIS_VERSIONS = {
 const THESIS_LANGUAGES = {ja: {label: '日本語', tag: 'ja'}, zh: {label: '中文', tag: 'zh-CN'}};
 
 function thesisLanguage(version, preferred) {
-  return version === 'full' ? 'ja' : preferred;
+  return preferred || 'ja';
 }
 
 function thesisMetric(data, version, lang) {
@@ -494,11 +460,6 @@ function thesisControls(version, lang, panelId, selectVersion, selectLanguage) {
     control.lang = tag;
     control.textContent = label;
     control.setAttribute('aria-pressed', String(key === lang));
-    if (version === 'full' && key === 'zh') {
-      control.disabled = true;
-      control.setAttribute('aria-disabled', 'true');
-      control.title = '全文は日本語のみ';
-    }
     control.addEventListener('click', () => selectLanguage(key));
     languages.append(control);
   }
@@ -538,7 +499,6 @@ const storeKeys = {
   highlights: 'encrypted-reader-hl-v1:' + readerPath,
   edits: 'encrypted-reader-edits-v1:' + readerPath,
 };
-const views = ['thesis', 'memo'];
 const memoTabs = {notes: '标注', edits: '编辑', archive: '存档'};
 const filters = {open: '未対応', done: '対応済', all: 'すべて'};
 const encoder = new TextEncoder();
@@ -552,15 +512,16 @@ let prefs = {
   fiveMin: {s1: 'A', s2: 'A', s3: 'A', s4: 'A', s5: 'A', s6: 'A'},
   linkage: true,
   logicTrack: 'trackA',
-  aidsOn: true,
+  adhdMode: 'struct',
   editMode: false,
+  fontSize: 17,
 };
 let view = 'thesis';
 let memoSubTab = 'notes';
 const state = {thesisVersion: 'full', thesisLang: 'ja'};
 let chapter = 'all';
 let filter = 'open';
-let activeInlinePid = null;
+let searchQuery = '';
 let activeEditNoteId = null;
 let activeHlDraft = null;
 let pendingSelection = null;
@@ -570,6 +531,7 @@ let pendingDelete = null;
 let busy = false;
 let noticeTimer;
 let selTimer;
+let scrollTick = false;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -591,16 +553,15 @@ function announce(message, actionLabel, onAction) {
   const box = $('notice');
   box.replaceChildren(document.createTextNode(message));
   if (actionLabel && onAction) {
-    const act = button(actionLabel, () => {
+    box.append(button(actionLabel, () => {
       box.replaceChildren();
       onAction();
-    }, '');
-    box.append(act);
+    }, ''));
   }
   noticeTimer = setTimeout(() => { box.replaceChildren(); }, actionLabel ? 4200 : 2400);
 }
 
-/* Theme management */
+/* Theme & font-size management */
 function currentTheme() {
   try {
     const saved = localStorage.getItem(storeKeys.theme);
@@ -613,22 +574,15 @@ function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = theme === 'dark' ? '#111312' : '#FAF9F6';
-  const btn = $('themeBtn');
-  if (btn) {
-    const dark = theme === 'dark';
-    btn.textContent = dark ? '☀️' : '🌙';
-    btn.setAttribute('aria-pressed', String(dark));
-    btn.title = dark ? 'ライトモードへ切替' : 'ダークモードへ切替';
-  }
+}
+
+function applyFontSize(size) {
+  const clamped = Math.min(22, Math.max(14, Number(size) || 17));
+  prefs.fontSize = clamped;
+  document.documentElement.style.setProperty('--font-size', clamped + 'px');
 }
 
 applyTheme(currentTheme());
-
-$('themeBtn').addEventListener('click', () => {
-  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  try { localStorage.setItem(storeKeys.theme, next); } catch (_) {}
-  applyTheme(next);
-});
 
 /* Service Worker for airplane offline readiness */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
@@ -697,8 +651,9 @@ function readPrefs() {
     fiveMin: {s1: 'A', s2: 'A', s3: 'A', s4: 'A', s5: 'A', s6: 'A'},
     linkage: true,
     logicTrack: 'trackA',
-    aidsOn: true,
+    adhdMode: 'struct',
     editMode: false,
+    fontSize: 17,
   };
   const saved = safeJsonRead(storeKeys.prefs, null);
   if (!saved || typeof saved !== 'object') return base;
@@ -709,8 +664,9 @@ function readPrefs() {
   }
   if (typeof saved.linkage === 'boolean') base.linkage = saved.linkage;
   if (['trackA', 'trackB', 'trackC'].includes(saved.logicTrack)) base.logicTrack = saved.logicTrack;
-  if (typeof saved.aidsOn === 'boolean') base.aidsOn = saved.aidsOn;
+  if (['off', 'struct', 'alt'].includes(saved.adhdMode)) base.adhdMode = saved.adhdMode;
   if (typeof saved.editMode === 'boolean') base.editMode = saved.editMode;
+  if (Number.isFinite(saved.fontSize)) base.fontSize = Math.min(22, Math.max(14, saved.fontSize));
   return base;
 }
 
@@ -719,14 +675,12 @@ function commitNotes(fn) {
   const next = fn(readNotes());
   if (!safeJsonWrite(storeKeys.notes, next)) return false;
   notes = next;
-  updateHeader();
   return true;
 }
 function commitHighlights(fn) {
   const next = fn(readHighlights());
   if (!safeJsonWrite(storeKeys.highlights, next)) return false;
   highlights = next;
-  updateHeader();
   return true;
 }
 function commitEdits(fn) {
@@ -800,7 +754,21 @@ function passwordVisible(visible) {
   $('showPassword').title = visible ? 'パスワードを隠す' : 'パスワードを表示';
 }
 
+function closeDrawer() {
+  $('menuDrawer').hidden = true;
+  $('drawerBackdrop').hidden = true;
+  $('menuBtn').setAttribute('aria-expanded', 'false');
+}
+
+function openDrawer() {
+  renderDrawer();
+  $('drawerBackdrop').hidden = false;
+  $('menuDrawer').hidden = false;
+  $('menuBtn').setAttribute('aria-expanded', 'true');
+}
+
 function resetReader() {
+  closeDrawer();
   payload = null;
   notes = [];
   highlights = [];
@@ -810,7 +778,7 @@ function resetReader() {
   state.thesisLang = 'ja';
   chapter = 'all';
   filter = 'open';
-  activeInlinePid = null;
+  searchQuery = '';
   activeEditNoteId = null;
   activeHlDraft = null;
   pendingSelection = null;
@@ -818,10 +786,8 @@ function resetReader() {
   $('selAction').hidden = true;
   clearTimeout(noticeTimer);
   if ($('deleteDialog').open) $('deleteDialog').close();
-  for (const id of ['thesisPane', 'memoPane', 'infoTip', 'statChars', 'notice']) $(id).replaceChildren();
-  $('infoBtn').setAttribute('aria-expanded', 'false');
-  $('memoBadge').textContent = '0';
-  for (const id of ['pwdInput', 'search']) $(id).value = '';
+  for (const id of ['thesisPane', 'memoPane', 'menuDrawer', 'notice']) $(id).replaceChildren();
+  $('pwdInput').value = '';
   $('pwdInput').removeAttribute('aria-invalid');
   $('unlockError').textContent = '';
   passwordVisible(false);
@@ -837,13 +803,12 @@ function openReader(data) {
   highlights = readHighlights();
   edits = readEdits();
   prefs = readPrefs();
+  applyFontSize(prefs.fontSize);
   document.title = data.meta.ja.title + ' — 修士論文';
-  $('infoTip').textContent = data.updatedAt + (offlineCipher ? ' · オフラインキャッシュ' : ' · ローカル保存有効');
   $('lockScreen').hidden = true;
   $('reader').hidden = false;
   render();
   if (offlineCipher) announce('オフラインキャッシュで開きました');
-  $('thesisTab').focus({preventScroll: true});
 }
 
 $('showPassword').addEventListener('click', () => passwordVisible($('pwdInput').type === 'password'));
@@ -886,11 +851,11 @@ $('unlockForm').addEventListener('submit', async event => {
   }
 });
 
-$('lockBtn').addEventListener('click', () => {
-  sessionForget();
-  resetReader();
-  $('pwdInput').focus();
+$('menuBtn').addEventListener('click', () => {
+  if ($('menuDrawer').hidden) openDrawer();
+  else closeDrawer();
 });
+$('drawerBackdrop').addEventListener('click', closeDrawer);
 
 async function restoreSession() {
   const cached = sessionGet();
@@ -913,42 +878,274 @@ async function restoreSession() {
   }
 }
 
-function fiveMinCharTotal(lang) {
-  if (!payload?.fiveMin?.segments) return 0;
-  let total = 0;
-  for (const seg of payload.fiveMin.segments) {
-    const ver = prefs.fiveMin[seg.id] || 'A';
-    const editKey = `fm:${seg.id}:${lang}:${ver}`;
-    if (edits[editKey]) total += edits[editKey].replace(/\s/g, '').length;
-    else total += seg.variants[lang][ver].chars;
-  }
-  return total;
+/* Subtle floating button fades down on deep scroll so it stays out of the way */
+window.addEventListener('scroll', () => {
+  if (scrollTick || !payload) return;
+  scrollTick = true;
+  requestAnimationFrame(() => {
+    $('menuBtn').classList.toggle('recessed', window.scrollY > 80);
+    scrollTick = false;
+  });
+}, {passive: true});
+
+function activeChaptersFor(lang) {
+  return payload.chaptersByLang?.[lang] || payload.chapters;
 }
 
-function updateHeader() {
+function activeStatLabel() {
   const version = view === 'thesis' ? state.thesisVersion : 'full';
-  const lang = thesisLanguage(version, state.thesisLang);
-  const stat = $('statChars');
-  stat.lang = THESIS_LANGUAGES[lang].tag;
+  const lang = state.thesisLang;
   if (version === '5m' && payload?.fiveMin) {
-    const count = fiveMinCharTotal(lang).toLocaleString() + ' 字';
-    stat.textContent = THESIS_VERSIONS['5m'][lang] + ' · ' + count;
-  } else {
-    stat.textContent = thesisMetric(payload, version, lang);
+    let total = 0;
+    for (const seg of payload.fiveMin.segments) {
+      const ver = prefs.fiveMin[seg.id] || 'A';
+      const editKey = `fm:${seg.id}:${lang}:${ver}`;
+      total += edits[editKey] ? edits[editKey].replace(/\s/g, '').length : seg.variants[lang][ver].chars;
+    }
+    return THESIS_VERSIONS['5m'][lang] + ' · ' + total.toLocaleString() + ' 字';
   }
-  const openCount = notes.filter(n => !n.resolved).length + highlights.length;
-  $('memoBadge').textContent = openCount;
-  $('search').disabled = view !== 'thesis';
-  for (const name of views) {
-    const selected = name === view;
-    $(name + 'Tab').setAttribute('aria-selected', String(selected));
-    $(name + 'Tab').tabIndex = selected ? 0 : -1;
-    $(name + 'Pane').hidden = !selected;
+  if (version === '30s') {
+    const s = payload.summaries['30s']?.[lang];
+    return THESIS_VERSIONS['30s'][lang] + ' · ' + (s?.chars || 0).toLocaleString() + ' 字';
   }
+  const chList = activeChaptersFor(lang);
+  const bodyCount = chList.filter(c => c.id !== 'ch99').reduce((acc, c) => acc + c.chars, 0);
+  return bodyCount.toLocaleString() + ' 字';
+}
+
+/* Secondary menu drawer (contains all controls so main view stays calm & uncluttered) */
+function renderDrawer() {
+  if (!payload) return;
+  const drawer = $('menuDrawer');
+  const lang = state.thesisLang;
+  const version = state.thesisVersion;
+  const memoCount = notes.filter(n => !n.resolved).length + highlights.length;
+  const isDark = document.documentElement.dataset.theme === 'dark';
+
+  const top = element('div', undefined, 'drawer-top');
+  const titleWrap = element('div', undefined, 'seg');
+  titleWrap.append(
+    element('strong', lang === 'zh' ? '阅读菜单' : 'メニュー'),
+    element('span', activeStatLabel(), 'metric-pill')
+  );
+  const closeBtn = button('✕', closeDrawer, 'icon-btn');
+  closeBtn.setAttribute('aria-label', '閉じる');
+  top.append(titleWrap, closeBtn);
+
+  // 1. View & Versions
+  const vSec = element('div', undefined, 'drawer-sec');
+  vSec.append(element('div', lang === 'zh' ? '页面与版本' : '表示・バージョン', 'drawer-label'));
+  const vSeg = element('div', undefined, 'seg');
+  const thesisViewBtn = button(lang === 'zh' ? '论文正文' : '論文', () => {
+    view = 'thesis';
+    render();
+    closeDrawer();
+  });
+  thesisViewBtn.setAttribute('aria-pressed', String(view === 'thesis'));
+  const memoViewBtn = button((lang === 'zh' ? '标注与存档' : 'メモ') + ` (${memoCount})`, () => {
+    view = 'memo';
+    render();
+    closeDrawer();
+  });
+  memoViewBtn.id = 'memoTab';
+  memoViewBtn.setAttribute('aria-pressed', String(view === 'memo'));
+  vSeg.append(thesisViewBtn, memoViewBtn);
+  vSec.append(vSeg);
+
+  const verSeg = element('div', undefined, 'seg');
+  for (const [k, obj] of Object.entries(THESIS_VERSIONS)) {
+    const b = button(obj.label, () => {
+      view = 'thesis';
+      state.thesisVersion = k;
+      render();
+      renderDrawer();
+    });
+    b.id = 'version-' + k;
+    b.setAttribute('aria-pressed', String(view === 'thesis' && version === k));
+    verSeg.append(b);
+  }
+  const jaBtn = button('日本語', () => {
+    state.thesisLang = 'ja';
+    render();
+    renderDrawer();
+  });
+  jaBtn.dataset.lang = 'ja';
+  jaBtn.setAttribute('aria-pressed', String(lang === 'ja'));
+  const zhBtn = button('中文', () => {
+    state.thesisLang = 'zh';
+    render();
+    renderDrawer();
+  });
+  zhBtn.dataset.lang = 'zh';
+  zhBtn.setAttribute('aria-pressed', String(lang === 'zh'));
+  verSeg.append(jaBtn, zhBtn);
+  vSec.append(verSeg);
+
+  // 2. Typography & Dark Mode & ADHD Reading Mode
+  const readSec = element('div', undefined, 'drawer-sec');
+  readSec.append(element('div', lang === 'zh' ? '阅读舒适度（字号 / 配色 / ADHD 句内结构着色）' : '表示調整（文字サイズ・配色・ADHD 構造着色）', 'drawer-label'));
+  const typoSeg = element('div', undefined, 'seg');
+  typoSeg.append(
+    button('A−', () => { applyFontSize(prefs.fontSize - 1); savePrefs(); renderDrawer(); }),
+    element('span', prefs.fontSize + 'px', 'metric-pill'),
+    button('A+', () => { applyFontSize(prefs.fontSize + 1); savePrefs(); renderDrawer(); }),
+    button(isDark ? '☀️ 浅色' : '🌙 深色', () => {
+      const next = isDark ? 'light' : 'dark';
+      try { localStorage.setItem(storeKeys.theme, next); } catch (_) {}
+      applyTheme(next);
+      renderDrawer();
+    })
+  );
+  readSec.append(typoSeg);
+
+  const adhdSeg = element('div', undefined, 'seg');
+  const adhdOpts = [
+    ['struct', lang === 'zh' ? 'ADHD 结构分色' : 'ADHD 構造分色'],
+    ['alt', lang === 'zh' ? '交替句底' : '交互行色'],
+    ['off', lang === 'zh' ? '关闭着色' : '着色なし'],
+  ];
+  for (const [mKey, mLbl] of adhdOpts) {
+    const ab = button(mLbl, () => {
+      prefs.adhdMode = mKey;
+      savePrefs();
+      render();
+      renderDrawer();
+    });
+    ab.setAttribute('aria-pressed', String(prefs.adhdMode === mKey));
+    adhdSeg.append(ab);
+  }
+  readSec.append(adhdSeg);
+
+  // 3. 5-Minute Presets & Linkage + Edit Toggle
+  const flowSec = element('div', undefined, 'drawer-sec');
+  flowSec.append(element('div', lang === 'zh' ? '五分钟联动与编辑' : '5分連動・編集', 'drawer-label'));
+  const flowSeg = element('div', undefined, 'seg');
+  const curSet = new Set(Object.values(prefs.fiveMin));
+  const uniform = curSet.size === 1 ? [...curSet][0] : null;
+  for (const [pk, labels] of Object.entries(payload.fiveMin.presets)) {
+    const pb = button(labels[lang].short, () => {
+      setAllFiveMinPreset(pk);
+      renderDrawer();
+    });
+    pb.setAttribute('aria-pressed', String(uniform === pk));
+    flowSeg.append(pb);
+  }
+  const linkBtn = button(lang === 'zh' ? '联动' : '連動', () => {
+    prefs.linkage = !prefs.linkage;
+    savePrefs();
+    render();
+    renderDrawer();
+  });
+  linkBtn.setAttribute('aria-pressed', String(prefs.linkage));
+  const editBtn = button(lang === 'zh' ? '段落编辑' : '段落編集', () => {
+    prefs.editMode = !prefs.editMode;
+    savePrefs();
+    render();
+    renderDrawer();
+  });
+  editBtn.setAttribute('aria-pressed', String(prefs.editMode));
+  flowSeg.append(linkBtn, editBtn);
+  flowSec.append(flowSeg);
+
+  // 4. Logic Chains (inside secondary drawer — NOT cluttering main article!)
+  const chainSec = element('div', undefined, 'drawer-sec');
+  chainSec.append(element('div', lang === 'zh' ? '全篇与当前章逻辑链条' : '全体・章別論理鎖', 'drawer-label'));
+  const cSeg = element('div', undefined, 'seg');
+  for (const tr of Object.values(payload.readingAids.logicChains)) {
+    const tb = button(tr.label[lang], () => {
+      prefs.logicTrack = tr.id;
+      savePrefs();
+      renderDrawer();
+    });
+    tb.setAttribute('aria-pressed', String(prefs.logicTrack === tr.id));
+    cSeg.append(tb);
+  }
+  chainSec.append(cSeg);
+  const activeTrack = payload.readingAids.logicChains[prefs.logicTrack];
+  if (activeTrack) {
+    const gRow = element('div', undefined, 'chain-list');
+    activeTrack.globalNodes.forEach((node, idx) => {
+      if (idx > 0) gRow.append(element('span', '→', 'chain-arrow'));
+      gRow.append(button(node[lang], () => {
+        view = 'thesis';
+        state.thesisVersion = 'full';
+        chapter = node.ch;
+        render();
+        closeDrawer();
+        window.scrollTo(0, 0);
+      }, 'chain-node' + (chapter === node.ch ? ' current' : '')));
+    });
+    chainSec.append(gRow);
+    const chKey = chapter === 'all' ? 'ch01' : chapter;
+    const chNodes = activeTrack.byChapter?.[chKey]?.[lang] || [];
+    if (chNodes.length) {
+      const cRow = element('div', undefined, 'chain-list');
+      cRow.append(element('span', chKey.toUpperCase() + ':', 'drawer-label'));
+      chNodes.forEach((step, idx) => {
+        if (idx > 0) cRow.append(element('span', '→', 'chain-arrow'));
+        cRow.append(element('span', step, 'chain-node'));
+      });
+      chainSec.append(cRow);
+    }
+  }
+
+  // 5. Chapter Navigation + Search + Lock
+  const navSec = element('div', undefined, 'drawer-sec');
+  navSec.append(element('div', lang === 'zh' ? '章节跳转与搜索' : '章移動・検索', 'drawer-label'));
+  const searchInput = document.createElement('input');
+  searchInput.id = 'search';
+  searchInput.type = 'search';
+  searchInput.placeholder = lang === 'zh' ? '全文关键词搜索…' : '検索…';
+  searchInput.value = searchQuery;
+  searchInput.addEventListener('input', () => {
+    searchQuery = searchInput.value;
+    highlightSearch();
+  });
+  searchInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      closeDrawer();
+      const m = $('thesisPane').querySelector('mark');
+      if (m) m.scrollIntoView({block: 'center', behavior: 'smooth'});
+    }
+  });
+  navSec.append(searchInput);
+
+  const chListWrap = element('div', undefined, 'drawer-chapters');
+  const chList = activeChaptersFor(lang);
+  const totalChChars = chList.reduce((acc, c) => acc + c.chars, 0);
+  const allItem = {id: 'all', title: lang === 'zh' ? '全章通读' : '全章通し読み', chars: totalChChars};
+  for (const item of [allItem, ...chList]) {
+    const cb = button(`${item.title} (${item.chars.toLocaleString()})`, () => {
+      view = 'thesis';
+      state.thesisVersion = 'full';
+      chapter = item.id;
+      render();
+      closeDrawer();
+      window.scrollTo(0, 0);
+    }, 'chapter');
+    if (view === 'thesis' && version === 'full' && chapter === item.id) {
+      cb.setAttribute('aria-current', 'true');
+    }
+    chListWrap.append(cb);
+  }
+  navSec.append(chListWrap);
+
+  const footSeg = element('div', undefined, 'seg');
+  const lockBtn = button(lang === 'zh' ? '锁定退出' : 'ロック', () => {
+    sessionForget();
+    resetReader();
+    $('pwdInput').focus();
+  }, 'btn danger');
+  lockBtn.id = 'lockBtn';
+  footSeg.append(lockBtn, element('span', offlineCipher ? '离线缓存中' : '本地自动存档', 'metric-pill'));
+
+  drawer.replaceChildren(top, vSec, readSec, flowSec, chainSec, navSec, footSeg);
 }
 
 function render() {
-  updateHeader();
+  if (!payload) return;
+  $('thesisPane').hidden = view !== 'thesis';
+  $('memoPane').hidden = view !== 'memo';
   if (view === 'thesis') {
     $('memoPane').replaceChildren();
     renderThesis();
@@ -957,31 +1154,7 @@ function render() {
     $('thesisPane').replaceChildren();
     renderMemo();
   }
-}
-
-function chooseView(name) {
-  if (!payload || name === view) return;
-  view = name;
-  render();
-  $(name + 'Tab').focus({preventScroll: true});
-  window.scrollTo(0, 0);
-}
-
-function tabKeys(event, names, active, select) {
-  let i = names.indexOf(active);
-  if (event.key === 'ArrowLeft') i = (i - 1 + names.length) % names.length;
-  else if (event.key === 'ArrowRight') i = (i + 1) % names.length;
-  else if (event.key === 'Home') i = 0;
-  else if (event.key === 'End') i = names.length - 1;
-  else return;
-  event.preventDefault();
-  select(names[i]);
-}
-
-for (const name of views) {
-  const tab = $(name + 'Tab');
-  tab.addEventListener('click', () => chooseView(name));
-  tab.addEventListener('keydown', event => tabKeys(event, views, name, chooseView));
+  if (!$('menuDrawer').hidden) renderDrawer();
 }
 
 function jump(target) {
@@ -991,26 +1164,7 @@ function jump(target) {
   target.scrollIntoView({block: 'start', behavior: 'smooth'});
 }
 
-function chapterRail() {
-  const rail = element('nav', undefined, 'chapters');
-  rail.setAttribute('aria-label', '章一覧');
-  const all = {id: 'all', title: '全章通し読み', chars: payload.stats.totalChars};
-  for (const item of [all, ...payload.chapters]) {
-    const control = button(item.title, () => {
-      chapter = item.id;
-      renderThesis();
-      $('chapter-' + item.id).focus({preventScroll: true});
-      window.scrollTo(0, 0);
-    }, 'chapter');
-    control.id = 'chapter-' + item.id;
-    control.title = item.chars.toLocaleString() + ' 字';
-    if (chapter === item.id) control.setAttribute('aria-current', 'true');
-    rail.append(control);
-  }
-  return rail;
-}
-
-function addToc(layout, paper, headings, label, full) {
+function addToc(layout, paper, headings, label, pickerEnabled) {
   if (!headings.length) return;
   const toc = element('nav', undefined, 'toc');
   toc.lang = paper.lang;
@@ -1029,17 +1183,15 @@ function addToc(layout, paper, headings, label, full) {
     jump($(picker.value));
     picker.value = '';
   });
-  if (full) paper.prepend(picker);
+  if (pickerEnabled) paper.prepend(picker);
   layout.append(toc);
 }
 
-/* Safe plain-text replacement into edited containers (never uses innerHTML for user edits) */
 function renderPlainParagraphs(container, text) {
   container.replaceChildren();
   const blocks = text.split(/\n{2,}/).filter(Boolean);
   for (const chunk of blocks) {
-    const p = element('p', chunk.trim());
-    container.append(p);
+    container.append(element('p', chunk.trim()));
   }
 }
 
@@ -1047,20 +1199,16 @@ function plainTextExcerpt(text, maxLen = 140) {
   return String(text || '').replace(/\s+/g, ' ').trim().slice(0, maxLen);
 }
 
-/* Selection & highlight helpers */
+/* Text-node walker & exact offsets (keeps plain text 100% invariant across ADHD modes) */
 function blockTextNodes(block) {
   const out = [];
   const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
   let node;
   while ((node = walker.nextNode())) {
-    if (node.parentElement?.closest('.annot-tools, .inline-notes, .bracket-editor, .inline-edit-box')) continue;
+    if (node.parentElement?.closest('.annot-tools, .inline-bracket, .bracket-editor, .inline-edit-box, .edited-tag')) continue;
     if (node.data.length) out.push(node);
   }
   return out;
-}
-
-function blockPlainLength(block) {
-  return blockTextNodes(block).reduce((sum, n) => sum + n.data.length, 0);
 }
 
 function selectionOffsetsForBlock(range, block) {
@@ -1078,6 +1226,91 @@ function selectionOffsetsForBlock(range, block) {
   return {start, end, quote: quote.slice(0, 140)};
 }
 
+/* ADHD intra-paragraph sentence structural coloring (runs BEFORE user highlights; preserves exact text characters) */
+const RE_TOPIC = /^(?:本研究|总结|综上|总之|为此|因此|结论|总体来看|まとめ|以上より|本論文|本研究の|この|したがって|すなわち|結論として)/;
+const RE_CONTRAST = /(?:但是|不过|然而|并非|不等于|不等同|不代表|严禁|不能|尚未|仍待|다만|ただし|しかし|一方|ではなく|ではない|に限る|とは限らない|除外|留保|今後の課題|未実施)/;
+const RE_EVIDENCE = /(?:\d|Phase|Signage|SIGN|I-DT|AOI|CV|DSR|ADR|TORE|表\d|図\d|图\d|pp|mm|Hz|%)/;
+
+function splitSentences(text) {
+  const out = [];
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '。' || ch === '！' || ch === '？' ||
+        ((ch === '!' || ch === '?') && (i + 1 === text.length || /\s/.test(text[i + 1])))) {
+      let end = i + 1;
+      while (end < text.length && /[」』）\)”"’\s]/.test(text[end])) {
+        if (text[end] === ' ') break;
+        end++;
+      }
+      out.push(text.slice(start, end));
+      start = end;
+      i = end - 1;
+    }
+  }
+  if (start < text.length) out.push(text.slice(start));
+  return out;
+}
+
+function classifySentence(sentence, idx, total) {
+  const s = sentence.trim();
+  if (!s) return '';
+  if (RE_CONTRAST.test(s)) return 'adhd-contrast';
+  if (idx === 0 || RE_TOPIC.test(s) || (idx === total - 1 && total >= 3 && s.length < 70)) return 'adhd-topic';
+  if (RE_EVIDENCE.test(s)) return 'adhd-evidence';
+  return '';
+}
+
+function applyAdhdParagraph(p, mode) {
+  if (mode === 'off') return;
+  const full = p.textContent;
+  if (!full || !full.trim()) return;
+  const parts = splitSentences(full);
+  if (parts.length < 1) return;
+  // Walk text nodes inside <p> cleanly without altering character lengths
+  let sentIdx = 0;
+  let sentAcc = 0;
+  const boundaries = parts.map(s => {
+    const b = {start: sentAcc, end: sentAcc + s.length, cls: mode === 'alt'
+      ? (sentIdx % 2 === 1 ? 'adhd-alt' : '')
+      : classifySentence(s, sentIdx, parts.length)};
+    sentAcc += s.length;
+    sentIdx++;
+    return b;
+  });
+
+  const nodes = [];
+  const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    if (node.parentElement?.closest('.annot-tools, .inline-bracket, .bracket-editor, .edited-tag')) continue;
+    if (node.data.length) nodes.push(node);
+  }
+  let offset = 0;
+  for (const tNode of nodes) {
+    const len = tNode.data.length;
+    const tStart = offset;
+    const tEnd = offset + len;
+    offset = tEnd;
+    const matching = boundaries.filter(b => b.end > tStart && b.start < tEnd);
+    if (!matching.length || (matching.length === 1 && !matching[0].cls)) continue;
+    const frag = document.createDocumentFragment();
+    let pos = tStart;
+    for (const b of matching) {
+      const s = Math.max(tStart, b.start);
+      const e = Math.min(tEnd, b.end);
+      if (s > pos) frag.append(tNode.data.slice(pos - tStart, s - tStart));
+      const slice = tNode.data.slice(s - tStart, e - tStart);
+      if (b.cls) frag.append(element('span', slice, b.cls));
+      else frag.append(slice);
+      pos = e;
+    }
+    if (pos < tEnd) frag.append(tNode.data.slice(pos - tStart));
+    tNode.replaceWith(frag);
+  }
+}
+
+/* Apply user highlights (with high-priority visual styling) + inline bracket notes directly after span */
 function applyHighlightSpan(block, hl) {
   const nodes = blockTextNodes(block);
   let acc = 0;
@@ -1090,6 +1323,7 @@ function applyHighlightSpan(block, hl) {
     if (nodeEnd <= hl.start || nodeStart >= hl.end) continue;
     segments.push({node, s: Math.max(0, hl.start - nodeStart), e: Math.min(len, hl.end - nodeStart)});
   }
+  let lastSpan = null;
   for (const seg of segments) {
     const target = seg.node;
     const text = target.data;
@@ -1103,207 +1337,18 @@ function applyHighlightSpan(block, hl) {
     frag.append(span);
     if (after) frag.append(after);
     target.replaceWith(frag);
+    lastSpan = span;
   }
+  return lastSpan;
 }
 
-/* 5-minute segment switcher with linkage */
-function setFiveMinVariant(segId, nextVer) {
-  const prevPrefs = {...prefs.fiveMin};
-  const prevTrack = prefs.logicTrack;
-  const prevVer = prefs.fiveMin[segId];
-  if (prevVer === nextVer && !prefs.linkage) return;
-
-  prefs.fiveMin[segId] = nextVer;
-  const touched = new Set([segId]);
-  let reasonMsg = '';
-  if (prefs.linkage && payload.fiveMin.linkage[segId]) {
-    const rule = payload.fiveMin.linkage[segId];
-    for (const target of rule.targets) {
-      if (prefs.fiveMin[target] !== nextVer) {
-        prefs.fiveMin[target] = nextVer;
-        touched.add(target);
-      }
-    }
-    const trackMap = {A: 'trackA', B: 'trackB', C: 'trackC'};
-    if (trackMap[nextVer]) prefs.logicTrack = trackMap[nextVer];
-    const lang = state.thesisLang;
-    reasonMsg = rule[lang] || rule.zh;
-  }
-  savePrefs();
-  lastCascadeUndo = {fiveMin: prevPrefs, logicTrack: prevTrack};
-  cascadedSegs = touched;
-  updateHeader();
-  renderThesis();
-  setTimeout(() => {
-    cascadedSegs.clear();
-    document.querySelectorAll('.fm-sec.cascaded').forEach(el => el.classList.remove('cascaded'));
-  }, 1400);
-  if (touched.size > 1) {
-    const undoLabel = state.thesisLang === 'zh' ? '撤回' : '戻す';
-    announce(reasonMsg, undoLabel, () => {
-      if (!lastCascadeUndo) return;
-      prefs.fiveMin = {...lastCascadeUndo.fiveMin};
-      prefs.logicTrack = lastCascadeUndo.logicTrack;
-      savePrefs();
-      updateHeader();
-      renderThesis();
-    });
-  }
-}
-
-function setAllFiveMinPreset(ver) {
-  const prevPrefs = {...prefs.fiveMin};
-  const prevTrack = prefs.logicTrack;
-  for (const seg of payload.fiveMin.segments) prefs.fiveMin[seg.id] = ver;
-  const trackMap = {A: 'trackA', B: 'trackB', C: 'trackC'};
-  if (prefs.linkage && trackMap[ver]) prefs.logicTrack = trackMap[ver];
-  savePrefs();
-  lastCascadeUndo = {fiveMin: prevPrefs, logicTrack: prevTrack};
-  updateHeader();
-  renderThesis();
-}
-
-function buildFiveMinTools(lang) {
-  const wrap = element('div', undefined, 'seg');
-  wrap.setAttribute('role', 'group');
-  wrap.setAttribute('aria-label', lang === 'zh' ? '五分钟版本预设' : '5分版プリセット');
-  const currentSet = new Set(Object.values(prefs.fiveMin));
-  const uniform = currentSet.size === 1 ? [...currentSet][0] : null;
-  for (const [key, labels] of Object.entries(payload.fiveMin.presets)) {
-    const b = button(labels[lang].short, () => setAllFiveMinPreset(key));
-    b.title = labels[lang].name;
-    b.setAttribute('aria-pressed', String(uniform === key));
-    wrap.append(b);
-  }
-  const linkBtn = button(lang === 'zh' ? '联动' : '連動', () => {
-    prefs.linkage = !prefs.linkage;
-    savePrefs();
-    renderThesis();
-  });
-  linkBtn.setAttribute('aria-pressed', String(prefs.linkage));
-  linkBtn.title = lang === 'zh' ? '动一处自动联动相关章节版本' : '1箇所の切替を関連節へ自動連動';
-  wrap.append(linkBtn);
-  return wrap;
-}
-
-function buildFullTextTools(lang) {
-  const wrap = element('div', undefined, 'seg');
-  const chains = element('div', undefined, 'seg');
-  chains.setAttribute('role', 'group');
-  chains.setAttribute('aria-label', lang === 'zh' ? '逻辑链条选择' : '論理鎖切替');
-  for (const track of Object.values(payload.readingAids.logicChains)) {
-    const b = button(track.label[lang], () => {
-      prefs.logicTrack = track.id;
-      savePrefs();
-      renderThesis();
-    });
-    b.setAttribute('aria-pressed', String(prefs.logicTrack === track.id));
-    chains.append(b);
-  }
-  const aidsBtn = button(lang === 'zh' ? '导读' : '補助', () => {
-    prefs.aidsOn = !prefs.aidsOn;
-    savePrefs();
-    renderThesis();
-  });
-  aidsBtn.setAttribute('aria-pressed', String(prefs.aidsOn));
-  aidsBtn.title = lang === 'zh' ? '显示分色带、5分钟对照与逻辑链' : '色帯・5分要約対照・論理鎖を表示';
-
-  const editBtn = button(lang === 'zh' ? '编辑' : '編集', () => {
-    prefs.editMode = !prefs.editMode;
-    savePrefs();
-    renderThesis();
-  });
-  editBtn.setAttribute('aria-pressed', String(prefs.editMode));
-  editBtn.title = lang === 'zh' ? '段落内直接编辑模式' : '段落インライン編集モード';
-
-  wrap.append(chains, aidsBtn, editBtn);
-  return wrap;
-}
-
-function renderGlobalLogicBar(paper, lang) {
-  const track = payload.readingAids.logicChains[prefs.logicTrack];
-  if (!track) return;
-  const bar = element('div', undefined, 'logic-bar');
-  bar.setAttribute('role', 'region');
-  bar.setAttribute('aria-label', track.label[lang]);
-  const row = element('div', undefined, 'chain-row');
-  row.append(element('strong', track.label[lang] + '：'));
-  track.globalNodes.forEach((node, idx) => {
-    if (idx > 0) row.append(element('span', '→', 'chain-arrow'));
-    const pill = button(node[lang], () => {
-      chapter = node.ch;
-      renderThesis();
-      window.scrollTo(0, 0);
-    }, 'chain-node' + (chapter === node.ch ? ' current' : ''));
-    row.append(pill);
-  });
-  bar.append(row);
-  paper.append(bar);
-}
-
-function buildBridgeCard(chId, lang) {
-  const segId = payload.readingAids.chapterBridge[chId];
-  if (!segId) return null;
-  const seg = payload.fiveMin.segments.find(s => s.id === segId);
-  if (!seg) return null;
-  const ver = prefs.fiveMin[segId] || 'A';
-  const bandInfo = payload.readingAids.bands[chId];
-  const card = element('aside', undefined, 'bridge-card');
-  const head = element('div', undefined, 'bridge-head');
-  const titleLabel = (bandInfo ? bandInfo[lang] + ' · ' : '') + seg.title[lang] + '（' + ver + '）';
-  head.append(element('strong', titleLabel));
-
-  const right = element('div', undefined, 'fm-controls');
-  for (const key of ['A', 'B', 'C']) {
-    const vb = button(key, () => setFiveMinVariant(segId, key), 'btn sm');
-    vb.setAttribute('aria-pressed', String(ver === key));
-    right.append(vb);
-  }
-  const jumpBtn = button(lang === 'zh' ? '去5分版' : '5分版へ', () => {
-    state.thesisVersion = '5m';
-    updateHeader();
-    renderThesis();
-    jump($('fm-' + segId));
-  }, 'btn sm');
-  right.append(jumpBtn);
-  head.append(right);
-  card.append(head);
-
-  const editKey = `fm:${segId}:${lang}:${ver}`;
-  const rawText = edits[editKey] || seg.variants[lang][ver].raw;
-  const firstPara = plainTextExcerpt(rawText.split(/\n{2,}/)[0], 260);
-  card.append(element('p', firstPara, 'bridge-body'));
-
-  const track = payload.readingAids.logicChains[prefs.logicTrack];
-  const chNodes = track?.byChapter?.[chId]?.[lang] || [];
-  if (chNodes.length) {
-    const row = element('div', undefined, 'chain-row');
-    for (const [k, tObj] of Object.entries(payload.readingAids.logicChains)) {
-      const tb = button(tObj.label[lang], () => {
-        prefs.logicTrack = k;
-        savePrefs();
-        renderThesis();
-      }, 'btn sm');
-      tb.setAttribute('aria-pressed', String(prefs.logicTrack === k));
-      row.append(tb);
-    }
-    chNodes.forEach((step, idx) => {
-      if (idx > 0) row.append(element('span', '→', 'chain-arrow'));
-      row.append(element('span', step, 'chain-node'));
-    });
-    card.append(row);
-  }
-  return card;
-}
-
-/* Inline bracket annotation & inline paragraph editor */
-function openInlineBracket(block, pid, existingNote = null, hlDraft = null) {
-  activeInlinePid = pid;
+function buildBracketEditor(anchorEl, pid, existingNote = null, hlDraft = null) {
   activeEditNoteId = existingNote ? existingNote.id : null;
   activeHlDraft = hlDraft;
   document.querySelectorAll('.bracket-editor').forEach(el => el.remove());
   document.querySelectorAll('.annot-block.editing-note').forEach(el => el.classList.remove('editing-note'));
-  block.classList.add('editing-note');
+  const block = $(pid);
+  if (block) block.classList.add('editing-note');
 
   const wrap = element('span', undefined, 'bracket-editor');
   wrap.append(element('span', '[', 'bracket-mark'));
@@ -1311,48 +1356,47 @@ function openInlineBracket(block, pid, existingNote = null, hlDraft = null) {
   input.type = 'text';
   input.className = 'bracket-input';
   input.maxLength = 400;
-  input.placeholder = existingNote ? '編集…' : '注釈を入力…';
-  input.value = existingNote ? existingNote.text : '';
-  input.setAttribute('aria-label', 'インライン注釈');
+  input.placeholder = '输入标注…';
+  input.value = existingNote ? existingNote.text : (hlDraft ? hlDraft.text : '');
+  input.setAttribute('aria-label', '句内标注');
   wrap.append(input);
   wrap.append(element('span', ']', 'bracket-mark'));
 
   const save = button('✓', () => {
     const val = input.value.trim();
     if (activeHlDraft) {
-      if (!val) {
-        activeInlinePid = null;
-        activeHlDraft = null;
-        renderThesis();
-        return;
-      }
       commitHighlights(cur => cur.map(h => h.id === activeHlDraft.id ? {...h, text: val} : h));
-      activeInlinePid = null;
       activeHlDraft = null;
-      renderThesis();
+      render();
       return;
     }
     if (activeEditNoteId) {
-      if (val) {
-        commitNotes(cur => cur.map(n => n.id === activeEditNoteId ? {...n, text: val} : n));
-      } else {
-        commitNotes(cur => cur.filter(n => n.id !== activeEditNoteId));
-      }
+      if (val) commitNotes(cur => cur.map(n => n.id === activeEditNoteId ? {...n, text: val} : n));
+      else commitNotes(cur => cur.filter(n => n.id !== activeEditNoteId));
     } else if (val) {
-      const firstChild = block.firstElementChild;
-      const quote = plainTextExcerpt(firstChild ? firstChild.textContent : '', 120);
+      const pEl = block?.querySelector('p, blockquote, li');
+      const quote = plainTextExcerpt(pEl ? pEl.textContent : '', 120);
       commitNotes(cur => [...cur, {id: crypto.randomUUID(), pid, text: val, resolved: false, quote}]);
     }
-    activeInlinePid = null;
     activeEditNoteId = null;
-    renderThesis();
+    render();
   }, 'btn sm primary');
 
-  const cancel = button('×', () => {
-    activeInlinePid = null;
+  const remove = (existingNote || hlDraft) ? button('🗑', () => {
+    if (hlDraft) {
+      commitHighlights(cur => cur.filter(h => h.id !== hlDraft.id));
+    } else if (existingNote) {
+      commitNotes(cur => cur.filter(n => n.id !== existingNote.id));
+    }
     activeEditNoteId = null;
     activeHlDraft = null;
-    renderThesis();
+    render();
+  }, 'btn sm danger') : null;
+
+  const cancel = button('×', () => {
+    activeEditNoteId = null;
+    activeHlDraft = null;
+    render();
   }, 'btn sm');
 
   input.addEventListener('keydown', event => {
@@ -1364,74 +1408,17 @@ function openInlineBracket(block, pid, existingNote = null, hlDraft = null) {
       cancel.click();
     }
   });
-  wrap.append(save, cancel);
-  block.querySelector('.inline-notes').append(wrap);
+  wrap.append(save);
+  if (remove) wrap.append(remove);
+  wrap.append(cancel);
+  anchorEl.insertAdjacentElement('afterend', wrap);
   input.focus();
 }
 
-function openInlineBlockEditor(block, pid) {
-  if (block.querySelector('.inline-edit-box')) return;
-  const contentEl = block.firstElementChild;
-  if (!contentEl) return;
-  const origText = edits[pid] || contentEl.textContent.trim();
-  const box = element('div', undefined, 'inline-edit-box');
-  const ta = document.createElement('textarea');
-  ta.className = 'inline-textarea';
-  ta.value = origText;
-  ta.setAttribute('aria-label', '段落編集');
-  const actions = element('div', undefined, 'inline-edit-actions');
-  if (edits[pid]) {
-    actions.append(button('元に戻す', () => {
-      commitEdits(cur => { const next = {...cur}; delete next[pid]; return next; });
-      renderThesis();
-    }, 'btn sm'));
-  }
-  actions.append(
-    button('キャンセル', () => box.remove(), 'btn sm'),
-    button('保存', () => {
-      const val = ta.value.trim();
-      if (!val) return;
-      commitEdits(cur => ({...cur, [pid]: val}));
-      renderThesis();
-    }, 'btn sm primary')
-  );
-  box.append(ta, actions);
-  block.append(box);
-  ta.focus();
-}
-
-function openFiveMinSectionEditor(secEl, seg, lang, ver) {
-  if (secEl.querySelector('.inline-edit-box')) return;
-  const editKey = `fm:${seg.id}:${lang}:${ver}`;
-  const currentText = edits[editKey] || seg.variants[lang][ver].raw;
-  const bodyWrap = secEl.querySelector('.fm-body');
-  const box = element('div', undefined, 'inline-edit-box');
-  const ta = document.createElement('textarea');
-  ta.className = 'inline-textarea';
-  ta.rows = 8;
-  ta.value = currentText;
-  ta.setAttribute('aria-label', seg.title[lang]);
-  const actions = element('div', undefined, 'inline-edit-actions');
-  if (edits[editKey]) {
-    actions.append(button('元に戻す', () => {
-      commitEdits(cur => { const next = {...cur}; delete next[editKey]; return next; });
-      updateHeader();
-      renderThesis();
-    }, 'btn sm'));
-  }
-  actions.append(
-    button('キャンセル', () => box.remove(), 'btn sm'),
-    button('保存', () => {
-      const val = ta.value.trim();
-      if (!val) return;
-      commitEdits(cur => ({...cur, [editKey]: val}));
-      updateHeader();
-      renderThesis();
-    }, 'btn sm primary')
-  );
-  box.append(ta, actions);
-  bodyWrap.prepend(box);
-  ta.focus();
+function makeBracketPill(text, resolved, onClick) {
+  const b = button('【' + text + '】', onClick, 'inline-bracket' + (resolved ? ' resolved' : ''));
+  b.title = '点击直接编辑标注';
+  return b;
 }
 
 function decorateBlocks(rootEl, allowInlineEdit) {
@@ -1450,85 +1437,242 @@ function decorateBlocks(rootEl, allowInlineEdit) {
     const pid = block.dataset.pid;
     block.id = pid;
     const oldTrig = block.querySelector('.annot-trigger');
-    if (edits[pid] && block.firstElementChild) {
-      renderPlainParagraphs(block.firstElementChild, edits[pid]);
-      block.firstElementChild.append(element('span', '編集済', 'edited-tag'));
+    const oldNotesDiv = block.querySelector('.inline-notes');
+    if (oldNotesDiv) oldNotesDiv.remove();
+
+    const contentEl = block.firstElementChild;
+    if (edits[pid] && contentEl) {
+      renderPlainParagraphs(contentEl, edits[pid]);
+      contentEl.append(element('span', state.thesisLang === 'zh' ? '已编辑' : '編集済', 'edited-tag'));
     }
 
-    const hls = hlByPid.get(pid) || [];
-    for (const hl of hls) applyHighlightSpan(block, hl);
+    // 1. Apply ADHD sentence structural coloring FIRST (text offsets stay exact!)
+    if (!block.classList.contains('is-table')) {
+      for (const p of block.querySelectorAll('p, li')) {
+        applyAdhdParagraph(p, prefs.adhdMode);
+      }
+    }
 
+    // 2. Apply user highlights SECOND and capture insertion points right after highlighted spans
+    const hls = hlByPid.get(pid) || [];
+    const hlAnchors = new Map();
+    for (const hl of hls) {
+      const span = applyHighlightSpan(block, hl);
+      if (span) hlAnchors.set(hl.id, span);
+    }
+
+    // 3. Build inline trigger tools directly inside the paragraph flow
     const tools = element('span', undefined, 'annot-tools');
-    const trig = button('+ [ ]', () => openInlineBracket(block, pid), 'annot-trigger');
-    trig.title = '段落の後ろに [ ] で直接メモ';
-    trig.setAttribute('aria-label', 'インライン注釈を追加');
+    const trig = button('+ [ ]', () => {
+      const host = contentEl?.querySelector('p:last-of-type, li:last-of-type, blockquote:last-of-type') || tools;
+      buildBracketEditor(host === tools ? tools : host.lastChild || tools, pid);
+    }, 'annot-trigger');
+    trig.title = '句尾插入【标注】';
+    trig.setAttribute('aria-label', '添加句内标注');
     tools.append(trig);
+
     if (allowInlineEdit && !block.classList.contains('is-table')) {
       const editBtn = button('✎', () => openInlineBlockEditor(block, pid), 'edit-trigger');
-      editBtn.title = 'この段落を編集';
-      editBtn.setAttribute('aria-label', '段落を編集');
+      editBtn.title = '编辑此段';
+      editBtn.setAttribute('aria-label', '段落编辑');
       tools.append(editBtn);
     }
-    if (oldTrig) oldTrig.replaceWith(tools);
 
-    const notesWrap = block.querySelector('.inline-notes');
-    const attached = notesByPid.get(pid) || [];
-    block.classList.toggle('has-notes', Boolean(attached.length || hls.length));
+    const hostPara = contentEl?.matches('p, blockquote') ? contentEl : contentEl?.querySelector('p:last-of-type, li:last-of-type');
+    if (hostPara) {
+      if (oldTrig) oldTrig.remove();
+      hostPara.append(tools);
+    } else if (oldTrig) {
+      oldTrig.replaceWith(tools);
+    }
+
+    // 4. Insert saved highlight brackets RIGHT AFTER the highlighted phrase inside the sentence!
     for (const hl of hls) {
       if (!hl.text) continue;
-      const pill = button('[' + hl.text + ']', () => {
-        openInlineBracket(block, pid, null, hl);
-      }, 'bracket-pill');
-      pill.title = 'クリックして編集';
-      notesWrap.append(pill);
+      const anchor = hlAnchors.get(hl.id);
+      const pill = makeBracketPill(hl.text, false, () => buildBracketEditor(pill, pid, null, hl));
+      if (anchor) anchor.insertAdjacentElement('afterend', pill);
+      else tools.insertAdjacentElement('beforebegin', pill);
     }
+
+    // 5. Insert paragraph-level bracket annotations directly inline before tools
+    const attached = notesByPid.get(pid) || [];
+    block.classList.toggle('has-notes', Boolean(attached.length || hls.length));
     for (const note of attached) {
-      const pill = button('[' + note.text + ']', () => {
-        openInlineBracket(block, pid, note);
-      }, 'bracket-pill' + (note.resolved ? ' resolved' : ''));
-      pill.title = 'クリックして編集';
-      notesWrap.append(pill);
+      const pill = makeBracketPill(note.text, note.resolved, () => buildBracketEditor(pill, pid, note));
+      tools.insertAdjacentElement('beforebegin', pill);
     }
   }
 }
 
+/* 5-minute segment switcher with linkage */
+function setFiveMinVariant(segId, nextVer) {
+  const prevPrefs = {...prefs.fiveMin};
+  const prevTrack = prefs.logicTrack;
+  if (prefs.fiveMin[segId] === nextVer && !prefs.linkage) return;
+
+  prefs.fiveMin[segId] = nextVer;
+  const touched = new Set([segId]);
+  let reasonMsg = '';
+  if (prefs.linkage && payload.fiveMin.linkage[segId]) {
+    const rule = payload.fiveMin.linkage[segId];
+    for (const target of rule.targets) {
+      if (prefs.fiveMin[target] !== nextVer) {
+        prefs.fiveMin[target] = nextVer;
+        touched.add(target);
+      }
+    }
+    const trackMap = {A: 'trackA', B: 'trackB', C: 'trackC'};
+    if (trackMap[nextVer]) prefs.logicTrack = trackMap[nextVer];
+    reasonMsg = rule[state.thesisLang] || rule.zh;
+  }
+  savePrefs();
+  lastCascadeUndo = {fiveMin: prevPrefs, logicTrack: prevTrack};
+  cascadedSegs = touched;
+  render();
+  setTimeout(() => {
+    cascadedSegs.clear();
+    document.querySelectorAll('.fm-sec.cascaded').forEach(el => el.classList.remove('cascaded'));
+  }, 1400);
+  if (touched.size > 1) {
+    announce(reasonMsg, state.thesisLang === 'zh' ? '撤回' : '戻す', () => {
+      if (!lastCascadeUndo) return;
+      prefs.fiveMin = {...lastCascadeUndo.fiveMin};
+      prefs.logicTrack = lastCascadeUndo.logicTrack;
+      savePrefs();
+      render();
+    });
+  }
+}
+
+function setAllFiveMinPreset(ver) {
+  const prevPrefs = {...prefs.fiveMin};
+  const prevTrack = prefs.logicTrack;
+  for (const seg of payload.fiveMin.segments) prefs.fiveMin[seg.id] = ver;
+  const trackMap = {A: 'trackA', B: 'trackB', C: 'trackC'};
+  if (prefs.linkage && trackMap[ver]) prefs.logicTrack = trackMap[ver];
+  savePrefs();
+  lastCascadeUndo = {fiveMin: prevPrefs, logicTrack: prevTrack};
+  render();
+}
+
+function openInlineBlockEditor(block, pid) {
+  if (block.querySelector('.inline-edit-box')) return;
+  const contentEl = block.firstElementChild;
+  if (!contentEl) return;
+  const clone = contentEl.cloneNode(true);
+  clone.querySelectorAll('.annot-tools, .inline-bracket, .bracket-editor, .edited-tag').forEach(el => el.remove());
+  const origText = edits[pid] || clone.textContent.trim();
+  const box = element('div', undefined, 'inline-edit-box');
+  const ta = document.createElement('textarea');
+  ta.className = 'inline-textarea';
+  ta.value = origText;
+  ta.setAttribute('aria-label', '段落編集');
+  const actions = element('div', undefined, 'inline-edit-actions');
+  if (edits[pid]) {
+    actions.append(button('元に戻す', () => {
+      commitEdits(cur => { const next = {...cur}; delete next[pid]; return next; });
+      render();
+    }, 'btn sm'));
+  }
+  actions.append(
+    button('キャンセル', () => box.remove(), 'btn sm'),
+    button('保存', () => {
+      const val = ta.value.trim();
+      if (!val) return;
+      commitEdits(cur => ({...cur, [pid]: val}));
+      render();
+    }, 'btn sm primary')
+  );
+  box.append(ta, actions);
+  block.append(box);
+  ta.focus();
+}
+
+function openFiveMinSectionEditor(container, seg, lang, ver, bodyWrap) {
+  if (container.querySelector('.inline-edit-box')) return;
+  const editKey = `fm:${seg.id}:${lang}:${ver}`;
+  const currentText = edits[editKey] || seg.variants[lang][ver].raw;
+  const box = element('div', undefined, 'inline-edit-box');
+  const ta = document.createElement('textarea');
+  ta.className = 'inline-textarea';
+  ta.rows = 8;
+  ta.value = currentText;
+  ta.setAttribute('aria-label', seg.title[lang]);
+  const actions = element('div', undefined, 'inline-edit-actions');
+  if (edits[editKey]) {
+    actions.append(button('元に戻す', () => {
+      commitEdits(cur => { const next = {...cur}; delete next[editKey]; return next; });
+      render();
+    }, 'btn sm'));
+  }
+  actions.append(
+    button('キャンセル', () => box.remove(), 'btn sm'),
+    button('保存', () => {
+      const val = ta.value.trim();
+      if (!val) return;
+      commitEdits(cur => ({...cur, [editKey]: val}));
+      render();
+    }, 'btn sm primary')
+  );
+  box.append(ta, actions);
+  bodyWrap.prepend(box);
+  ta.focus();
+}
+
+/* Integrated 5-minute summary directly inside full-text chapters (NO page jump!) */
+function buildChapterInline5m(chId, lang) {
+  const segId = payload.readingAids.chapterBridge[chId];
+  if (!segId) return null;
+  const seg = payload.fiveMin.segments.find(s => s.id === segId);
+  if (!seg) return null;
+  const ver = prefs.fiveMin[segId] || 'A';
+  const det = element('details', undefined, 'ch-5m-inline');
+  det.dataset.segId = segId;
+  const sum = element('summary');
+  const lbl = element('span', (lang === 'zh' ? '5分钟对应摘要 · ' : '5分対応要約 · ') + seg.title[lang] + '（' + ver + '）');
+  const ctrls = element('div', undefined, 'fm-controls');
+  for (const k of ['A', 'B', 'C']) {
+    const vb = button(k, e => {
+      e.preventDefault();
+      e.stopPropagation();
+      setFiveMinVariant(segId, k);
+    }, 'btn sm');
+    vb.setAttribute('aria-pressed', String(ver === k));
+    ctrls.append(vb);
+  }
+  const bodyWrap = element('div', undefined, 'ch-5m-body');
+  const editKey = `fm:${segId}:${lang}:${ver}`;
+  const editBtn = button('✎', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    det.open = true;
+    openFiveMinSectionEditor(det, seg, lang, ver, bodyWrap);
+  }, 'btn sm');
+  editBtn.title = lang === 'zh' ? '直接编辑此5分钟摘要' : 'この5分要約を直接編集';
+  ctrls.append(editBtn);
+  sum.append(lbl, ctrls);
+  det.append(sum);
+
+  if (edits[editKey]) {
+    renderPlainParagraphs(bodyWrap, edits[editKey]);
+  } else {
+    bodyWrap.innerHTML = seg.variants[lang][ver].html;
+  }
+  det.append(bodyWrap);
+  return det;
+}
+
 function renderThesis() {
   const version = state.thesisVersion;
-  const lang = thesisLanguage(version, state.thesisLang);
+  const lang = state.thesisLang;
   const summary30 = version === '30s' ? payload.summaries['30s']?.[lang] : null;
   const is5m = version === '5m';
   const isFull = version === 'full';
 
-  function selectVersion(next) {
-    if (next === version) return;
-    state.thesisVersion = next;
-    activeInlinePid = null;
-    $('selAction').hidden = true;
-    updateHeader();
-    renderThesis();
-    $('version-' + next).focus({preventScroll: true});
-    window.scrollTo(0, 0);
-  }
-  function selectLanguage(next) {
-    if (version === 'full' || next === lang) return;
-    state.thesisLang = next;
-    updateHeader();
-    renderThesis();
-    $('thesisPane').querySelector(`[data-lang="${next}"]`).focus({preventScroll: true});
-    window.scrollTo(0, 0);
-  }
-
-  const controls = thesisControls(version, lang, 'versionPanel', selectVersion, selectLanguage);
-  const subtools = element('div', undefined, 'subtools');
-  if (is5m) subtools.append(buildFiveMinTools(lang));
-  if (isFull) subtools.append(buildFullTextTools(lang));
-
-  const layout = element('div', undefined, 'shell ' + (isFull ? 'full' : 'summary-' + version));
+  const layout = element('div', undefined, 'shell ' + (summary30 ? 'summary-30s' : 'full'));
   layout.id = 'versionPanel';
-  layout.setAttribute('role', 'tabpanel');
-  layout.setAttribute('aria-labelledby', 'version-' + version);
   layout.tabIndex = 0;
-  if (isFull) layout.append(chapterRail());
 
   const paper = element('article', undefined, 'paper');
   paper.lang = THESIS_LANGUAGES[lang].tag;
@@ -1558,9 +1702,8 @@ function renderThesis() {
         vb.setAttribute('aria-pressed', String(ver === k));
         ctrls.append(vb);
       }
-      const editBtn = button('✎', () => openFiveMinSectionEditor(box, seg, lang, ver), 'btn sm');
+      const editBtn = button('✎', () => openFiveMinSectionEditor(box, seg, lang, ver, bodyWrap), 'btn sm');
       editBtn.title = lang === 'zh' ? '直接编辑此段' : 'この節を直接編集';
-      editBtn.setAttribute('aria-label', editBtn.title);
       ctrls.append(editBtn);
       head.append(ctrls);
       box.append(head);
@@ -1577,27 +1720,19 @@ function renderThesis() {
       paper.append(box);
     }
   } else {
-    const items = payload.chapters.filter(c => chapter === 'all' || c.id === chapter);
-    if (prefs.aidsOn) renderGlobalLogicBar(paper, lang);
-    for (const item of items) {
-      const bandMeta = payload.readingAids.bands[item.id];
-      const sec = element('section', undefined, 'ch-sec' + (prefs.aidsOn ? ' banded' : ''));
-      if (bandMeta) sec.dataset.band = bandMeta.band;
-      if (prefs.aidsOn) {
-        const bridge = buildBridgeCard(item.id, lang);
-        if (bridge) sec.append(bridge);
+    const chList = activeChaptersFor(lang);
+    const items = chList.filter(c => chapter === 'all' || c.id === chapter);
+    for (const [idx, item] of items.entries()) {
+      if (idx > 0) paper.append(element('hr'));
+      const sec = element('section', undefined, 'ch-sec');
+      sec.dataset.ch = item.id;
+      sec.innerHTML = item.html;
+      const inline5m = buildChapterInline5m(item.id, lang);
+      if (inline5m) {
+        const h1 = sec.querySelector('h1');
+        if (h1) h1.insertAdjacentElement('afterend', inline5m);
+        else sec.prepend(inline5m);
       }
-      const content = element('div');
-      content.innerHTML = item.html;
-      if (prefs.aidsOn) {
-        for (const h2 of content.querySelectorAll('h2')) {
-          const text = h2.textContent.trim();
-          const secKey = (/^(\d+\.\d+)\b/.exec(text) || [])[1] || text;
-          const micro = payload.readingAids.sectionNotes[secKey];
-          if (micro) h2.insertAdjacentElement('afterend', element('div', micro[lang], 'sec-micro'));
-        }
-      }
-      sec.append(content);
       paper.append(sec);
     }
     headings = chapter === 'all'
@@ -1609,7 +1744,7 @@ function renderThesis() {
   }
 
   layout.append(paper);
-  addToc(layout, paper, headings, lang === 'zh' ? '目录' : '目次', isFull);
+  addToc(layout, paper, headings, lang === 'zh' ? '目录' : '目次', !summary30);
   decorateBlocks(paper, isFull && prefs.editMode);
 
   for (const table of paper.querySelectorAll('.table-wrap')) {
@@ -1618,10 +1753,7 @@ function renderThesis() {
     table.setAttribute('aria-label', lang === 'zh' ? '表格' : '表');
   }
 
-  const children = [controls];
-  if (subtools.childElementCount) children.push(subtools);
-  children.push(layout);
-  $('thesisPane').replaceChildren(...children);
+  $('thesisPane').replaceChildren(layout);
   highlightSearch();
 }
 
@@ -1630,14 +1762,14 @@ function highlightSearch() {
   if (!paper) return;
   for (const mark of paper.querySelectorAll('mark')) mark.replaceWith(mark.textContent);
   paper.normalize();
-  const term = $('search').value.trim();
+  const term = searchQuery.trim();
   if (!term) return;
   const pattern = new RegExp('(' + term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'giu');
   const walker = document.createTreeWalker(paper, NodeFilter.SHOW_TEXT);
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
   for (const node of nodes) {
-    if (node.parentElement.closest('button, select, input, textarea, .inline-notes, .bridge-card, .logic-bar')) continue;
+    if (node.parentElement.closest('button, select, input, textarea, .inline-bracket, .bracket-editor')) continue;
     const parts = node.data.split(pattern);
     if (parts.length === 1) continue;
     const fragment = document.createDocumentFragment();
@@ -1646,7 +1778,7 @@ function highlightSearch() {
   }
 }
 
-/* Free-text selection pill ("画线标注") — single tap, zero submenus */
+/* Selection handling for top floating single-tap button */
 function checkTextSelection() {
   if (!payload || view !== 'thesis') {
     $('selAction').hidden = true;
@@ -1666,12 +1798,8 @@ function checkTextSelection() {
     pendingSelection = null;
     return;
   }
-  const startBlk = range.startContainer.nodeType === 3
-    ? range.startContainer.parentElement.closest('.annot-block')
-    : range.startContainer.closest?.('.annot-block');
-  const endBlk = range.endContainer.nodeType === 3
-    ? range.endContainer.parentElement.closest('.annot-block')
-    : range.endContainer.closest?.('.annot-block');
+  const startBlk = (range.startContainer.nodeType === 3 ? range.startContainer.parentElement : range.startContainer)?.closest?.('.annot-block');
+  const endBlk = (range.endContainer.nodeType === 3 ? range.endContainer.parentElement : range.endContainer)?.closest?.('.annot-block');
   if (!startBlk || startBlk !== endBlk || startBlk.classList.contains('is-table')) {
     $('selAction').hidden = true;
     pendingSelection = null;
@@ -1689,10 +1817,13 @@ function checkTextSelection() {
 
 document.addEventListener('selectionchange', () => {
   clearTimeout(selTimer);
-  selTimer = setTimeout(checkTextSelection, 120);
+  selTimer = setTimeout(checkTextSelection, 90);
 });
+document.addEventListener('touchend', () => setTimeout(checkTextSelection, 120), {passive: true});
+document.addEventListener('mouseup', () => setTimeout(checkTextSelection, 60), {passive: true});
 
-$('selAction').addEventListener('click', () => {
+function triggerSelectionAnnotate(e) {
+  e.preventDefault();
   if (!payload || !pendingSelection) return;
   const sel = globalThis.getSelection?.();
   sel?.removeAllRanges();
@@ -1707,38 +1838,23 @@ $('selAction').addEventListener('click', () => {
   };
   pendingSelection = null;
   if (!commitHighlights(cur => [...cur, hl])) return;
-  renderThesis();
+  render();
   const block = $(hl.pid);
-  if (block) openInlineBracket(block, hl.pid, null, hl);
-});
-
-$('search').addEventListener('input', highlightSearch);
-$('search').addEventListener('keydown', event => {
-  if (event.key !== 'Enter') return;
-  const matches = [...$('thesisPane').querySelectorAll('mark')];
-  if (matches.length) {
-    const m = matches.find(match => match.getBoundingClientRect().top >
-      document.querySelector('.topbar').getBoundingClientRect().bottom + 24) || matches[0];
-    m.scrollIntoView({block: 'center'});
-  }
-});
+  const hlSpan = block?.querySelector(`.user-hl[data-hl-id="${CSS.escape(hl.id)}"]`) || block?.querySelector('.annot-tools');
+  if (hlSpan) buildBracketEditor(hlSpan, hl.pid, null, hl);
+}
+$('selAction').addEventListener('pointerdown', triggerSelectionAnnotate);
+$('selAction').addEventListener('click', triggerSelectionAnnotate);
 
 document.addEventListener('keydown', event => {
   if (!payload || $('deleteDialog').open) return;
-  if (event.key === 'Escape') $('infoBtn').setAttribute('aria-expanded', 'false');
+  if (event.key === 'Escape') closeDrawer();
   if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey &&
       !event.target.closest('input, textarea, select, [contenteditable]')) {
     event.preventDefault();
-    chooseView('thesis');
-    $('search').focus();
+    openDrawer();
+    $('search')?.focus();
   }
-});
-$('infoBtn').addEventListener('click', () => {
-  const info = $('infoBtn');
-  info.setAttribute('aria-expanded', String(info.getAttribute('aria-expanded') !== 'true'));
-});
-document.addEventListener('click', event => {
-  if (!event.target.closest('.info-wrap')) $('infoBtn').setAttribute('aria-expanded', 'false');
 });
 
 function targetFor(pid) {
@@ -1758,7 +1874,8 @@ function jumpToPid(pid) {
   if (target.segId && target.ver) prefs.fiveMin[target.segId] = target.ver;
   if (target.chapter) chapter = target.chapter;
   savePrefs();
-  chooseView('thesis');
+  view = 'thesis';
+  render();
   const passage = $(pid);
   jump(passage || $('versionPanel'));
   if (!passage) announce('この箇所は見つかりません');
@@ -1775,25 +1892,19 @@ function exportMarkdown() {
   if (highlights.length) {
     parts.push('\n## ハイライト・自由注釈\n');
     for (const h of highlights) {
-      parts.push(`- \`${h.pid}\` 「${h.quote}」${h.text ? ` → [${h.text}]` : ''}`);
+      parts.push(`- \`${h.pid}\` 「${h.quote}」${h.text ? ` → 【${h.text}】` : ''}`);
     }
   }
   const editKeys = Object.keys(edits);
   if (editKeys.length) {
     parts.push('\n## ローカル編集テキスト\n');
-    for (const k of editKeys) {
-      parts.push(`### \`${k}\`\n\n${edits[k]}`);
-    }
+    for (const k of editKeys) parts.push(`### \`${k}\`\n\n${edits[k]}`);
   }
   return parts.join('\n') + '\n';
 }
 
 function exportArchiveJson() {
-  return JSON.stringify({
-    v: 1,
-    exportedAt: new Date().toISOString(),
-    prefs, notes, highlights, edits,
-  }, null, 2);
+  return JSON.stringify({v: 1, exportedAt: new Date().toISOString(), prefs, notes, highlights, edits}, null, 2);
 }
 
 async function copyMarkdown() {
@@ -1827,6 +1938,7 @@ $('importInput').addEventListener('change', async event => {
     highlights = readHighlights();
     edits = readEdits();
     prefs = readPrefs();
+    applyFontSize(prefs.fontSize);
     render();
     announce('アーカイブを復元しました');
   } catch (_) {
@@ -1837,21 +1949,18 @@ $('importInput').addEventListener('change', async event => {
 function renderMemo(focusTarget) {
   const pane = $('memoPane');
   const tools = element('div', undefined, 'memo-tools');
+  const backBtn = button('← 本文へ', () => { view = 'thesis'; render(); });
   const subSeg = element('div', undefined, 'seg');
-  subSeg.setAttribute('role', 'group');
-  subSeg.setAttribute('aria-label', 'メモ管理タブ');
   for (const [key, label] of Object.entries(memoTabs)) {
     const b = button(label, () => { memoSubTab = key; renderMemo(); });
     b.setAttribute('aria-pressed', String(memoSubTab === key));
     subSeg.append(b);
   }
-  tools.append(subSeg);
+  tools.append(backBtn, subSeg);
   pane.replaceChildren(tools);
 
   if (memoSubTab === 'notes') {
     const filterSeg = element('div', undefined, 'seg');
-    filterSeg.setAttribute('role', 'group');
-    filterSeg.setAttribute('aria-label', 'メモの状態');
     for (const [name, label] of Object.entries(filters)) {
       const control = button(label, () => { filter = name; renderMemo('filter-' + name); });
       control.id = 'filter-' + name;
@@ -1870,7 +1979,7 @@ function renderMemo(focusTarget) {
       const loc = targetFor(hl.pid);
       card.append(element('div', 'ハイライト · ' + loc.label, 'memo-loc'));
       if (hl.quote) card.append(element('div', '「' + hl.quote + '」', 'memo-quote'));
-      if (hl.text) card.append(element('p', hl.text));
+      if (hl.text) card.append(element('p', '【' + hl.text + '】'));
       const actions = element('div', undefined, 'memo-actions');
       actions.append(
         button('本文へ', () => jumpToPid(hl.pid)),
@@ -1887,10 +1996,10 @@ function renderMemo(focusTarget) {
       const loc = targetFor(note.pid);
       card.append(element('div', loc.label, 'memo-loc'));
       if (note.quote) card.append(element('div', '「' + note.quote + '」', 'memo-quote'));
-      card.append(element('p', note.text));
+      card.append(element('p', '【' + note.text + '】'));
       const actions = element('div', undefined, 'memo-actions');
       const status = button(note.resolved ? '再開' : '対応済にする', () => {
-        if (commitNotes(cur => cur.map(it => it.id === note.id ? {...it, resolved: !note.resolved} : it))) {
+        if (commitNotes(cur => cur.map(it => it.id === note.id ? {...it, resolved: !it.resolved} : it))) {
           renderMemo(status.id);
         }
       });
@@ -1916,12 +2025,13 @@ function renderMemo(focusTarget) {
       const actions = element('div', undefined, 'memo-actions');
       if (key.startsWith('fm:')) {
         const [, segId, lang, ver] = key.split(':');
-        actions.append(button('5分版へ', () => {
+        actions.append(button('表示', () => {
           state.thesisVersion = '5m';
           state.thesisLang = lang;
           prefs.fiveMin[segId] = ver;
           savePrefs();
-          chooseView('thesis');
+          view = 'thesis';
+          render();
           jump($('fm-' + segId));
         }));
       } else {
