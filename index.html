@@ -2,85 +2,115 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0svT9BdmupdgTYrrBkSDVo++BQz8h6XxchQC5o04u2M='; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#FAF9F6">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6jcwzYjeHF0LmNywyNbUGj5TQiXAzPLut1t8F1JDlzw='; style-src 'unsafe-inline'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
 :root {
   --bg: #FAF9F6; --paper: #fff; --ink: #18181b; --secondary: #52525b;
   --line: #e7e5e0; --soft: #f0eee9; --accent: #27583c; --selected: #edf4f0; --danger: #b42318;
-  --ui: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  --hl-bg: rgba(250, 204, 21, 0.30); --hl-line: #ca8a04;
+  --bracket-bg: #eef5f0; --bracket-line: #9bc4aa; --bracket-ink: #1e4b31;
+  --edit-bg: rgba(245, 158, 11, 0.08);
+  --band-intro: rgba(59, 130, 246, 0.035); --band-intro-edge: #3b82f6;
+  --band-method: rgba(139, 92, 246, 0.035); --band-method-edge: #8b5cf6;
+  --band-tool1: rgba(217, 119, 6, 0.035); --band-tool1-edge: #d97706;
+  --band-tool2: rgba(39, 88, 60, 0.045); --band-tool2-edge: #27583c;
+  --band-closing: rgba(100, 116, 139, 0.035); --band-closing-edge: #64748b;
+  --ui: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "PingFang SC", "Yu Gothic", sans-serif;
   --serif: "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif; --header: 56px;
+}
+:root[data-theme="dark"] {
+  --bg: #111312; --paper: #191c1a; --ink: #e8e6e0; --secondary: #a1a1aa;
+  --line: #2a2f2c; --soft: #222724; --accent: #68b885; --selected: #1c2e24; --danger: #f97066;
+  --hl-bg: rgba(250, 204, 21, 0.22); --hl-line: #facc15;
+  --bracket-bg: #1b2d22; --bracket-line: #3e7052; --bracket-ink: #a7e0bc;
+  --edit-bg: rgba(251, 191, 36, 0.09);
+  --band-intro: rgba(96, 165, 250, 0.055); --band-intro-edge: #60a5fa;
+  --band-method: rgba(167, 139, 250, 0.055); --band-method-edge: #a78bfa;
+  --band-tool1: rgba(251, 191, 36, 0.055); --band-tool1-edge: #fbbf24;
+  --band-tool2: rgba(104, 184, 133, 0.075); --band-tool2-edge: #68b885;
+  --band-closing: rgba(148, 163, 184, 0.055); --band-closing-edge: #94a3b8;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--ui); }
-button, input, select, textarea { font: inherit; }
-button { cursor: pointer; }
-button:disabled { cursor: default; opacity: .65; }
+html, body { max-width: 100%; overflow-x: clip; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--ui); -webkit-text-size-adjust: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+button:disabled { cursor: default; opacity: .55; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 a { color: var(--accent); }
 .btn, .icon-btn {
-  min-height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper);
+  min-height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper);
   color: var(--ink); padding: 6px 11px; font-size: 13px; line-height: 1.3;
 }
+.btn.sm { min-height: 30px; padding: 3px 9px; font-size: 12px; }
 .btn:hover, .icon-btn:hover { border-color: var(--accent); }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: white; }
-.btn.danger { color: var(--danger); border-color: #edc2bc; }
-.icon-btn { min-width: 34px; padding: 0; display: inline-grid; place-items: center; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+:root[data-theme="dark"] .btn.primary { color: #0f1511; font-weight: 600; }
+.btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
+.icon-btn { min-width: 36px; padding: 0; display: inline-grid; place-items: center; }
 .btn[aria-selected="true"], .btn[aria-pressed="true"], .chapter[aria-current="true"] {
-  background: var(--selected); border-color: #bbd4c4; color: var(--accent);
+  background: var(--selected); border-color: var(--accent); color: var(--accent); font-weight: 600;
 }
 #lockScreen { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
 .lock-card {
   width: min(100%, 360px); padding: 28px; border: 1px solid var(--line);
-  border-radius: 8px; background: var(--paper); box-shadow: 0 2px 12px #18181b08;
+  border-radius: 10px; background: var(--paper); box-shadow: 0 2px 12px rgba(0,0,0,0.06);
 }
 .lock-icon { color: var(--accent); display: block; margin: 0 auto 10px; }
 .lock-card h1 { font-size: 22px; text-align: center; margin: 0 0 24px; }
 .password-field { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 6px; }
-#pwdInput, #search, #comment, .toc-picker {
+#pwdInput, #search, .toc-picker, .inline-textarea {
   border: 1px solid var(--line); border-radius: 8px; color: var(--ink);
   min-width: 0; background: var(--paper); padding: 8px 10px;
 }
 #pwdInput { height: 44px; }
-#unlockBtn { width: 100%; height: 42px; margin-top: 12px; }
+#unlockBtn { width: 100%; height: 44px; margin-top: 12px; }
 #unlockError { color: var(--danger); font-size: 13px; margin-top: 8px; }
 #unlockError:empty { margin: 0; }
 .topbar {
-  position: sticky; top: 0; z-index: 2; min-height: var(--header);
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
+  position: sticky; top: 0; z-index: 4; min-height: var(--header);
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
   background: var(--bg); border-bottom: 1px solid var(--line); padding: 6px 20px;
+  grid-template-areas: "brand nav tools";
 }
 .brand, .top-actions, .seg { display: flex; align-items: center; gap: 6px; }
-.brand { grid-area: brand; font-size: 14px; }
+.brand { grid-area: brand; font-size: 14px; min-width: 0; }
 .nav-tabs { grid-area: nav; }
-.topbar { grid-template-areas: "brand nav tools"; }
-.top-actions { display: flex; grid-area: tools; justify-content: flex-end; }
+.top-actions { grid-area: tools; justify-content: flex-end; }
 .brand strong, #lockBtn, .nav-tabs button { white-space: nowrap; }
 .metric-pill, .badge {
-  background: var(--soft); border-radius: 999px; padding: 2px 7px; font-size: 12px;
+  background: var(--soft); border-radius: 999px; padding: 2px 8px; font-size: 12px;
   font-variant-numeric: tabular-nums; color: var(--secondary); white-space: nowrap;
 }
 .badge { display: inline-block; min-width: 20px; text-align: center; }
-#search { width: min(100%, 190px); height: 34px; font-size: 13px; }
+#search { width: min(100%, 170px); height: 36px; font-size: 13px; }
 .info-wrap { position: relative; }
 #infoTip {
-  display: none; position: absolute; top: calc(100% + 8px); right: 0; z-index: 3;
+  display: none; position: absolute; top: calc(100% + 8px); right: 0; z-index: 5;
   max-width: calc(100vw - 24px); width: max-content; border: 1px solid var(--line);
   border-radius: 8px; background: var(--paper); padding: 8px 12px; font-size: 13px;
 }
 .info-wrap:hover #infoTip, #infoBtn:focus-visible + #infoTip, #infoBtn[aria-expanded="true"] + #infoTip { display: block; }
+.subtools {
+  max-width: 1360px; margin: 10px auto 0; padding: 0 24px;
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px;
+}
+.subtools .seg { flex-wrap: wrap; justify-content: center; }
 .shell {
-  max-width: 1360px; margin: auto; display: grid; gap: 28px; padding: 20px 24px 80px;
+  max-width: 1360px; margin: auto; display: grid; gap: 28px; padding: 18px 24px 96px;
   grid-template-columns: 232px minmax(0, 1fr) 216px; align-items: start;
   grid-template-areas: "chapters article toc";
 }
 .summary-30s { grid-template-columns: minmax(0, 740px); justify-content: center; grid-template-areas: "article"; }
 .summary-5m {
-  grid-template-columns: minmax(0, 780px) 216px; justify-content: center; grid-template-areas: "article toc";
+  grid-template-columns: minmax(0, 800px) 216px; justify-content: center; grid-template-areas: "article toc";
 }
 .chapters, .toc { position: sticky; top: calc(var(--header) + 18px); max-height: calc(100vh - var(--header) - 36px); overflow: auto; }
 .chapters { grid-area: chapters; display: grid; gap: 2px; }
@@ -93,18 +123,18 @@ a { color: var(--accent); }
 .toc a { display: block; padding: 4px 0; font-size: 13px; text-decoration: none; overflow-wrap: anywhere; }
 .toc a:hover { text-decoration: underline; }
 .toc .subheading { padding-left: 12px; color: var(--secondary); }
-.toc-picker { display: none; max-width: 100%; font-size: 13px; }
+.toc-picker { display: none; width: 100%; max-width: 100%; font-size: 13px; min-height: 38px; }
 .paper {
-  grid-area: article; min-width: 0; padding: 44px 56px 64px; overflow-wrap: anywhere;
-  background: var(--paper); border: 1px solid var(--line); border-radius: 8px;
-  font: 16px/1.92 var(--serif);
+  grid-area: article; min-width: 0; padding: 38px 50px 64px; overflow-wrap: anywhere;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
+  font: 16px/1.9 var(--serif);
 }
-.paper[lang="zh-CN"] { font-family: "Songti SC", "Noto Serif SC", var(--serif); }
-.paper :is(h1,h2,h3,h4,h5,h6), .annot-block { scroll-margin-top: calc(var(--header) + 18px); }
+.paper[lang="zh-CN"] { font-family: "Songti SC", "Noto Serif SC", "PingFang SC", var(--serif); }
+.paper :is(h1,h2,h3,h4,h5,h6), .annot-block, .fm-sec { scroll-margin-top: calc(var(--header) + 18px); }
 .paper :is(h1,h2,h3,h4,h5,h6) { font-family: var(--ui); line-height: 1.45; }
-.paper h1 { font-size: 24px; margin: 0 0 26px; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
-.paper h2 { margin: 34px 0 14px; font-size: 18px; }
-.paper :is(h3,h4,h5,h6) { font-size: 15px; margin: 24px 0 10px; }
+.paper h1 { font-size: 23px; margin: 0 0 22px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.paper h2 { margin: 28px 0 12px; font-size: 18px; }
+.paper :is(h3,h4,h5,h6) { font-size: 15px; margin: 22px 0 10px; }
 .paper p, .paper ul, .paper ol { margin: 0 0 16px; }
 .paper ul, .paper ol { padding-left: 22px; }
 .paper li + li { margin-top: 6px; }
@@ -112,77 +142,179 @@ a { color: var(--accent); }
 .paper blockquote { border-left: 3px solid var(--accent); }
 .paper pre { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
 .paper code { font-size: .86em; }
-.paper hr { border: 0; border-top: 1px solid var(--line); margin: 36px 0; }
+.paper hr { border: 0; border-top: 1px solid var(--line); margin: 30px 0; }
 .paper .caption-line { font: 13px/1.6 var(--ui); color: var(--secondary); }
-.todo-pill { background: #fdf2e1; color: #835015; padding: 1px 5px; border-radius: 4px; }
-.table-wrap { overflow-x: auto; margin: 12px 0 20px; }
+.todo-pill { background: #fdf2e1; color: #835015; padding: 1px 5px; border-radius: 4px; font-size: .88em; }
+:root[data-theme="dark"] .todo-pill { background: #3b2a12; color: #fbbf24; }
+.table-wrap { overflow-x: auto; margin: 12px 0 20px; -webkit-overflow-scrolling: touch; }
 .paper table { border-collapse: collapse; width: 100%; font: 13px/1.55 var(--ui); }
 .paper th, .paper td { border-bottom: 1px solid var(--line); padding: 8px 10px; vertical-align: top; }
 .paper th { background: var(--bg); white-space: nowrap; }
-.annot-block { position: relative; }
-.annot-trigger {
-  position: absolute; right: -33px; top: 2px; width: 25px; height: 25px;
-  border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--accent);
-  font: 16px/1 var(--ui); opacity: 0;
+
+/* Color bands & chapter reading aids */
+.ch-sec { padding: 14px 16px; border-radius: 10px; border-left: 3px solid transparent; margin: 0 -8px 18px; transition: background 0.2s; }
+.ch-sec.banded[data-band="intro"] { background: var(--band-intro); border-left-color: var(--band-intro-edge); }
+.ch-sec.banded[data-band="method"] { background: var(--band-method); border-left-color: var(--band-method-edge); }
+.ch-sec.banded[data-band="tool1"] { background: var(--band-tool1); border-left-color: var(--band-tool1-edge); }
+.ch-sec.banded[data-band="tool2"] { background: var(--band-tool2); border-left-color: var(--band-tool2-edge); }
+.ch-sec.banded[data-band="closing"] { background: var(--band-closing); border-left-color: var(--band-closing-edge); }
+
+.logic-bar {
+  margin: 0 0 20px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); font-family: var(--ui);
 }
-.annot-block:hover .annot-trigger, .annot-trigger:focus, .has-notes .annot-trigger { opacity: 1; }
-@media (hover: none) { .annot-trigger { opacity: 1; } }
-.inline-notes:not(:empty) { margin: -6px 0 14px; }
-.inline-note {
-  background: var(--selected); border-left: 2px solid var(--accent); margin: 4px 0;
-  padding: 6px 10px; font: 13px/1.55 var(--ui); white-space: pre-wrap;
+.chain-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12.5px; }
+.chain-node {
+  border: 1px solid var(--line); background: var(--paper); border-radius: 999px;
+  padding: 3px 10px; color: var(--ink); font-size: 12px;
 }
-.inline-note.resolved { border-color: var(--line); color: var(--secondary); background: var(--bg); }
-mark { background: #fce8a6; color: inherit; }
-#memoPane { max-width: 960px; margin: auto; padding: 24px 16px 64px; }
+.chain-node.current { border-color: var(--accent); background: var(--selected); color: var(--accent); font-weight: 600; }
+.chain-arrow { color: var(--secondary); font-size: 12px; }
+
+.bridge-card {
+  margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--paper); font: 13.5px/1.65 var(--ui);
+}
+.bridge-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.bridge-body { color: var(--ink); margin: 0 0 10px; }
+.sec-micro {
+  margin: -4px 0 14px; padding: 5px 10px; border-left: 2px solid var(--accent);
+  background: var(--selected); border-radius: 0 6px 6px 0;
+  font: 13px/1.5 var(--ui); color: var(--secondary);
+}
+
+/* 5-minute combinator */
+.fm-sec {
+  padding: 14px 16px; margin: 0 -10px 16px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--paper); transition: border-color 0.2s, box-shadow 0.25s;
+}
+.fm-sec.cascaded { border-color: var(--accent); box-shadow: 0 0 0 2px var(--selected); }
+.fm-head {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 8px; margin-bottom: 10px;
+}
+.fm-head h2 { margin: 0; font-size: 17px; }
+.fm-controls { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.fm-controls .btn.sm { min-width: 34px; }
+
+/* Inline annotations, highlights & inline edits */
+.annot-block { position: relative; border-radius: 6px; padding: 2px 4px; margin: 0 -4px; transition: background 0.15s; }
+.annot-block.editing-note { background: var(--edit-bg); }
+.annot-tools {
+  display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;
+  margin-left: 6px; font-family: var(--ui);
+}
+.annot-trigger, .edit-trigger {
+  min-width: 28px; min-height: 26px; padding: 0 7px; border: 1px solid var(--line);
+  border-radius: 6px; background: var(--paper); color: var(--accent); font: 12px/1.2 var(--ui);
+}
+.annot-trigger { opacity: 0.72; }
+.annot-block:hover .annot-trigger, .annot-block:focus-within .annot-trigger, .has-notes .annot-trigger { opacity: 1; }
+@media (hover: none) { .annot-trigger { opacity: 1; min-width: 34px; min-height: 30px; } }
+.user-hl {
+  background: var(--hl-bg); border-bottom: 2px solid var(--hl-line);
+  border-radius: 2px; padding: 0 1px;
+}
+.inline-notes { display: inline; font-family: var(--ui); }
+.bracket-pill {
+  display: inline-flex; align-items: center; gap: 4px; margin: 2px 0 2px 6px;
+  padding: 2px 8px; border-radius: 6px; border: 1px solid var(--bracket-line);
+  background: var(--bracket-bg); color: var(--bracket-ink);
+  font: 13px/1.4 var(--ui); vertical-align: baseline; max-width: 100%;
+  text-align: left; overflow-wrap: anywhere;
+}
+.bracket-pill.resolved { opacity: 0.62; text-decoration: line-through; }
+.bracket-editor {
+  display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px;
+  margin: 4px 0 4px 6px; padding: 3px 8px; border-radius: 8px;
+  border: 1.5px solid var(--accent); background: var(--paper);
+  font: 13.5px/1.4 var(--ui); max-width: 100%; vertical-align: middle;
+}
+.bracket-mark { color: var(--accent); font-weight: 700; }
+.bracket-input {
+  border: 0; outline: none; background: transparent; color: var(--ink);
+  min-width: 160px; width: min(56vw, 320px); max-width: 100%; padding: 2px 0;
+  font: 13.5px/1.4 var(--ui);
+}
+.inline-edit-box { margin: 8px 0 12px; font-family: var(--ui); }
+.inline-textarea { width: 100%; min-height: 92px; line-height: 1.6; resize: vertical; }
+.inline-edit-actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: 6px; }
+.edited-tag {
+  display: inline-block; font: 11px/1.2 var(--ui); color: var(--accent);
+  background: var(--selected); border-radius: 4px; padding: 2px 6px; margin-left: 6px;
+}
+
+/* Floating single-tap selection button (zero submenus) */
+.sel-pill {
+  position: fixed; z-index: 6; left: 50%; transform: translateX(-50%);
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  min-height: 44px; padding: 8px 20px; border-radius: 999px;
+  border: 1px solid var(--accent); background: var(--accent); color: #fff;
+  font: 600 14px/1 var(--ui); box-shadow: 0 6px 20px rgba(0,0,0,0.22);
+}
+:root[data-theme="dark"] .sel-pill { color: #0f1511; }
+
+mark { background: #fce8a6; color: #18181b; }
+#memoPane { max-width: 960px; margin: auto; padding: 20px 16px 80px; }
 .memo-tools, .memo-actions, .dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.memo-tools { justify-content: space-between; margin-bottom: 18px; }
-.memo-card { border: 1px solid var(--line); border-radius: 8px; background: var(--paper); margin-bottom: 10px; padding: 14px; }
-.memo-loc { font-size: 13px; color: var(--accent); font-weight: 600; overflow-wrap: anywhere; }
-.memo-card p { margin: 8px 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
-.memo-card.resolved { color: var(--secondary); background: #fcfbfa; }
+.memo-tools { justify-content: space-between; margin-bottom: 16px; }
+.memo-card { border: 1px solid var(--line); border-radius: 10px; background: var(--paper); margin-bottom: 10px; padding: 14px; }
+.memo-loc { font-size: 12.5px; color: var(--accent); font-weight: 600; overflow-wrap: anywhere; }
+.memo-quote { margin: 6px 0; padding: 4px 8px; border-left: 2px solid var(--hl-line); background: var(--bg); font-size: 13px; color: var(--secondary); }
+.memo-card p { margin: 6px 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.memo-card.resolved { opacity: 0.72; }
 .empty-state { text-align: center; color: var(--secondary); padding: 28px 0; font-size: 14px; }
 dialog {
-  width: min(440px, calc(100% - 32px)); border: 1px solid var(--line); border-radius: 8px;
+  width: min(440px, calc(100% - 32px)); border: 1px solid var(--line); border-radius: 10px;
   background: var(--paper); color: var(--ink); padding: 20px;
 }
-dialog::backdrop { background: #18181b59; }
-dialog h2 { font-size: 17px; margin: 0 0 14px; }
-dialog label, dialog p { font-size: 14px; }
-#comment { display: block; width: 100%; margin: 6px 0 12px; resize: vertical; }
+dialog::backdrop { background: rgba(0,0,0,0.48); }
+dialog h2 { font-size: 17px; margin: 0 0 12px; }
+dialog p { font-size: 14px; }
 .dialog-actions { justify-content: flex-end; }
 #notice:not(:empty) {
-  position: fixed; z-index: 3; bottom: 16px; right: 16px; max-width: calc(100% - 32px);
-  border-radius: 8px; background: var(--ink); color: white; padding: 8px 12px; font-size: 13px;
+  position: fixed; z-index: 7; bottom: calc(16px + env(safe-area-inset-bottom)); right: 16px;
+  max-width: calc(100% - 32px); border-radius: 8px; background: var(--ink); color: var(--bg);
+  padding: 8px 12px; font-size: 13px; display: inline-flex; align-items: center; gap: 10px;
+}
+#notice button {
+  border: 1px solid currentColor; border-radius: 5px; background: transparent;
+  color: inherit; padding: 2px 8px; font-size: 12px;
 }
 @media (max-width: 1120px) {
-  .full { grid-template-columns: 210px minmax(0, 1fr); grid-template-areas: "chapters article"; }
+  .full { grid-template-columns: 200px minmax(0, 1fr); grid-template-areas: "chapters article"; }
   .full .toc { display: none; }
   .full .toc-picker { display: block; margin-bottom: 14px; }
 }
 @media (max-width: 1080px) {
-  .summary-5m { grid-template-columns: minmax(0, 780px); grid-template-areas: "toc" "article"; gap: 16px; }
+  .summary-5m { grid-template-columns: minmax(0, 800px); grid-template-areas: "toc" "article"; gap: 14px; }
   .summary-5m .toc {
     position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 16px; border: 0; padding: 0; max-height: none;
+    gap: 2px 12px; border: 0; padding: 0; max-height: none;
   }
 }
 @media (max-width: 780px) {
-  :root { --header: 85px; }
+  :root { --header: 88px; }
   .topbar {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: "brand brand lock info" "nav search search search"; padding: 6px 12px; gap: 4px 8px;
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "brand brand theme lock info" "nav nav search search search";
+    padding: 6px 12px; gap: 6px 6px;
   }
   .top-actions { display: contents; }
+  #themeBtn { grid-area: theme; }
   .info-wrap { grid-area: info; }
   #lockBtn { grid-area: lock; }
   #search { grid-area: search; width: 100%; }
-  .shell { padding: 16px 12px 64px; gap: 12px; }
+  .subtools { padding: 0 12px; }
+  .shell { padding: 12px 10px 96px; gap: 10px; }
   .full { grid-template-columns: minmax(0, 1fr); grid-template-areas: "chapters" "article"; }
-  .chapters { position: static; display: flex; overflow-x: auto; max-height: none; }
-  .chapter { flex-shrink: 0; }
-  .paper { padding: 24px 34px 40px 18px; }
-  .annot-trigger { right: -29px; }
+  .chapters { position: static; display: flex; overflow-x: auto; max-height: none; padding-bottom: 2px; }
+  .chapter { flex-shrink: 0; min-height: 38px; }
+  .paper { padding: 20px 14px 36px; border-radius: 8px; font-size: 15.5px; line-height: 1.85; }
+  .ch-sec { padding: 12px 12px; margin: 0 -4px 14px; }
+  .fm-sec { padding: 12px; margin: 0 -4px 14px; }
+  .summary-5m .toc { grid-template-columns: 1fr; }
+  .bracket-input { width: min(64vw, 260px); }
 }
 
 .version-bar {
@@ -265,6 +397,7 @@ dialog label, dialog p { font-size: 14px; }
     </div>
     <div class="top-actions">
       <input id="search" type="search" aria-label="本文を検索" aria-keyshortcuts="/" placeholder="検索 (/)">
+      <button id="themeBtn" class="icon-btn btn" type="button" aria-label="配色切替" aria-pressed="false" title="配色切替">🌙</button>
       <button id="lockBtn" class="btn" type="button">ロック</button>
       <div class="info-wrap">
         <button id="infoBtn" type="button" class="icon-btn btn" aria-label="論文情報" aria-describedby="infoTip" aria-expanded="false">ⓘ</button>
@@ -276,23 +409,14 @@ dialog label, dialog p { font-size: 14px; }
     <section id="thesisPane" role="tabpanel" aria-labelledby="thesisTab" tabindex="0"></section>
     <section id="memoPane" role="tabpanel" aria-labelledby="memoTab" tabindex="0" hidden></section>
   </main>
-  <div id="notice" role="status"></div>
+  <button id="selAction" class="sel-pill" type="button" hidden>画线标注</button>
+  <div id="notice" role="status" aria-live="polite"></div>
 </div>
-<dialog id="composeDialog" aria-labelledby="composeTitle">
-  <form id="composeForm">
-    <h2 id="composeTitle">メモを追加</h2>
-    <label for="comment">コメント</label>
-    <textarea id="comment" rows="4" maxlength="4000" required autofocus></textarea>
-    <div class="dialog-actions">
-      <button type="submit" class="btn" formmethod="dialog" formnovalidate>キャンセル</button>
-      <button type="submit" class="btn primary">保存</button>
-    </div>
-  </form>
-</dialog>
+<input id="importInput" type="file" accept="application/json,.json" hidden>
 <dialog id="deleteDialog" aria-labelledby="deleteTitle" aria-describedby="deleteConsequence">
   <form method="dialog">
-    <h2 id="deleteTitle">メモを削除しますか？</h2>
-    <p id="deleteConsequence">削除したメモは元に戻せません。</p>
+    <h2 id="deleteTitle">削除しますか？</h2>
+    <p id="deleteConsequence">この操作は元に戻せません。</p>
     <div class="dialog-actions">
       <button class="btn" value="cancel" autofocus>キャンセル</button>
       <button class="btn danger" value="delete">削除する</button>
@@ -405,20 +529,46 @@ function thesisMasthead(meta, lang, compact) {
 const $ = id => document.getElementById(id);
 const readerPath = new URL('payload.enc.json', location.href).pathname;
 const sessionKey = 'encrypted-reader-aes-v1:' + readerPath;
-const memoKey = 'encrypted-reader-memos-v1:' + readerPath;
+const storeKeys = {
+  cipher: 'encrypted-reader-cipher-v1:' + readerPath,
+  theme: 'encrypted-reader-theme-v1:' + readerPath,
+  prefs: 'encrypted-reader-prefs-v1:' + readerPath,
+  notes: 'encrypted-reader-memos-v1:' + readerPath,
+  highlights: 'encrypted-reader-hl-v1:' + readerPath,
+  edits: 'encrypted-reader-edits-v1:' + readerPath,
+};
 const views = ['thesis', 'memo'];
+const memoTabs = {notes: '标注', edits: '编辑', archive: '存档'};
 const filters = {open: '未対応', done: '対応済', all: 'すべて'};
 const encoder = new TextEncoder();
+
 let payload = null;
+let offlineCipher = false;
 let notes = [];
+let highlights = [];
+let edits = {};
+let prefs = {
+  fiveMin: {s1: 'A', s2: 'A', s3: 'A', s4: 'A', s5: 'A', s6: 'A'},
+  linkage: true,
+  logicTrack: 'trackA',
+  aidsOn: true,
+  editMode: false,
+};
 let view = 'thesis';
+let memoSubTab = 'notes';
 const state = {thesisVersion: 'full', thesisLang: 'ja'};
 let chapter = 'all';
 let filter = 'open';
-let pendingAnchor = null;
+let activeInlinePid = null;
+let activeEditNoteId = null;
+let activeHlDraft = null;
+let pendingSelection = null;
+let lastCascadeUndo = null;
+let cascadedSegs = new Set();
 let pendingDelete = null;
 let busy = false;
 let noticeTimer;
+let selTimer;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -434,11 +584,54 @@ function button(text, onClick, className = 'btn') {
   return node;
 }
 
-function announce(message) {
-  if (!payload) return;
+function announce(message, actionLabel, onAction) {
+  if (!payload && !actionLabel) return;
   clearTimeout(noticeTimer);
-  $('notice').textContent = message;
-  noticeTimer = setTimeout(() => { $('notice').textContent = ''; }, 2200);
+  const box = $('notice');
+  box.replaceChildren(document.createTextNode(message));
+  if (actionLabel && onAction) {
+    const act = button(actionLabel, () => {
+      box.replaceChildren();
+      onAction();
+    }, '');
+    box.append(act);
+  }
+  noticeTimer = setTimeout(() => { box.replaceChildren(); }, actionLabel ? 4200 : 2400);
+}
+
+/* Theme management */
+function currentTheme() {
+  try {
+    const saved = localStorage.getItem(storeKeys.theme);
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch (_) {}
+  return globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = theme === 'dark' ? '#111312' : '#FAF9F6';
+  const btn = $('themeBtn');
+  if (btn) {
+    const dark = theme === 'dark';
+    btn.textContent = dark ? '☀️' : '🌙';
+    btn.setAttribute('aria-pressed', String(dark));
+    btn.title = dark ? 'ライトモードへ切替' : 'ダークモードへ切替';
+  }
+}
+
+applyTheme(currentTheme());
+
+$('themeBtn').addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem(storeKeys.theme, next); } catch (_) {}
+  applyTheme(next);
+});
+
+/* Service Worker for airplane offline readiness */
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
 function sessionGet() {
@@ -449,28 +642,96 @@ function sessionForget() {
   try { sessionStorage.removeItem(sessionKey); } catch (_) {}
 }
 
-function readNotes() {
+function safeJsonRead(key, fallback) {
   try {
-    const saved = JSON.parse(localStorage.getItem(memoKey));
-    if (!Array.isArray(saved)) return [];
-    return saved.filter(note => note &&
-      typeof note.id === 'string' && typeof note.text === 'string' &&
-      typeof note.resolved === 'boolean' && typeof note.pid === 'string' &&
-      /^(?:ch0[1-8]|ch99|summary_(?:30s|5m)(?:_(?:ja|zh))?)-b[1-9]\d*$/.test(note.pid))
-      .map(({id, pid, text, resolved}) => ({id, pid, text, resolved}));
-  } catch (_) { return []; }
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (_) { return fallback; }
 }
 
-function commitNotes(change) {
-  const next = change(readNotes());
+function safeJsonWrite(key, value) {
   try {
-    localStorage.setItem(memoKey, JSON.stringify(next));
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch (_) {
-    announce('メモを保存できません');
+    announce('ローカル保存に失敗しました');
     return false;
   }
+}
+
+const VALID_PID = /^(?:ch0[1-8]|ch99|summary_(?:30s|5m)(?:_(?:ja|zh))?|fm_s[1-6]_(?:ja|zh)_[ABC])-b[1-9]\d*$/;
+
+function readNotes() {
+  const saved = safeJsonRead(storeKeys.notes, []);
+  if (!Array.isArray(saved)) return [];
+  return saved.filter(n => n && typeof n.id === 'string' && typeof n.text === 'string' &&
+    typeof n.resolved === 'boolean' && typeof n.pid === 'string' && VALID_PID.test(n.pid))
+    .map(({id, pid, text, resolved, quote}) => ({
+      id, pid, text, resolved, ...(typeof quote === 'string' && quote ? {quote} : {}),
+    }));
+}
+
+function readHighlights() {
+  const saved = safeJsonRead(storeKeys.highlights, []);
+  if (!Array.isArray(saved)) return [];
+  return saved.filter(h => h && typeof h.id === 'string' && typeof h.pid === 'string' &&
+    VALID_PID.test(h.pid) && Number.isInteger(h.start) && Number.isInteger(h.end) && h.end > h.start)
+    .map(({id, pid, start, end, quote, text}) => ({
+      id, pid, start, end, quote: String(quote || ''), text: String(text || ''),
+    }));
+}
+
+function readEdits() {
+  const saved = safeJsonRead(storeKeys.edits, {});
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
+  const clean = {};
+  for (const [k, v] of Object.entries(saved)) {
+    if (typeof v === 'string' && v.trim()) clean[k] = v;
+  }
+  return clean;
+}
+
+function readPrefs() {
+  const base = {
+    fiveMin: {s1: 'A', s2: 'A', s3: 'A', s4: 'A', s5: 'A', s6: 'A'},
+    linkage: true,
+    logicTrack: 'trackA',
+    aidsOn: true,
+    editMode: false,
+  };
+  const saved = safeJsonRead(storeKeys.prefs, null);
+  if (!saved || typeof saved !== 'object') return base;
+  if (saved.fiveMin && typeof saved.fiveMin === 'object') {
+    for (const s of ['s1', 's2', 's3', 's4', 's5', 's6']) {
+      if (['A', 'B', 'C'].includes(saved.fiveMin[s])) base.fiveMin[s] = saved.fiveMin[s];
+    }
+  }
+  if (typeof saved.linkage === 'boolean') base.linkage = saved.linkage;
+  if (['trackA', 'trackB', 'trackC'].includes(saved.logicTrack)) base.logicTrack = saved.logicTrack;
+  if (typeof saved.aidsOn === 'boolean') base.aidsOn = saved.aidsOn;
+  if (typeof saved.editMode === 'boolean') base.editMode = saved.editMode;
+  return base;
+}
+
+function savePrefs() { safeJsonWrite(storeKeys.prefs, prefs); }
+function commitNotes(fn) {
+  const next = fn(readNotes());
+  if (!safeJsonWrite(storeKeys.notes, next)) return false;
   notes = next;
   updateHeader();
+  return true;
+}
+function commitHighlights(fn) {
+  const next = fn(readHighlights());
+  if (!safeJsonWrite(storeKeys.highlights, next)) return false;
+  highlights = next;
+  updateHeader();
+  return true;
+}
+function commitEdits(fn) {
+  const next = fn(readEdits());
+  if (!safeJsonWrite(storeKeys.edits, next)) return false;
+  edits = next;
   return true;
 }
 
@@ -478,21 +739,33 @@ function bytes(value) {
   return Uint8Array.from(atob(value), char => char.charCodeAt(0));
 }
 
-async function fetchEnvelope() {
-  const response = await fetch('payload.enc.json', {cache: 'no-store'});
-  if (!response.ok) throw new Error('fetch');
-  const data = await response.json();
-  if (data.v !== 1 || data.kdf !== 'PBKDF2-SHA256' || data.alg !== 'AES-256-GCM' ||
+function validateEnvelope(data) {
+  if (!data || data.v !== 1 || data.kdf !== 'PBKDF2-SHA256' || data.alg !== 'AES-256-GCM' ||
       !Number.isInteger(data.iter) || data.iter < 100000 || data.iter > 2147483647 ||
       !['salt', 'iv', 'ct'].every(field => typeof data[field] === 'string')) {
     throw new Error('envelope');
   }
-  const {iter, salt, iv, ct} = data;
-  const decoded = {iter, salt: bytes(salt), iv: bytes(iv), ct: bytes(ct)};
+  const decoded = {iter: data.iter, salt: bytes(data.salt), iv: bytes(data.iv), ct: bytes(data.ct)};
   if (decoded.salt.length !== 16 || decoded.iv.length !== 12 || decoded.ct.length < 16) {
     throw new Error('envelope');
   }
   return decoded;
+}
+
+async function fetchEnvelope() {
+  let rawText = null;
+  offlineCipher = false;
+  try {
+    const response = await fetch('payload.enc.json', {cache: 'no-store'});
+    if (!response.ok) throw new Error('fetch');
+    rawText = await response.text();
+    try { localStorage.setItem(storeKeys.cipher, rawText); } catch (_) {}
+  } catch (_) {
+    try { rawText = localStorage.getItem(storeKeys.cipher); } catch (_) {}
+    if (!rawText) throw new Error('fetch');
+    offlineCipher = true;
+  }
+  return validateEnvelope(JSON.parse(rawText));
 }
 
 async function decrypt(key, envelope) {
@@ -529,21 +802,25 @@ function passwordVisible(visible) {
 function resetReader() {
   payload = null;
   notes = [];
+  highlights = [];
+  edits = {};
   view = 'thesis';
   state.thesisVersion = 'full';
   state.thesisLang = 'ja';
   chapter = 'all';
   filter = 'open';
-  pendingAnchor = null;
+  activeInlinePid = null;
+  activeEditNoteId = null;
+  activeHlDraft = null;
+  pendingSelection = null;
   pendingDelete = null;
+  $('selAction').hidden = true;
   clearTimeout(noticeTimer);
-  for (const id of ['composeDialog', 'deleteDialog']) {
-    if ($(id).open) $(id).close();
-  }
+  if ($('deleteDialog').open) $('deleteDialog').close();
   for (const id of ['thesisPane', 'memoPane', 'infoTip', 'statChars', 'notice']) $(id).replaceChildren();
   $('infoBtn').setAttribute('aria-expanded', 'false');
   $('memoBadge').textContent = '0';
-  for (const id of ['pwdInput', 'search', 'comment']) $(id).value = '';
+  for (const id of ['pwdInput', 'search']) $(id).value = '';
   $('pwdInput').removeAttribute('aria-invalid');
   $('unlockError').textContent = '';
   passwordVisible(false);
@@ -556,11 +833,15 @@ function resetReader() {
 function openReader(data) {
   payload = data;
   notes = readNotes();
+  highlights = readHighlights();
+  edits = readEdits();
+  prefs = readPrefs();
   document.title = data.meta.ja.title + ' — 修士論文';
-  $('infoTip').textContent = data.updatedAt;
+  $('infoTip').textContent = data.updatedAt + (offlineCipher ? ' · オフラインキャッシュ' : ' · ローカル保存有効');
   $('lockScreen').hidden = true;
   $('reader').hidden = false;
   render();
+  if (offlineCipher) announce('オフラインキャッシュで開きました');
   $('thesisTab').focus({preventScroll: true});
 }
 
@@ -591,8 +872,7 @@ $('unlockForm').addEventListener('submit', async event => {
     const data = await decrypt(key, envelope);
     const jwk = await crypto.subtle.exportKey('jwk', key);
     openReader(data);
-    try { sessionStorage.setItem(sessionKey, JSON.stringify(jwk)); }
-    catch (_) {}
+    try { sessionStorage.setItem(sessionKey, JSON.stringify(jwk)); } catch (_) {}
   } catch (error) {
     if (payload) resetReader();
     const incorrect = error instanceof AuthenticationError;
@@ -632,13 +912,31 @@ async function restoreSession() {
   }
 }
 
+function fiveMinCharTotal(lang) {
+  if (!payload?.fiveMin?.segments) return 0;
+  let total = 0;
+  for (const seg of payload.fiveMin.segments) {
+    const ver = prefs.fiveMin[seg.id] || 'A';
+    const editKey = `fm:${seg.id}:${lang}:${ver}`;
+    if (edits[editKey]) total += edits[editKey].replace(/\s/g, '').length;
+    else total += seg.variants[lang][ver].chars;
+  }
+  return total;
+}
+
 function updateHeader() {
   const version = view === 'thesis' ? state.thesisVersion : 'full';
   const lang = thesisLanguage(version, state.thesisLang);
   const stat = $('statChars');
   stat.lang = THESIS_LANGUAGES[lang].tag;
-  stat.textContent = thesisMetric(payload, version, lang);
-  $('memoBadge').textContent = notes.filter(note => !note.resolved).length;
+  if (version === '5m' && payload?.fiveMin) {
+    const count = fiveMinCharTotal(lang).toLocaleString() + ' 字';
+    stat.textContent = THESIS_VERSIONS['5m'][lang] + ' · ' + count;
+  } else {
+    stat.textContent = thesisMetric(payload, version, lang);
+  }
+  const openCount = notes.filter(n => !n.resolved).length + highlights.length;
+  $('memoBadge').textContent = openCount;
   $('search').disabled = view !== 'thesis';
   for (const name of views) {
     const selected = name === view;
@@ -654,6 +952,7 @@ function render() {
     $('memoPane').replaceChildren();
     renderThesis();
   } else {
+    $('selAction').hidden = true;
     $('thesisPane').replaceChildren();
     renderMemo();
   }
@@ -688,7 +987,7 @@ function jump(target) {
   if (!target) return;
   if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
   target.focus({preventScroll: true});
-  target.scrollIntoView({block: 'start'});
+  target.scrollIntoView({block: 'start', behavior: 'smooth'});
 }
 
 function chapterRail() {
@@ -733,14 +1032,477 @@ function addToc(layout, paper, headings, label, full) {
   layout.append(toc);
 }
 
+/* Safe plain-text replacement into edited containers (never uses innerHTML for user edits) */
+function renderPlainParagraphs(container, text) {
+  container.replaceChildren();
+  const blocks = text.split(/\n{2,}/).filter(Boolean);
+  for (const chunk of blocks) {
+    const p = element('p', chunk.trim());
+    container.append(p);
+  }
+}
+
+function plainTextExcerpt(text, maxLen = 140) {
+  return String(text || '').replace(/\s+/g, ' ').trim().slice(0, maxLen);
+}
+
+/* Selection & highlight helpers */
+function blockTextNodes(block) {
+  const out = [];
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    if (node.parentElement?.closest('.annot-tools, .inline-notes, .bracket-editor, .inline-edit-box')) continue;
+    if (node.data.length) out.push(node);
+  }
+  return out;
+}
+
+function blockPlainLength(block) {
+  return blockTextNodes(block).reduce((sum, n) => sum + n.data.length, 0);
+}
+
+function selectionOffsetsForBlock(range, block) {
+  const nodes = blockTextNodes(block);
+  let start = -1, end = -1, acc = 0;
+  for (const node of nodes) {
+    if (node === range.startContainer) start = acc + range.startOffset;
+    if (node === range.endContainer) end = acc + range.endOffset;
+    acc += node.data.length;
+  }
+  if (start < 0 || end <= start) return null;
+  const full = nodes.map(n => n.data).join('');
+  const quote = full.slice(start, end).trim();
+  if (!quote) return null;
+  return {start, end, quote: quote.slice(0, 140)};
+}
+
+function applyHighlightSpan(block, hl) {
+  const nodes = blockTextNodes(block);
+  let acc = 0;
+  const segments = [];
+  for (const node of nodes) {
+    const len = node.data.length;
+    const nodeStart = acc;
+    const nodeEnd = acc + len;
+    acc = nodeEnd;
+    if (nodeEnd <= hl.start || nodeStart >= hl.end) continue;
+    segments.push({node, s: Math.max(0, hl.start - nodeStart), e: Math.min(len, hl.end - nodeStart)});
+  }
+  for (const seg of segments) {
+    const target = seg.node;
+    const text = target.data;
+    const before = text.slice(0, seg.s);
+    const mid = text.slice(seg.s, seg.e);
+    const after = text.slice(seg.e);
+    const span = element('span', mid, 'user-hl');
+    span.dataset.hlId = hl.id;
+    const frag = document.createDocumentFragment();
+    if (before) frag.append(before);
+    frag.append(span);
+    if (after) frag.append(after);
+    target.replaceWith(frag);
+  }
+}
+
+/* 5-minute segment switcher with linkage */
+function setFiveMinVariant(segId, nextVer) {
+  const prevPrefs = {...prefs.fiveMin};
+  const prevTrack = prefs.logicTrack;
+  const prevVer = prefs.fiveMin[segId];
+  if (prevVer === nextVer && !prefs.linkage) return;
+
+  prefs.fiveMin[segId] = nextVer;
+  const touched = new Set([segId]);
+  let reasonMsg = '';
+  if (prefs.linkage && payload.fiveMin.linkage[segId]) {
+    const rule = payload.fiveMin.linkage[segId];
+    for (const target of rule.targets) {
+      if (prefs.fiveMin[target] !== nextVer) {
+        prefs.fiveMin[target] = nextVer;
+        touched.add(target);
+      }
+    }
+    const trackMap = {A: 'trackA', B: 'trackB', C: 'trackC'};
+    if (trackMap[nextVer]) prefs.logicTrack = trackMap[nextVer];
+    const lang = state.thesisLang;
+    reasonMsg = rule[lang] || rule.zh;
+  }
+  savePrefs();
+  lastCascadeUndo = {fiveMin: prevPrefs, logicTrack: prevTrack};
+  cascadedSegs = touched;
+  updateHeader();
+  renderThesis();
+  setTimeout(() => {
+    cascadedSegs.clear();
+    document.querySelectorAll('.fm-sec.cascaded').forEach(el => el.classList.remove('cascaded'));
+  }, 1400);
+  if (touched.size > 1) {
+    const undoLabel = state.thesisLang === 'zh' ? '撤回' : '戻す';
+    announce(reasonMsg, undoLabel, () => {
+      if (!lastCascadeUndo) return;
+      prefs.fiveMin = {...lastCascadeUndo.fiveMin};
+      prefs.logicTrack = lastCascadeUndo.logicTrack;
+      savePrefs();
+      updateHeader();
+      renderThesis();
+    });
+  }
+}
+
+function setAllFiveMinPreset(ver) {
+  const prevPrefs = {...prefs.fiveMin};
+  const prevTrack = prefs.logicTrack;
+  for (const seg of payload.fiveMin.segments) prefs.fiveMin[seg.id] = ver;
+  const trackMap = {A: 'trackA', B: 'trackB', C: 'trackC'};
+  if (prefs.linkage && trackMap[ver]) prefs.logicTrack = trackMap[ver];
+  savePrefs();
+  lastCascadeUndo = {fiveMin: prevPrefs, logicTrack: prevTrack};
+  updateHeader();
+  renderThesis();
+}
+
+function buildFiveMinTools(lang) {
+  const wrap = element('div', undefined, 'seg');
+  wrap.setAttribute('role', 'group');
+  wrap.setAttribute('aria-label', lang === 'zh' ? '五分钟版本预设' : '5分版プリセット');
+  const currentSet = new Set(Object.values(prefs.fiveMin));
+  const uniform = currentSet.size === 1 ? [...currentSet][0] : null;
+  for (const [key, labels] of Object.entries(payload.fiveMin.presets)) {
+    const b = button(labels[lang].short, () => setAllFiveMinPreset(key));
+    b.title = labels[lang].name;
+    b.setAttribute('aria-pressed', String(uniform === key));
+    wrap.append(b);
+  }
+  const linkBtn = button(lang === 'zh' ? '联动' : '連動', () => {
+    prefs.linkage = !prefs.linkage;
+    savePrefs();
+    renderThesis();
+  });
+  linkBtn.setAttribute('aria-pressed', String(prefs.linkage));
+  linkBtn.title = lang === 'zh' ? '动一处自动联动相关章节版本' : '1箇所の切替を関連節へ自動連動';
+  wrap.append(linkBtn);
+  return wrap;
+}
+
+function buildFullTextTools(lang) {
+  const wrap = element('div', undefined, 'seg');
+  const chains = element('div', undefined, 'seg');
+  chains.setAttribute('role', 'group');
+  chains.setAttribute('aria-label', lang === 'zh' ? '逻辑链条选择' : '論理鎖切替');
+  for (const track of Object.values(payload.readingAids.logicChains)) {
+    const b = button(track.label[lang], () => {
+      prefs.logicTrack = track.id;
+      savePrefs();
+      renderThesis();
+    });
+    b.setAttribute('aria-pressed', String(prefs.logicTrack === track.id));
+    chains.append(b);
+  }
+  const aidsBtn = button(lang === 'zh' ? '导读' : '補助', () => {
+    prefs.aidsOn = !prefs.aidsOn;
+    savePrefs();
+    renderThesis();
+  });
+  aidsBtn.setAttribute('aria-pressed', String(prefs.aidsOn));
+  aidsBtn.title = lang === 'zh' ? '显示分色带、5分钟对照与逻辑链' : '色帯・5分要約対照・論理鎖を表示';
+
+  const editBtn = button(lang === 'zh' ? '编辑' : '編集', () => {
+    prefs.editMode = !prefs.editMode;
+    savePrefs();
+    renderThesis();
+  });
+  editBtn.setAttribute('aria-pressed', String(prefs.editMode));
+  editBtn.title = lang === 'zh' ? '段落内直接编辑模式' : '段落インライン編集モード';
+
+  wrap.append(chains, aidsBtn, editBtn);
+  return wrap;
+}
+
+function renderGlobalLogicBar(paper, lang) {
+  const track = payload.readingAids.logicChains[prefs.logicTrack];
+  if (!track) return;
+  const bar = element('div', undefined, 'logic-bar');
+  bar.setAttribute('role', 'region');
+  bar.setAttribute('aria-label', track.label[lang]);
+  const row = element('div', undefined, 'chain-row');
+  row.append(element('strong', track.label[lang] + '：'));
+  track.globalNodes.forEach((node, idx) => {
+    if (idx > 0) row.append(element('span', '→', 'chain-arrow'));
+    const pill = button(node[lang], () => {
+      chapter = node.ch;
+      renderThesis();
+      window.scrollTo(0, 0);
+    }, 'chain-node' + (chapter === node.ch ? ' current' : ''));
+    row.append(pill);
+  });
+  bar.append(row);
+  paper.append(bar);
+}
+
+function buildBridgeCard(chId, lang) {
+  const segId = payload.readingAids.chapterBridge[chId];
+  if (!segId) return null;
+  const seg = payload.fiveMin.segments.find(s => s.id === segId);
+  if (!seg) return null;
+  const ver = prefs.fiveMin[segId] || 'A';
+  const bandInfo = payload.readingAids.bands[chId];
+  const card = element('aside', undefined, 'bridge-card');
+  const head = element('div', undefined, 'bridge-head');
+  const titleLabel = (bandInfo ? bandInfo[lang] + ' · ' : '') + seg.title[lang] + '（' + ver + '）';
+  head.append(element('strong', titleLabel));
+
+  const right = element('div', undefined, 'fm-controls');
+  for (const key of ['A', 'B', 'C']) {
+    const vb = button(key, () => setFiveMinVariant(segId, key), 'btn sm');
+    vb.setAttribute('aria-pressed', String(ver === key));
+    right.append(vb);
+  }
+  const jumpBtn = button(lang === 'zh' ? '去5分版' : '5分版へ', () => {
+    state.thesisVersion = '5m';
+    updateHeader();
+    renderThesis();
+    jump($('fm-' + segId));
+  }, 'btn sm');
+  right.append(jumpBtn);
+  head.append(right);
+  card.append(head);
+
+  const editKey = `fm:${segId}:${lang}:${ver}`;
+  const rawText = edits[editKey] || seg.variants[lang][ver].raw;
+  const firstPara = plainTextExcerpt(rawText.split(/\n{2,}/)[0], 260);
+  card.append(element('p', firstPara, 'bridge-body'));
+
+  const track = payload.readingAids.logicChains[prefs.logicTrack];
+  const chNodes = track?.byChapter?.[chId]?.[lang] || [];
+  if (chNodes.length) {
+    const row = element('div', undefined, 'chain-row');
+    for (const [k, tObj] of Object.entries(payload.readingAids.logicChains)) {
+      const tb = button(tObj.label[lang], () => {
+        prefs.logicTrack = k;
+        savePrefs();
+        renderThesis();
+      }, 'btn sm');
+      tb.setAttribute('aria-pressed', String(prefs.logicTrack === k));
+      row.append(tb);
+    }
+    chNodes.forEach((step, idx) => {
+      if (idx > 0) row.append(element('span', '→', 'chain-arrow'));
+      row.append(element('span', step, 'chain-node'));
+    });
+    card.append(row);
+  }
+  return card;
+}
+
+/* Inline bracket annotation & inline paragraph editor */
+function openInlineBracket(block, pid, existingNote = null, hlDraft = null) {
+  activeInlinePid = pid;
+  activeEditNoteId = existingNote ? existingNote.id : null;
+  activeHlDraft = hlDraft;
+  document.querySelectorAll('.bracket-editor').forEach(el => el.remove());
+  document.querySelectorAll('.annot-block.editing-note').forEach(el => el.classList.remove('editing-note'));
+  block.classList.add('editing-note');
+
+  const wrap = element('span', undefined, 'bracket-editor');
+  wrap.append(element('span', '[', 'bracket-mark'));
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'bracket-input';
+  input.maxLength = 400;
+  input.placeholder = existingNote ? '編集…' : '注釈を入力…';
+  input.value = existingNote ? existingNote.text : '';
+  input.setAttribute('aria-label', 'インライン注釈');
+  wrap.append(input);
+  wrap.append(element('span', ']', 'bracket-mark'));
+
+  const save = button('✓', () => {
+    const val = input.value.trim();
+    if (activeHlDraft) {
+      if (!val) {
+        activeInlinePid = null;
+        activeHlDraft = null;
+        renderThesis();
+        return;
+      }
+      commitHighlights(cur => cur.map(h => h.id === activeHlDraft.id ? {...h, text: val} : h));
+      activeInlinePid = null;
+      activeHlDraft = null;
+      renderThesis();
+      return;
+    }
+    if (activeEditNoteId) {
+      if (val) {
+        commitNotes(cur => cur.map(n => n.id === activeEditNoteId ? {...n, text: val} : n));
+      } else {
+        commitNotes(cur => cur.filter(n => n.id !== activeEditNoteId));
+      }
+    } else if (val) {
+      const firstChild = block.firstElementChild;
+      const quote = plainTextExcerpt(firstChild ? firstChild.textContent : '', 120);
+      commitNotes(cur => [...cur, {id: crypto.randomUUID(), pid, text: val, resolved: false, quote}]);
+    }
+    activeInlinePid = null;
+    activeEditNoteId = null;
+    renderThesis();
+  }, 'btn sm primary');
+
+  const cancel = button('×', () => {
+    activeInlinePid = null;
+    activeEditNoteId = null;
+    activeHlDraft = null;
+    renderThesis();
+  }, 'btn sm');
+
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.isComposing) {
+      event.preventDefault();
+      save.click();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      cancel.click();
+    }
+  });
+  wrap.append(save, cancel);
+  block.querySelector('.inline-notes').append(wrap);
+  input.focus();
+}
+
+function openInlineBlockEditor(block, pid) {
+  if (block.querySelector('.inline-edit-box')) return;
+  const contentEl = block.firstElementChild;
+  if (!contentEl) return;
+  const origText = edits[pid] || contentEl.textContent.trim();
+  const box = element('div', undefined, 'inline-edit-box');
+  const ta = document.createElement('textarea');
+  ta.className = 'inline-textarea';
+  ta.value = origText;
+  ta.setAttribute('aria-label', '段落編集');
+  const actions = element('div', undefined, 'inline-edit-actions');
+  if (edits[pid]) {
+    actions.append(button('元に戻す', () => {
+      commitEdits(cur => { const next = {...cur}; delete next[pid]; return next; });
+      renderThesis();
+    }, 'btn sm'));
+  }
+  actions.append(
+    button('キャンセル', () => box.remove(), 'btn sm'),
+    button('保存', () => {
+      const val = ta.value.trim();
+      if (!val) return;
+      commitEdits(cur => ({...cur, [pid]: val}));
+      renderThesis();
+    }, 'btn sm primary')
+  );
+  box.append(ta, actions);
+  block.append(box);
+  ta.focus();
+}
+
+function openFiveMinSectionEditor(secEl, seg, lang, ver) {
+  if (secEl.querySelector('.inline-edit-box')) return;
+  const editKey = `fm:${seg.id}:${lang}:${ver}`;
+  const currentText = edits[editKey] || seg.variants[lang][ver].raw;
+  const bodyWrap = secEl.querySelector('.fm-body');
+  const box = element('div', undefined, 'inline-edit-box');
+  const ta = document.createElement('textarea');
+  ta.className = 'inline-textarea';
+  ta.rows = 8;
+  ta.value = currentText;
+  ta.setAttribute('aria-label', seg.title[lang]);
+  const actions = element('div', undefined, 'inline-edit-actions');
+  if (edits[editKey]) {
+    actions.append(button('元に戻す', () => {
+      commitEdits(cur => { const next = {...cur}; delete next[editKey]; return next; });
+      updateHeader();
+      renderThesis();
+    }, 'btn sm'));
+  }
+  actions.append(
+    button('キャンセル', () => box.remove(), 'btn sm'),
+    button('保存', () => {
+      const val = ta.value.trim();
+      if (!val) return;
+      commitEdits(cur => ({...cur, [editKey]: val}));
+      updateHeader();
+      renderThesis();
+    }, 'btn sm primary')
+  );
+  box.append(ta, actions);
+  bodyWrap.prepend(box);
+  ta.focus();
+}
+
+function decorateBlocks(rootEl, allowInlineEdit) {
+  const notesByPid = new Map();
+  for (const note of notes) {
+    if (!notesByPid.has(note.pid)) notesByPid.set(note.pid, []);
+    notesByPid.get(note.pid).push(note);
+  }
+  const hlByPid = new Map();
+  for (const hl of highlights) {
+    if (!hlByPid.has(hl.pid)) hlByPid.set(hl.pid, []);
+    hlByPid.get(hl.pid).push(hl);
+  }
+
+  for (const block of rootEl.querySelectorAll('.annot-block')) {
+    const pid = block.dataset.pid;
+    block.id = pid;
+    const oldTrig = block.querySelector('.annot-trigger');
+    if (edits[pid] && block.firstElementChild) {
+      renderPlainParagraphs(block.firstElementChild, edits[pid]);
+      block.firstElementChild.append(element('span', '編集済', 'edited-tag'));
+    }
+
+    const hls = hlByPid.get(pid) || [];
+    for (const hl of hls) applyHighlightSpan(block, hl);
+
+    const tools = element('span', undefined, 'annot-tools');
+    const trig = button('+ [ ]', () => openInlineBracket(block, pid), 'annot-trigger');
+    trig.title = '段落の後ろに [ ] で直接メモ';
+    trig.setAttribute('aria-label', 'インライン注釈を追加');
+    tools.append(trig);
+    if (allowInlineEdit && !block.classList.contains('is-table')) {
+      const editBtn = button('✎', () => openInlineBlockEditor(block, pid), 'edit-trigger');
+      editBtn.title = 'この段落を編集';
+      editBtn.setAttribute('aria-label', '段落を編集');
+      tools.append(editBtn);
+    }
+    if (oldTrig) oldTrig.replaceWith(tools);
+
+    const notesWrap = block.querySelector('.inline-notes');
+    const attached = notesByPid.get(pid) || [];
+    block.classList.toggle('has-notes', Boolean(attached.length || hls.length));
+    for (const hl of hls) {
+      if (!hl.text) continue;
+      const pill = button('[' + hl.text + ']', () => {
+        openInlineBracket(block, pid, null, hl);
+      }, 'bracket-pill');
+      pill.title = 'クリックして編集';
+      notesWrap.append(pill);
+    }
+    for (const note of attached) {
+      const pill = button('[' + note.text + ']', () => {
+        openInlineBracket(block, pid, note);
+      }, 'bracket-pill' + (note.resolved ? ' resolved' : ''));
+      pill.title = 'クリックして編集';
+      notesWrap.append(pill);
+    }
+  }
+}
+
 function renderThesis() {
   const version = state.thesisVersion;
   const lang = thesisLanguage(version, state.thesisLang);
-  const summary = payload.summaries[version]?.[lang];
-  const items = summary ? [summary] : payload.chapters.filter(c => chapter === 'all' || c.id === chapter);
+  const summary30 = version === '30s' ? payload.summaries['30s']?.[lang] : null;
+  const is5m = version === '5m';
+  const isFull = version === 'full';
+
   function selectVersion(next) {
     if (next === version) return;
     state.thesisVersion = next;
+    activeInlinePid = null;
+    $('selAction').hidden = true;
     updateHeader();
     renderThesis();
     $('version-' + next).focus({preventScroll: true});
@@ -754,62 +1516,115 @@ function renderThesis() {
     $('thesisPane').querySelector(`[data-lang="${next}"]`).focus({preventScroll: true});
     window.scrollTo(0, 0);
   }
-  const container = thesisControls(version, lang, 'versionPanel', selectVersion, selectLanguage);
-  const layout = element('div', undefined, 'shell ' + (summary ? 'summary-' + version : 'full'));
+
+  const controls = thesisControls(version, lang, 'versionPanel', selectVersion, selectLanguage);
+  const subtools = element('div', undefined, 'subtools');
+  if (is5m) subtools.append(buildFiveMinTools(lang));
+  if (isFull) subtools.append(buildFullTextTools(lang));
+
+  const layout = element('div', undefined, 'shell ' + (isFull ? 'full' : 'summary-' + version));
   layout.id = 'versionPanel';
   layout.setAttribute('role', 'tabpanel');
   layout.setAttribute('aria-labelledby', 'version-' + version);
   layout.tabIndex = 0;
-  if (!summary) layout.append(chapterRail());
+  if (isFull) layout.append(chapterRail());
+
   const paper = element('article', undefined, 'paper');
   paper.lang = THESIS_LANGUAGES[lang].tag;
-  for (const [i, section] of items.entries()) {
-    if (i > 0) paper.append(element('hr'));
-    const content = element('section');
-    // Only authenticated HTML produced by the Markdown renderer enters this sink.
-    content.innerHTML = section.html;
-    paper.append(content);
-  }
-  layout.append(paper);
 
   let headings = [];
-  if (version === '5m') headings = summary.headings.filter(h => h.level === 2);
-  if (!summary) {
+  if (summary30) {
+    const sec = element('section');
+    sec.innerHTML = summary30.html;
+    paper.append(sec);
+    paper.prepend(thesisMasthead(payload.meta[lang], lang, true));
+  } else if (is5m) {
+    paper.append(thesisMasthead(payload.meta[lang], lang, false));
+    for (const seg of payload.fiveMin.segments) {
+      const ver = prefs.fiveMin[seg.id] || 'A';
+      const variant = seg.variants[lang][ver];
+      const box = element('section', undefined, 'fm-sec' + (cascadedSegs.has(seg.id) ? ' cascaded' : ''));
+      box.id = 'fm-' + seg.id;
+      const head = element('div', undefined, 'fm-head');
+      const h2 = element('h2', seg.title[lang]);
+      h2.id = 'fm-h-' + seg.id;
+      headings.push({id: h2.id, level: 2, text: seg.title[lang]});
+      head.append(h2);
+
+      const ctrls = element('div', undefined, 'fm-controls');
+      for (const k of ['A', 'B', 'C']) {
+        const vb = button(k, () => setFiveMinVariant(seg.id, k), 'btn sm');
+        vb.setAttribute('aria-pressed', String(ver === k));
+        ctrls.append(vb);
+      }
+      const editBtn = button('✎', () => openFiveMinSectionEditor(box, seg, lang, ver), 'btn sm');
+      editBtn.title = lang === 'zh' ? '直接编辑此段' : 'この節を直接編集';
+      editBtn.setAttribute('aria-label', editBtn.title);
+      ctrls.append(editBtn);
+      head.append(ctrls);
+      box.append(head);
+
+      const bodyWrap = element('div', undefined, 'fm-body');
+      const editKey = `fm:${seg.id}:${lang}:${ver}`;
+      if (edits[editKey]) {
+        renderPlainParagraphs(bodyWrap, edits[editKey]);
+        head.append(element('span', lang === 'zh' ? '已编辑' : '編集済', 'edited-tag'));
+      } else {
+        bodyWrap.innerHTML = variant.html;
+      }
+      box.append(bodyWrap);
+      paper.append(box);
+    }
+  } else {
+    const items = payload.chapters.filter(c => chapter === 'all' || c.id === chapter);
+    if (prefs.aidsOn) renderGlobalLogicBar(paper, lang);
+    for (const item of items) {
+      const bandMeta = payload.readingAids.bands[item.id];
+      const sec = element('section', undefined, 'ch-sec' + (prefs.aidsOn ? ' banded' : ''));
+      if (bandMeta) sec.dataset.band = bandMeta.band;
+      if (prefs.aidsOn) {
+        const bridge = buildBridgeCard(item.id, lang);
+        if (bridge) sec.append(bridge);
+      }
+      const content = element('div');
+      content.innerHTML = item.html;
+      if (prefs.aidsOn) {
+        for (const h2 of content.querySelectorAll('h2')) {
+          const text = h2.textContent.trim();
+          const secKey = (/^(\d+\.\d+)\b/.exec(text) || [])[1] || text;
+          const micro = payload.readingAids.sectionNotes[secKey];
+          if (micro) h2.insertAdjacentElement('afterend', element('div', micro[lang], 'sec-micro'));
+        }
+      }
+      sec.append(content);
+      paper.append(sec);
+    }
     headings = chapter === 'all'
       ? items.filter(item => item.headings.length).map(item => ({...item.headings[0], text: item.title}))
       : items[0].headings.filter(h => h.level >= 2);
-  }
-  addToc(layout, paper, headings, lang === 'zh' ? '目录' : '目次', !summary);
-  if (summary || chapter === 'all' || chapter === 'ch01') {
-    paper.prepend(thesisMasthead(payload.meta[lang], lang, version === '30s'));
-  }
-
-  const byAnchor = new Map();
-  for (const note of notes) {
-    if (!byAnchor.has(note.pid)) byAnchor.set(note.pid, []);
-    byAnchor.get(note.pid).push(note);
-  }
-  for (const block of paper.querySelectorAll('.annot-block')) {
-    const pid = block.dataset.pid;
-    block.id = pid;
-    block.querySelector('.annot-trigger').addEventListener('click', () => openComposer(pid));
-    const attached = byAnchor.get(pid) || [];
-    block.classList.toggle('has-notes', Boolean(attached.length));
-    for (const note of attached) {
-      block.querySelector('.inline-notes').append(element('div', note.text,
-        'inline-note' + (note.resolved ? ' resolved' : '')));
+    if (chapter === 'all' || chapter === 'ch01') {
+      paper.prepend(thesisMasthead(payload.meta[lang], lang, false));
     }
   }
+
+  layout.append(paper);
+  addToc(layout, paper, headings, lang === 'zh' ? '目录' : '目次', isFull);
+  decorateBlocks(paper, isFull && prefs.editMode);
+
   for (const table of paper.querySelectorAll('.table-wrap')) {
     table.tabIndex = 0;
     table.setAttribute('role', 'region');
     table.setAttribute('aria-label', lang === 'zh' ? '表格' : '表');
   }
-  $('thesisPane').replaceChildren(container, layout);
-  highlight();
+
+  const children = [controls];
+  if (subtools.childElementCount) children.push(subtools);
+  children.push(layout);
+  $('thesisPane').replaceChildren(...children);
+  highlightSearch();
 }
 
-function highlight() {
+function highlightSearch() {
   const paper = $('thesisPane').querySelector('.paper');
   if (!paper) return;
   for (const mark of paper.querySelectorAll('mark')) mark.replaceWith(mark.textContent);
@@ -821,7 +1636,7 @@ function highlight() {
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
   for (const node of nodes) {
-    if (node.parentElement.closest('button, select, .inline-notes')) continue;
+    if (node.parentElement.closest('button, select, input, textarea, .inline-notes, .bridge-card, .logic-bar')) continue;
     const parts = node.data.split(pattern);
     if (parts.length === 1) continue;
     const fragment = document.createDocumentFragment();
@@ -830,7 +1645,73 @@ function highlight() {
   }
 }
 
-$('search').addEventListener('input', highlight);
+/* Free-text selection pill ("画线标注") — single tap, zero submenus */
+function checkTextSelection() {
+  if (!payload || view !== 'thesis') {
+    $('selAction').hidden = true;
+    pendingSelection = null;
+    return;
+  }
+  const sel = globalThis.getSelection?.();
+  if (!sel || sel.isCollapsed || !sel.rangeCount) {
+    $('selAction').hidden = true;
+    pendingSelection = null;
+    return;
+  }
+  const range = sel.getRangeAt(0);
+  const paper = $('thesisPane').querySelector('.paper');
+  if (!paper || !paper.contains(range.startContainer) || !paper.contains(range.endContainer)) {
+    $('selAction').hidden = true;
+    pendingSelection = null;
+    return;
+  }
+  const startBlk = range.startContainer.nodeType === 3
+    ? range.startContainer.parentElement.closest('.annot-block')
+    : range.startContainer.closest?.('.annot-block');
+  const endBlk = range.endContainer.nodeType === 3
+    ? range.endContainer.parentElement.closest('.annot-block')
+    : range.endContainer.closest?.('.annot-block');
+  if (!startBlk || startBlk !== endBlk || startBlk.classList.contains('is-table')) {
+    $('selAction').hidden = true;
+    pendingSelection = null;
+    return;
+  }
+  const offsets = selectionOffsetsForBlock(range, startBlk);
+  if (!offsets) {
+    $('selAction').hidden = true;
+    pendingSelection = null;
+    return;
+  }
+  pendingSelection = {pid: startBlk.dataset.pid, ...offsets};
+  $('selAction').hidden = false;
+}
+
+document.addEventListener('selectionchange', () => {
+  clearTimeout(selTimer);
+  selTimer = setTimeout(checkTextSelection, 120);
+});
+
+$('selAction').addEventListener('click', () => {
+  if (!payload || !pendingSelection) return;
+  const sel = globalThis.getSelection?.();
+  sel?.removeAllRanges();
+  $('selAction').hidden = true;
+  const hl = {
+    id: crypto.randomUUID(),
+    pid: pendingSelection.pid,
+    start: pendingSelection.start,
+    end: pendingSelection.end,
+    quote: pendingSelection.quote,
+    text: '',
+  };
+  pendingSelection = null;
+  if (!commitHighlights(cur => [...cur, hl])) return;
+  renderThesis();
+  const block = $(hl.pid);
+  if (block) openInlineBracket(block, hl.pid, null, hl);
+});
+
+$('search').addEventListener('input', highlightSearch);
 $('search').addEventListener('keydown', event => {
   if (event.key !== 'Enter') return;
   const matches = [...$('thesisPane').querySelectorAll('mark')];
@@ -842,7 +1723,7 @@ $('search').addEventListener('keydown', event => {
 });
 
 document.addEventListener('keydown', event => {
-  if (!payload || $('composeDialog').open || $('deleteDialog').open) return;
+  if (!payload || $('deleteDialog').open) return;
   if (event.key === 'Escape') $('infoBtn').setAttribute('aria-expanded', 'false');
   if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey &&
       !event.target.closest('input, textarea, select, [contenteditable]')) {
@@ -859,130 +1740,253 @@ document.addEventListener('click', event => {
   if (!event.target.closest('.info-wrap')) $('infoBtn').setAttribute('aria-expanded', 'false');
 });
 
-function openComposer(pid) {
-  pendingAnchor = pid;
-  $('comment').value = '';
-  $('composeDialog').showModal();
-}
-
-$('composeForm').addEventListener('submit', event => {
-  if (event.submitter?.formMethod === 'dialog') return;
-  event.preventDefault();
-  const text = $('comment').value.trim();
-  if (!payload || !text || !pendingAnchor) return;
-  const pid = pendingAnchor;
-  if (!commitNotes(current => [...current, {id: crypto.randomUUID(), pid, text, resolved: false}])) return;
-  $('composeDialog').close();
-  renderThesis();
-  $(pid)?.querySelector('.annot-trigger').focus({preventScroll: true});
-});
-$('composeDialog').addEventListener('close', () => {
-  if ($('composeDialog').open) return;
-  pendingAnchor = null;
-  $('comment').value = '';
-});
-
 function targetFor(pid) {
+  if (pid.startsWith('fm_')) {
+    const m = /^fm_(s[1-6])_(ja|zh)_([ABC])-b/.exec(pid);
+    if (m) return {version: '5m', lang: m[2], segId: m[1], ver: m[3], label: `5分(${m[3]}) · ${m[1]}`};
+  }
   const id = pid.split('-b')[0];
   return summaryLocation(id)
     || {version: 'full', chapter: id, label: payload.chapters.find(c => c.id === id)?.title || id};
 }
 
-function jumpToMemo(note) {
-  const target = targetFor(note.pid);
+function jumpToPid(pid) {
+  const target = targetFor(pid);
   state.thesisVersion = target.version;
   if (target.lang) state.thesisLang = target.lang;
-  else chapter = target.chapter;
+  if (target.segId && target.ver) prefs.fiveMin[target.segId] = target.ver;
+  if (target.chapter) chapter = target.chapter;
+  savePrefs();
   chooseView('thesis');
-  const passage = $(note.pid);
+  const passage = $(pid);
   jump(passage || $('versionPanel'));
   if (!passage) announce('この箇所は見つかりません');
 }
 
 function exportMarkdown() {
-  return '# レビューメモ\n\n' + notes.map(note => (
-    '## ' + (note.resolved ? '対応済' : '未対応') + ' · ' + note.pid + '\n\n' + note.text
-  )).join('\n\n') + '\n';
+  const parts = ['# 論文レビューメモ\n'];
+  if (notes.length) {
+    parts.push('## 段落注釈\n');
+    for (const n of notes) {
+      parts.push(`- **[${n.resolved ? '対応済' : '未対応'}]** \`${n.pid}\`${n.quote ? ` — 「${n.quote}」` : ''}\n  ${n.text}`);
+    }
+  }
+  if (highlights.length) {
+    parts.push('\n## ハイライト・自由注釈\n');
+    for (const h of highlights) {
+      parts.push(`- \`${h.pid}\` 「${h.quote}」${h.text ? ` → [${h.text}]` : ''}`);
+    }
+  }
+  const editKeys = Object.keys(edits);
+  if (editKeys.length) {
+    parts.push('\n## ローカル編集テキスト\n');
+    for (const k of editKeys) {
+      parts.push(`### \`${k}\`\n\n${edits[k]}`);
+    }
+  }
+  return parts.join('\n') + '\n';
+}
+
+function exportArchiveJson() {
+  return JSON.stringify({
+    v: 1,
+    exportedAt: new Date().toISOString(),
+    prefs, notes, highlights, edits,
+  }, null, 2);
 }
 
 async function copyMarkdown() {
   try {
     await navigator.clipboard.writeText(exportMarkdown());
-    announce('コピーしました');
+    announce('Markdown をコピーしました');
   } catch (_) { announce('コピーできません'); }
 }
 
-function downloadMarkdown() {
-  const url = URL.createObjectURL(new Blob([exportMarkdown()], {type: 'text/markdown;charset=utf-8'}));
+function downloadFile(content, filename, mime) {
+  const url = URL.createObjectURL(new Blob([content], {type: mime}));
   const link = element('a');
   link.href = url;
-  link.download = 'review-memos.md';
+  link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+$('importInput').addEventListener('change', async event => {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file || !payload) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.v !== 1) throw new Error('format');
+    if (Array.isArray(data.notes)) safeJsonWrite(storeKeys.notes, data.notes);
+    if (Array.isArray(data.highlights)) safeJsonWrite(storeKeys.highlights, data.highlights);
+    if (data.edits && typeof data.edits === 'object') safeJsonWrite(storeKeys.edits, data.edits);
+    if (data.prefs && typeof data.prefs === 'object') safeJsonWrite(storeKeys.prefs, data.prefs);
+    notes = readNotes();
+    highlights = readHighlights();
+    edits = readEdits();
+    prefs = readPrefs();
+    render();
+    announce('アーカイブを復元しました');
+  } catch (_) {
+    announce('アーカイブを読み込めませんでした');
+  }
+});
+
 function renderMemo(focusTarget) {
   const pane = $('memoPane');
   const tools = element('div', undefined, 'memo-tools');
-  const choices = element('div', undefined, 'seg');
-  choices.setAttribute('role', 'group');
-  choices.setAttribute('aria-label', 'メモの状態');
-  for (const [name, label] of Object.entries(filters)) {
-    const control = button(label, () => { filter = name; renderMemo('filter-' + name); });
-    control.id = 'filter-' + name;
-    control.setAttribute('aria-pressed', String(filter === name));
-    choices.append(control);
+  const subSeg = element('div', undefined, 'seg');
+  subSeg.setAttribute('role', 'group');
+  subSeg.setAttribute('aria-label', 'メモ管理タブ');
+  for (const [key, label] of Object.entries(memoTabs)) {
+    const b = button(label, () => { memoSubTab = key; renderMemo(); });
+    b.setAttribute('aria-pressed', String(memoSubTab === key));
+    subSeg.append(b);
   }
-  const exports = element('div', undefined, 'memo-actions');
-  const copy = button('Markdown をコピー', copyMarkdown);
-  const save = button('Markdown を保存 (.md)', downloadMarkdown);
-  copy.disabled = save.disabled = !notes.length;
-  exports.append(copy, save);
-  tools.append(choices, exports);
+  tools.append(subSeg);
   pane.replaceChildren(tools);
-  const visible = notes.filter(note => filter === 'all' || note.resolved === (filter === 'done'));
-  if (!visible.length) pane.append(element('p', 'メモはありません', 'empty-state'));
-  for (const note of visible) {
-    const card = element('article', undefined, 'memo-card' + (note.resolved ? ' resolved' : ''));
-    const location = targetFor(note.pid);
-    const label = element('div', location.label, 'memo-loc');
-    const actions = element('div', undefined, 'memo-actions');
-    const jumpControl = button('本文へ', () => jumpToMemo(note));
-    const status = button(note.resolved ? '再開' : '対応済にする', () => {
-      if (commitNotes(current => current.map(item =>
-        item.id === note.id ? {...item, resolved: !note.resolved} : item))) {
-        renderMemo(status.id);
+
+  if (memoSubTab === 'notes') {
+    const filterSeg = element('div', undefined, 'seg');
+    filterSeg.setAttribute('role', 'group');
+    filterSeg.setAttribute('aria-label', 'メモの状態');
+    for (const [name, label] of Object.entries(filters)) {
+      const control = button(label, () => { filter = name; renderMemo('filter-' + name); });
+      control.id = 'filter-' + name;
+      control.setAttribute('aria-pressed', String(filter === name));
+      filterSeg.append(control);
+    }
+    tools.append(filterSeg);
+
+    const visibleNotes = notes.filter(n => filter === 'all' || n.resolved === (filter === 'done'));
+    const visibleHls = filter === 'done' ? [] : highlights;
+    if (!visibleNotes.length && !visibleHls.length) {
+      pane.append(element('p', '注釈・ハイライトはありません', 'empty-state'));
+    }
+    for (const hl of visibleHls) {
+      const card = element('article', undefined, 'memo-card');
+      const loc = targetFor(hl.pid);
+      card.append(element('div', 'ハイライト · ' + loc.label, 'memo-loc'));
+      if (hl.quote) card.append(element('div', '「' + hl.quote + '」', 'memo-quote'));
+      if (hl.text) card.append(element('p', hl.text));
+      const actions = element('div', undefined, 'memo-actions');
+      actions.append(
+        button('本文へ', () => jumpToPid(hl.pid)),
+        button('削除', () => {
+          pendingDelete = {kind: 'hl', id: hl.id};
+          $('deleteDialog').showModal();
+        }, 'btn danger')
+      );
+      card.append(actions);
+      pane.append(card);
+    }
+    for (const note of visibleNotes) {
+      const card = element('article', undefined, 'memo-card' + (note.resolved ? ' resolved' : ''));
+      const loc = targetFor(note.pid);
+      card.append(element('div', loc.label, 'memo-loc'));
+      if (note.quote) card.append(element('div', '「' + note.quote + '」', 'memo-quote'));
+      card.append(element('p', note.text));
+      const actions = element('div', undefined, 'memo-actions');
+      const status = button(note.resolved ? '再開' : '対応済にする', () => {
+        if (commitNotes(cur => cur.map(it => it.id === note.id ? {...it, resolved: !note.resolved} : it))) {
+          renderMemo(status.id);
+        }
+      });
+      status.id = 'status-' + note.id;
+      actions.append(
+        button('本文へ', () => jumpToPid(note.pid)),
+        status,
+        button('削除', () => {
+          pendingDelete = {kind: 'note', id: note.id};
+          $('deleteDialog').showModal();
+        }, 'btn danger')
+      );
+      card.append(actions);
+      pane.append(card);
+    }
+  } else if (memoSubTab === 'edits') {
+    const entries = Object.entries(edits);
+    if (!entries.length) pane.append(element('p', 'ローカル編集はありません', 'empty-state'));
+    for (const [key, val] of entries) {
+      const card = element('article', undefined, 'memo-card');
+      card.append(element('div', key, 'memo-loc'));
+      card.append(element('p', val));
+      const actions = element('div', undefined, 'memo-actions');
+      if (key.startsWith('fm:')) {
+        const [, segId, lang, ver] = key.split(':');
+        actions.append(button('5分版へ', () => {
+          state.thesisVersion = '5m';
+          state.thesisLang = lang;
+          prefs.fiveMin[segId] = ver;
+          savePrefs();
+          chooseView('thesis');
+          jump($('fm-' + segId));
+        }));
+      } else {
+        actions.append(button('本文へ', () => jumpToPid(key)));
       }
-    });
-    status.id = 'status-' + note.id;
-    const remove = button('削除', () => {
-      pendingDelete = note.id;
-      $('deleteDialog').showModal();
-    }, 'btn danger');
-    actions.append(jumpControl, status, remove);
-    card.append(label, element('p', note.text), actions);
+      actions.append(button('元に戻す', () => {
+        pendingDelete = {kind: 'edit', id: key};
+        $('deleteDialog').showModal();
+      }, 'btn danger'));
+      card.append(actions);
+      pane.append(card);
+    }
+  } else {
+    const card = element('article', undefined, 'memo-card');
+    card.append(element('div', 'ローカルアーカイブ · 飛行機モード対応', 'memo-loc'));
+    card.append(element('p',
+      `注釈: ${notes.length} 件 / ハイライト: ${highlights.length} 件 / 編集: ${Object.keys(edits).length} 箇所 / オフラインキャッシュ: ${offlineCipher ? '使用中' : '保存済'}`
+    ));
+    const actions = element('div', undefined, 'memo-actions');
+    actions.append(
+      button('Markdown をコピー', copyMarkdown),
+      button('Markdown 保存 (.md)', () => downloadFile(exportMarkdown(), 'review-memos.md', 'text/markdown;charset=utf-8')),
+      button('存档备份 (.json)', () => downloadFile(exportArchiveJson(), 'thesis-archive.json', 'application/json;charset=utf-8')),
+      button('恢复存档 (.json)', () => $('importInput').click()),
+      button('全ローカル消去', () => {
+        pendingDelete = {kind: 'clearAll', id: 'all'};
+        $('deleteDialog').showModal();
+      }, 'btn danger')
+    );
+    card.append(actions);
     pane.append(card);
   }
-  if (focusTarget) ($(focusTarget) || $('filter-' + filter)).focus({preventScroll: true});
+  if (focusTarget && $(focusTarget)) $(focusTarget).focus({preventScroll: true});
 }
 
 $('deleteDialog').querySelector('form').addEventListener('submit', event => {
   if (event.submitter?.value !== 'delete' || !pendingDelete || !payload) return;
   event.preventDefault();
-  if (!commitNotes(current => current.filter(note => note.id !== pendingDelete))) return;
+  if (pendingDelete.kind === 'note') {
+    commitNotes(cur => cur.filter(n => n.id !== pendingDelete.id));
+  } else if (pendingDelete.kind === 'hl') {
+    commitHighlights(cur => cur.filter(h => h.id !== pendingDelete.id));
+  } else if (pendingDelete.kind === 'edit') {
+    commitEdits(cur => { const next = {...cur}; delete next[pendingDelete.id]; return next; });
+  } else if (pendingDelete.kind === 'clearAll') {
+    safeJsonWrite(storeKeys.notes, []);
+    safeJsonWrite(storeKeys.highlights, []);
+    safeJsonWrite(storeKeys.edits, {});
+    notes = []; highlights = []; edits = {};
+  }
   $('deleteDialog').close();
-  renderMemo('filter-' + filter);
+  renderMemo();
 });
 $('deleteDialog').addEventListener('close', () => {
   if (!$('deleteDialog').open) pendingDelete = null;
 });
 window.addEventListener('storage', event => {
-  if (!payload || event.storageArea !== localStorage || (event.key !== memoKey && event.key !== null)) return;
-  notes = readNotes();
-  render();
+  if (!payload || event.storageArea !== localStorage) return;
+  if (event.key === storeKeys.notes || event.key === storeKeys.highlights || event.key === storeKeys.edits) {
+    notes = readNotes();
+    highlights = readHighlights();
+    edits = readEdits();
+    render();
+  }
 });
 
-// Recreate decrypted state only from the tab-scoped key, never from browser storage.
 restoreSession();
 </script>
 </body>
