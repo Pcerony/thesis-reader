@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FAF9F6">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nQI72kNeUiCkBnFRlhfQUGBpJ+octoiF6R9ss8Mta4E='; style-src 'unsafe-inline'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mwfvndmpVNMefE7EMN4AldNfvimYtkc3AqfNytnCCuw='; style-src 'unsafe-inline'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -199,6 +199,17 @@ a { color: var(--accent); }
 .fm-sec.cascaded { border-color: var(--accent); box-shadow: 0 0 0 2px var(--selected); }
 .fm-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .fm-head h2 { margin: 0; font-size: 17px; }
+.full-ver-bar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 8px; margin: 0 0 20px; padding: 8px 12px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--bg); font-family: var(--ui);
+}
+.ch-ver-head {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 8px; margin: -6px 0 12px; font-family: var(--ui);
+}
+.ch-sec { border-radius: 8px; transition: box-shadow 0.25s; }
+.ch-sec.cascaded { box-shadow: 0 0 0 2px var(--selected); }
 
 /* ADHD intra-paragraph structural highlighting (distinct gentle tints, NEVER blocks user highlight) */
 .adhd-topic { background: var(--adhd-topic); border-radius: 3px; padding: 1px 0; }
@@ -514,8 +525,10 @@ const HISTORY_KINDS = {
   note_hl: '划词标注',
   edit_para: '段落修改',
   edit_5m: '5分修改',
-  variant_5m: '版本联动',
+  variant_5m: '5分联动',
+  variant_full: '全文版本',
 };
+const FULL_CH_IDS = ['ch01', 'ch02', 'ch03', 'ch04', 'ch05', 'ch06', 'ch07', 'ch08', 'ch99'];
 const filters = {open: '未対応', done: '対応済', all: 'すべて'};
 const encoder = new TextEncoder();
 
@@ -528,6 +541,7 @@ let edits = {};
 let history = [];
 let prefs = {
   fiveMin: {s1: 'A', s2: 'A', s3: 'A', s4: 'A', s5: 'A', s6: 'A'},
+  fullChapters: {},
   linkage: true,
   logicTrack: 'trackA',
   adhdMode: 'struct',
@@ -545,6 +559,7 @@ let activeHlDraft = null;
 let pendingSelection = null;
 let lastCascadeUndo = null;
 let cascadedSegs = new Set();
+let cascadedFullChs = new Set();
 let pendingDelete = null;
 let busy = false;
 let noticeTimer;
@@ -665,7 +680,7 @@ function safeJsonWrite(key, value) {
   }
 }
 
-const VALID_PID = /^(?:ch0[1-8]|ch99|summary_(?:30s|5m)(?:_(?:ja|zh))?|fm_s[1-6]_(?:ja|zh)_[ABC])-b[1-9]\d*$/;
+const VALID_PID = /^(?:(?:v2_)?(?:ch0[1-8]|ch99)|summary_(?:30s|5m)(?:_(?:ja|zh))?|fm_s[1-6]_(?:ja|zh)_[ABC])-b[1-9]\d*$/;
 
 function readNotes() {
   const saved = safeJsonRead(storeKeys.notes, []);
@@ -721,6 +736,7 @@ function formatNow() {
 function readPrefs() {
   const base = {
     fiveMin: {s1: 'A', s2: 'A', s3: 'A', s4: 'A', s5: 'A', s6: 'A'},
+    fullChapters: {},
     linkage: true,
     logicTrack: 'trackA',
     adhdMode: 'struct',
@@ -734,12 +750,37 @@ function readPrefs() {
       if (['A', 'B', 'C'].includes(saved.fiveMin[s])) base.fiveMin[s] = saved.fiveMin[s];
     }
   }
+  if (saved.fullChapters && typeof saved.fullChapters === 'object') {
+    for (const cid of FULL_CH_IDS) {
+      if (['v1', 'v2'].includes(saved.fullChapters[cid])) base.fullChapters[cid] = saved.fullChapters[cid];
+    }
+  }
   if (typeof saved.linkage === 'boolean') base.linkage = saved.linkage;
   if (['trackA', 'trackB', 'trackC'].includes(saved.logicTrack)) base.logicTrack = saved.logicTrack;
   if (['off', 'struct', 'alt'].includes(saved.adhdMode)) base.adhdMode = saved.adhdMode;
   if (typeof saved.editMode === 'boolean') base.editMode = saved.editMode;
   if (Number.isFinite(saved.fontSize)) base.fontSize = Math.min(22, Math.max(14, saved.fontSize));
   return base;
+}
+
+function availableFullVersions() {
+  return payload?.fullVersions?.available || ['v1'];
+}
+
+function activeFullVer(chId) {
+  const avail = availableFullVersions();
+  const def = payload?.fullVersions?.defaultVersion || 'v1';
+  const picked = prefs.fullChapters?.[chId];
+  return avail.includes(picked) ? picked : def;
+}
+
+function ensureFullPrefs() {
+  const avail = availableFullVersions();
+  const def = payload?.fullVersions?.defaultVersion || 'v1';
+  if (!prefs.fullChapters || typeof prefs.fullChapters !== 'object') prefs.fullChapters = {};
+  for (const cid of FULL_CH_IDS) {
+    if (!avail.includes(prefs.fullChapters[cid])) prefs.fullChapters[cid] = def;
+  }
 }
 
 function savePrefs() { safeJsonWrite(storeKeys.prefs, prefs); }
@@ -871,6 +912,8 @@ function resetReader() {
   chapter = 'all';
   filter = 'open';
   searchQuery = '';
+  cascadedSegs.clear();
+  cascadedFullChs.clear();
   activeEditNoteId = null;
   activeHlDraft = null;
   pendingSelection = null;
@@ -896,6 +939,7 @@ function openReader(data) {
   edits = readEdits();
   history = readHistory();
   prefs = readPrefs();
+  ensureFullPrefs();
   applyFontSize(prefs.fontSize);
   document.title = data.meta.ja.title + ' — 修士論文';
   $('lockScreen').hidden = true;
@@ -989,8 +1033,29 @@ window.addEventListener('scroll', () => {
   });
 }, {passive: true});
 
+function chapterItemFor(chId, lang, verOverride) {
+  const ver = verOverride || activeFullVer(chId);
+  const byVer = payload?.fullVersions?.byVersion?.[ver]?.[lang];
+  if (byVer) {
+    const hit = byVer.find(c => c.id === chId);
+    if (hit) return hit;
+  }
+  const base = payload?.chaptersByLang?.[lang] || payload?.chapters || [];
+  return base.find(c => c.id === chId) || base[0];
+}
+
 function activeChaptersFor(lang) {
+  if (payload?.fullVersions?.byVersion) {
+    return FULL_CH_IDS.map(cid => chapterItemFor(cid, lang)).filter(Boolean);
+  }
   return payload.chaptersByLang?.[lang] || payload.chapters;
+}
+
+function uniformFullVer() {
+  const avail = availableFullVersions();
+  if (avail.length < 2) return null;
+  const set = new Set(FULL_CH_IDS.map(cid => activeFullVer(cid)));
+  return set.size === 1 ? [...set][0] : null;
 }
 
 function activeStatLabel() {
@@ -1081,6 +1146,25 @@ function renderDrawer() {
   zhBtn.setAttribute('aria-pressed', String(lang === 'zh'));
   verSeg.append(jaBtn, zhBtn);
   vSec.append(verSeg);
+
+  if (availableFullVersions().length > 1) {
+    const fvSeg = element('div', undefined, 'seg');
+    const uni = uniformFullVer();
+    const presets = payload.fullVersions.presets || {};
+    for (const fk of availableFullVersions()) {
+      const fLabel = presets[fk]?.[lang]?.short || fk;
+      const fb = button(fLabel, () => {
+        setAllFullPreset(fk);
+        view = 'thesis';
+        state.thesisVersion = 'full';
+        renderDrawer();
+      });
+      fb.id = 'drawer-full-' + fk;
+      fb.setAttribute('aria-pressed', String(uni === fk));
+      fvSeg.append(fb);
+    }
+    vSec.append(fvSeg);
+  }
 
   // 2. Typography & Dark Mode & ADHD Reading Mode
   const readSec = element('div', undefined, 'drawer-sec');
@@ -1214,9 +1298,11 @@ function renderDrawer() {
   const chListWrap = element('div', undefined, 'drawer-chapters');
   const chList = activeChaptersFor(lang);
   const totalChChars = chList.reduce((acc, c) => acc + c.chars, 0);
+  const showTag = availableFullVersions().length > 1;
   const allItem = {id: 'all', title: lang === 'zh' ? '全章通读' : '全章通し読み', chars: totalChChars};
   for (const item of [allItem, ...chList]) {
-    const cb = button(`${item.title} (${item.chars.toLocaleString()})`, () => {
+    const tag = (showTag && item.id !== 'all') ? ` [${activeFullVer(item.id)}]` : '';
+    const cb = button(`${item.title}${tag} (${item.chars.toLocaleString()})`, () => {
       view = 'thesis';
       state.thesisVersion = 'full';
       chapter = item.id;
@@ -1296,6 +1382,13 @@ function addToc(layout, paper, headings, label, pickerEnabled) {
 function renderPlainParagraphs(container, text) {
   container.replaceChildren();
   const blocks = text.split(/\n{2,}/).filter(Boolean);
+  if (container.tagName === 'P') {
+    blocks.forEach((chunk, idx) => {
+      if (idx > 0) container.append(element('br'), element('br'));
+      container.append(chunk.trim());
+    });
+    return;
+  }
   for (const chunk of blocks) {
     container.append(element('p', chunk.trim()));
   }
@@ -1419,6 +1512,17 @@ function applyAdhdParagraph(p, mode) {
 /* Apply user highlights (with high-priority visual styling) + inline bracket notes directly after span */
 function applyHighlightSpan(block, hl) {
   const nodes = blockTextNodes(block);
+  const full = nodes.map(n => n.data).join('');
+  let hlStart = hl.start, hlEnd = hl.end;
+  if (hl.quote) {
+    const exact = full.slice(hlStart, hlEnd).trim();
+    if (exact !== hl.quote) {
+      const relocated = full.indexOf(hl.quote);
+      if (relocated < 0) return null;
+      hlStart = relocated;
+      hlEnd = relocated + hl.quote.length;
+    }
+  }
   let acc = 0;
   const segments = [];
   for (const node of nodes) {
@@ -1426,8 +1530,8 @@ function applyHighlightSpan(block, hl) {
     const nodeStart = acc;
     const nodeEnd = acc + len;
     acc = nodeEnd;
-    if (nodeEnd <= hl.start || nodeStart >= hl.end) continue;
-    segments.push({node, s: Math.max(0, hl.start - nodeStart), e: Math.min(len, hl.end - nodeStart)});
+    if (nodeEnd <= hlStart || nodeStart >= hlEnd) continue;
+    segments.push({node, s: Math.max(0, hlStart - nodeStart), e: Math.min(len, hlEnd - nodeStart)});
   }
   let lastSpan = null;
   for (const seg of segments) {
@@ -1584,8 +1688,9 @@ function decorateBlocks(rootEl, allowInlineEdit) {
     }
 
     // 1. Apply ADHD sentence structural coloring FIRST (text offsets stay exact!)
-    if (!block.classList.contains('is-table')) {
-      for (const p of block.querySelectorAll('p, li')) {
+    if (!block.classList.contains('is-table') && contentEl) {
+      const adhdTargets = contentEl.matches('p, li') ? [contentEl] : [...contentEl.querySelectorAll('p, li')];
+      for (const p of adhdTargets) {
         applyAdhdParagraph(p, prefs.adhdMode);
       }
     }
@@ -1639,6 +1744,63 @@ function decorateBlocks(rootEl, allowInlineEdit) {
       const pill = makeBracketPill(note.text, note.resolved, () => buildBracketEditor(pill, pid, note));
       tools.insertAdjacentElement('beforebegin', pill);
     }
+  }
+}
+
+function setAllFullPreset(ver) {
+  if (!availableFullVersions().includes(ver)) return;
+  const prevFull = {...prefs.fullChapters};
+  for (const cid of FULL_CH_IDS) prefs.fullChapters[cid] = ver;
+  savePrefs();
+  recordHistory({
+    kind: 'variant_full',
+    targetId: 'all',
+    label: `全文 → ${ver}`,
+    content: `全章切换为 ${ver}`,
+  });
+  lastCascadeUndo = {fullChapters: prevFull};
+  render();
+}
+
+function setFullChapterVariant(chId, nextVer) {
+  if (!availableFullVersions().includes(nextVer)) return;
+  const prevFull = {...prefs.fullChapters};
+  if (activeFullVer(chId) === nextVer && !prefs.linkage) return;
+  prefs.fullChapters[chId] = nextVer;
+  const touched = new Set([chId]);
+  let reasonMsg = '';
+  const rule = payload?.fullVersions?.linkage?.[chId];
+  if (prefs.linkage && rule) {
+    for (const target of rule.targets) {
+      if (activeFullVer(target) !== nextVer) {
+        prefs.fullChapters[target] = nextVer;
+        touched.add(target);
+      }
+    }
+    reasonMsg = rule[state.thesisLang] || rule.zh;
+  }
+  savePrefs();
+  recordHistory({
+    kind: 'variant_full',
+    targetId: `${nextVer}_${chId}`,
+    label: `${chId} → ${nextVer}`,
+    quote: reasonMsg,
+    content: touched.size > 1 ? `联动更新 ${[...touched].join(', ')} → ${nextVer}` : `${chId} 切换为 ${nextVer}`,
+  });
+  lastCascadeUndo = {fullChapters: prevFull};
+  cascadedFullChs = touched;
+  render();
+  setTimeout(() => {
+    cascadedFullChs.clear();
+    document.querySelectorAll('.ch-sec.cascaded').forEach(el => el.classList.remove('cascaded'));
+  }, 1400);
+  if (touched.size > 1) {
+    announce(reasonMsg, state.thesisLang === 'zh' ? '撤回' : '戻す', () => {
+      if (!lastCascadeUndo?.fullChapters) return;
+      prefs.fullChapters = {...lastCascadeUndo.fullChapters};
+      savePrefs();
+      render();
+    });
   }
 }
 
@@ -1898,17 +2060,65 @@ function renderThesis() {
       paper.append(box);
     }
   } else {
+    const availFull = availableFullVersions();
     const chList = activeChaptersFor(lang);
     const items = chList.filter(c => chapter === 'all' || c.id === chapter);
+    if (availFull.length > 1) {
+      const topBar = element('div', undefined, 'full-ver-bar');
+      const vCtrls = element('div', undefined, 'fm-controls');
+      const uni = uniformFullVer();
+      const presets = payload.fullVersions.presets || {};
+      for (const fk of availFull) {
+        const vb = button(presets[fk]?.[lang]?.short || fk, () => setAllFullPreset(fk), 'btn sm');
+        vb.id = 'full-preset-' + fk;
+        vb.setAttribute('aria-pressed', String(uni === fk));
+        vCtrls.append(vb);
+      }
+      const linkPill = button(lang === 'zh' ? '联动' : '連動', () => {
+        prefs.linkage = !prefs.linkage;
+        savePrefs();
+        render();
+      }, 'btn sm');
+      linkPill.setAttribute('aria-pressed', String(prefs.linkage));
+      const langPill = button(lang === 'zh' ? '日本語' : '中文', () => {
+        state.thesisLang = lang === 'zh' ? 'ja' : 'zh';
+        render();
+      }, 'btn sm');
+      vCtrls.append(linkPill, langPill);
+      const shownChars = items.filter(c => c.id !== 'ch99').reduce((a, c) => a + c.chars, 0)
+        || items.reduce((a, c) => a + c.chars, 0);
+      topBar.append(vCtrls, element('span', shownChars.toLocaleString() + ' 字', 'metric-pill'));
+      paper.append(topBar);
+    }
     for (const [idx, item] of items.entries()) {
       if (idx > 0) paper.append(element('hr'));
-      const sec = element('section', undefined, 'ch-sec');
+      const sec = element('section', undefined, 'ch-sec' + (cascadedFullChs.has(item.id) ? ' cascaded' : ''));
       sec.dataset.ch = item.id;
       sec.innerHTML = item.html;
+      const anchorH1 = sec.querySelector('h1');
+      let insertAfterEl = anchorH1;
+      if (availFull.length > 1) {
+        const chVer = activeFullVer(item.id);
+        const chBar = element('div', undefined, 'ch-ver-head');
+        const chCtrls = element('div', undefined, 'fm-controls');
+        for (const fk of availFull) {
+          const cb = button(fk, () => setFullChapterVariant(item.id, fk), 'btn sm');
+          cb.dataset.chVerBtn = `${item.id}:${fk}`;
+          cb.setAttribute('aria-pressed', String(chVer === fk));
+          chCtrls.append(cb);
+        }
+        chBar.append(chCtrls, element('span', `${item.chars.toLocaleString()} 字`, 'metric-pill'));
+        if (insertAfterEl) {
+          insertAfterEl.insertAdjacentElement('afterend', chBar);
+          insertAfterEl = chBar;
+        } else {
+          sec.prepend(chBar);
+          insertAfterEl = chBar;
+        }
+      }
       const inline5m = buildChapterInline5m(item.id, lang);
       if (inline5m) {
-        const h1 = sec.querySelector('h1');
-        if (h1) h1.insertAdjacentElement('afterend', inline5m);
+        if (insertAfterEl) insertAfterEl.insertAdjacentElement('afterend', inline5m);
         else sec.prepend(inline5m);
       }
       paper.append(sec);
@@ -2040,9 +2250,20 @@ function targetFor(pid) {
     const m = /^fm_(s[1-6])_(ja|zh)_([ABC])-b/.exec(pid);
     if (m) return {version: '5m', lang: m[2], segId: m[1], ver: m[3], label: `5分(${m[3]}) · ${m[1]}`};
   }
-  const id = pid.split('-b')[0];
-  return summaryLocation(id)
-    || {version: 'full', chapter: id, label: payload.chapters.find(c => c.id === id)?.title || id};
+  const chOnly = /^(v[12])_(ch0[1-8]|ch99)$/.exec(pid);
+  if (chOnly) {
+    const [, fv, cid] = chOnly;
+    const chTitle = chapterItemFor(cid, state.thesisLang, fv)?.title || cid;
+    return {version: 'full', fullVer: fv, chapter: cid, chapterJump: true, label: `[${fv}] ${chTitle}`};
+  }
+  const isV2 = pid.startsWith('v2_');
+  const fullVer = isV2 ? 'v2' : 'v1';
+  const id = (isV2 ? pid.slice(3) : pid).split('-b')[0];
+  const sumLoc = summaryLocation(id);
+  if (sumLoc) return sumLoc;
+  const chTitle = chapterItemFor(id, state.thesisLang, fullVer)?.title || payload.chapters.find(c => c.id === id)?.title || id;
+  const verTag = availableFullVersions().length > 1 ? `[${fullVer}] ` : '';
+  return {version: 'full', fullVer, chapter: id, label: verTag + chTitle};
 }
 
 function jumpToPid(pid) {
@@ -2050,10 +2271,17 @@ function jumpToPid(pid) {
   state.thesisVersion = target.version;
   if (target.lang) state.thesisLang = target.lang;
   if (target.segId && target.ver) prefs.fiveMin[target.segId] = target.ver;
+  if (target.fullVer && target.chapter && availableFullVersions().includes(target.fullVer)) {
+    prefs.fullChapters[target.chapter] = target.fullVer;
+  }
   if (target.chapter) chapter = target.chapter;
   savePrefs();
   view = 'thesis';
   render();
+  if (target.chapterJump) {
+    jump(document.querySelector(`.ch-sec[data-ch="${target.chapter}"]`) || $('versionPanel'));
+    return;
+  }
   const passage = $(pid);
   jump(passage || $('versionPanel'));
   if (!passage) announce('この箇所は見つかりません');
