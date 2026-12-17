@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FAF9F6">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-g0diWHJSMEdM9Uxc/DyZfctlnysOepdXFeF8o/wEc1E='; style-src 'unsafe-inline'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YuOTEjjapYvsH+MIDIfPn5R23WJzByS2XpugdJ9k0QI='; style-src 'unsafe-inline'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -532,6 +532,7 @@ let busy = false;
 let noticeTimer;
 let selTimer;
 let scrollTick = false;
+const openInline5m = new Set();
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -1412,7 +1413,8 @@ function buildBracketEditor(anchorEl, pid, existingNote = null, hlDraft = null) 
   if (remove) wrap.append(remove);
   wrap.append(cancel);
   anchorEl.insertAdjacentElement('afterend', wrap);
-  input.focus();
+  wrap.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+  input.focus({preventScroll: true});
 }
 
 function makeBracketPill(text, resolved, onClick) {
@@ -1629,6 +1631,11 @@ function buildChapterInline5m(chId, lang) {
   const ver = prefs.fiveMin[segId] || 'A';
   const det = element('details', undefined, 'ch-5m-inline');
   det.dataset.segId = segId;
+  det.open = openInline5m.has(chId);
+  det.addEventListener('toggle', () => {
+    if (det.open) openInline5m.add(chId);
+    else openInline5m.delete(chId);
+  });
   const sum = element('summary');
   const lbl = element('span', (lang === 'zh' ? '5分钟对应摘要 · ' : '5分対応要約 · ') + seg.title[lang] + '（' + ver + '）');
   const ctrls = element('div', undefined, 'fm-controls');
@@ -1636,6 +1643,7 @@ function buildChapterInline5m(chId, lang) {
     const vb = button(k, e => {
       e.preventDefault();
       e.stopPropagation();
+      openInline5m.add(chId);
       setFiveMinVariant(segId, k);
     }, 'btn sm');
     vb.setAttribute('aria-pressed', String(ver === k));
@@ -1646,6 +1654,7 @@ function buildChapterInline5m(chId, lang) {
   const editBtn = button('✎', e => {
     e.preventDefault();
     e.stopPropagation();
+    openInline5m.add(chId);
     det.open = true;
     openFiveMinSectionEditor(det, seg, lang, ver, bodyWrap);
   }, 'btn sm');
@@ -1658,6 +1667,11 @@ function buildChapterInline5m(chId, lang) {
     renderPlainParagraphs(bodyWrap, edits[editKey]);
   } else {
     bodyWrap.innerHTML = seg.variants[lang][ver].html;
+    bodyWrap.querySelectorAll('.annot-trigger, .inline-notes').forEach(el => el.remove());
+    bodyWrap.querySelectorAll('.annot-block').forEach(el => {
+      el.classList.remove('annot-block');
+      el.removeAttribute('data-pid');
+    });
   }
   det.append(bodyWrap);
   return det;
@@ -1800,7 +1814,7 @@ function checkTextSelection() {
   }
   const startBlk = (range.startContainer.nodeType === 3 ? range.startContainer.parentElement : range.startContainer)?.closest?.('.annot-block');
   const endBlk = (range.endContainer.nodeType === 3 ? range.endContainer.parentElement : range.endContainer)?.closest?.('.annot-block');
-  if (!startBlk || startBlk !== endBlk || startBlk.classList.contains('is-table')) {
+  if (!startBlk || startBlk !== endBlk || startBlk.classList.contains('is-table') || startBlk.offsetParent === null) {
     $('selAction').hidden = true;
     pendingSelection = null;
     return;
@@ -1843,7 +1857,7 @@ function triggerSelectionAnnotate(e) {
   const hlSpan = block?.querySelector(`.user-hl[data-hl-id="${CSS.escape(hl.id)}"]`) || block?.querySelector('.annot-tools');
   if (hlSpan) buildBracketEditor(hlSpan, hl.pid, null, hl);
 }
-$('selAction').addEventListener('pointerdown', triggerSelectionAnnotate);
+$('selAction').addEventListener('pointerdown', e => e.preventDefault());
 $('selAction').addEventListener('click', triggerSelectionAnnotate);
 
 document.addEventListener('keydown', event => {
