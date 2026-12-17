@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FAF9F6">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YuOTEjjapYvsH+MIDIfPn5R23WJzByS2XpugdJ9k0QI='; style-src 'unsafe-inline'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nQI72kNeUiCkBnFRlhfQUGBpJ+octoiF6R9ss8Mta4E='; style-src 'unsafe-inline'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -71,6 +71,11 @@ a { color: var(--accent); }
   min-width: 0; background: var(--paper); padding: 8px 10px;
 }
 #pwdInput { height: 44px; }
+.remember-row {
+  display: flex; align-items: center; gap: 8px; margin-top: 12px;
+  font-size: 13px; color: var(--secondary); cursor: pointer; user-select: none;
+}
+.remember-row input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
 #unlockBtn { width: 100%; height: 44px; margin-top: 12px; }
 #unlockError { color: var(--danger); font-size: 13px; margin-top: 8px; }
 #unlockError:empty { margin: 0; }
@@ -364,6 +369,7 @@ dialog p { font-size: 14px; }
         </svg>
       </button>
     </div>
+    <label class="remember-row"><input type="checkbox" id="rememberDevice" checked> <span>记住此设备（离线免密打开）</span></label>
     <button id="unlockBtn" class="btn primary" type="submit" disabled>開く</button>
     <div id="unlockError" role="alert"></div>
   </form>
@@ -492,22 +498,33 @@ const $ = id => document.getElementById(id);
 const readerPath = new URL('payload.enc.json', location.href).pathname;
 const sessionKey = 'encrypted-reader-aes-v1:' + readerPath;
 const storeKeys = {
+  key: 'encrypted-reader-aes-v1:' + readerPath,
   cipher: 'encrypted-reader-cipher-v1:' + readerPath,
   theme: 'encrypted-reader-theme-v1:' + readerPath,
   prefs: 'encrypted-reader-prefs-v1:' + readerPath,
   notes: 'encrypted-reader-memos-v1:' + readerPath,
   highlights: 'encrypted-reader-hl-v1:' + readerPath,
   edits: 'encrypted-reader-edits-v1:' + readerPath,
+  history: 'encrypted-reader-history-v1:' + readerPath,
 };
-const memoTabs = {notes: '标注', edits: '编辑', archive: '存档'};
+const memoTabs = {notes: '标注', history: '修改记录', edits: '编辑', archive: '存档'};
+const HISTORY_KINDS = {
+  note_para: '段落标注',
+  note_hl: '划词标注',
+  edit_para: '段落修改',
+  edit_5m: '5分修改',
+  variant_5m: '版本联动',
+};
 const filters = {open: '未対応', done: '対応済', all: 'すべて'};
 const encoder = new TextEncoder();
 
 let payload = null;
 let offlineCipher = false;
+let swCached = false;
 let notes = [];
 let highlights = [];
 let edits = {};
+let history = [];
 let prefs = {
   fiveMin: {s1: 'A', s2: 'A', s3: 'A', s4: 'A', s5: 'A', s6: 'A'},
   linkage: true,
@@ -586,15 +603,47 @@ function applyFontSize(size) {
 applyTheme(currentTheme());
 
 /* Service Worker for airplane offline readiness */
+async function warmOfflineCache(announceResult = false) {
+  try {
+    if ('caches' in globalThis) {
+      const keys = await caches.keys();
+      swCached = keys.some(k => k.startsWith('encrypted-reader-shell-'));
+      if (!swCached && navigator.onLine) {
+        const reg = await navigator.serviceWorker?.ready;
+        if (reg) {
+          const cache = await caches.open('encrypted-reader-manual-v1');
+          await cache.addAll(['./', './index.html', './payload.enc.json', './manifest.webmanifest']);
+          swCached = true;
+        }
+      }
+    }
+    if (navigator.onLine) {
+      const res = await fetch('payload.enc.json', {cache: 'no-store'});
+      if (res.ok) localStorage.setItem(storeKeys.cipher, await res.text());
+    }
+    if (announceResult) announce(swCached ? '离线全量缓存已就绪' : '当前无网络，已使用本地缓存');
+  } catch (_) {}
+  if (payload && !$('menuDrawer').hidden) renderDrawer();
+}
+
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('sw.js').then(() => {
+    setTimeout(() => { warmOfflineCache(false); }, 600);
+  }).catch(() => {});
+}
+
+function deviceRemembered() {
+  try { return Boolean(localStorage.getItem(storeKeys.key)); } catch (_) { return false; }
 }
 
 function sessionGet() {
-  try { return sessionStorage.getItem(sessionKey); } catch (_) { return null; }
+  try {
+    return localStorage.getItem(storeKeys.key) || sessionStorage.getItem(sessionKey);
+  } catch (_) { return null; }
 }
 
 function sessionForget() {
+  try { localStorage.removeItem(storeKeys.key); } catch (_) {}
   try { sessionStorage.removeItem(sessionKey); } catch (_) {}
 }
 
@@ -647,6 +696,27 @@ function readEdits() {
   return clean;
 }
 
+function readHistory() {
+  const saved = safeJsonRead(storeKeys.history, []);
+  if (!Array.isArray(saved)) return [];
+  return saved.filter(h => h && typeof h.id === 'string' && typeof h.ts === 'string' &&
+    typeof h.kind === 'string' && typeof h.content === 'string')
+    .map(({id, ts, kind, targetId, label, quote, content, refId}) => ({
+      id, ts, kind,
+      targetId: String(targetId || ''),
+      label: String(label || ''),
+      quote: String(quote || ''),
+      content,
+      ...(typeof refId === 'string' && refId ? {refId} : {}),
+    })).slice(0, 500);
+}
+
+function formatNow() {
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 function readPrefs() {
   const base = {
     fiveMin: {s1: 'A', s2: 'A', s3: 'A', s4: 'A', s5: 'A', s6: 'A'},
@@ -689,6 +759,26 @@ function commitEdits(fn) {
   if (!safeJsonWrite(storeKeys.edits, next)) return false;
   edits = next;
   return true;
+}
+function commitHistory(fn) {
+  const next = fn(readHistory()).slice(0, 500);
+  if (!safeJsonWrite(storeKeys.history, next)) return false;
+  history = next;
+  return true;
+}
+function recordHistory({kind, targetId = '', label = '', quote = '', content = '', refId = ''}) {
+  if (!content && !quote) return;
+  const item = {
+    id: crypto.randomUUID(),
+    ts: formatNow(),
+    kind,
+    targetId,
+    label,
+    quote: plainTextExcerpt(quote, 120),
+    content,
+    ...(refId ? {refId} : {}),
+  };
+  commitHistory(cur => [item, ...cur]);
 }
 
 function bytes(value) {
@@ -803,12 +893,14 @@ function openReader(data) {
   notes = readNotes();
   highlights = readHighlights();
   edits = readEdits();
+  history = readHistory();
   prefs = readPrefs();
   applyFontSize(prefs.fontSize);
   document.title = data.meta.ja.title + ' — 修士論文';
   $('lockScreen').hidden = true;
   $('reader').hidden = false;
   render();
+  warmOfflineCache(false);
   if (offlineCipher) announce('オフラインキャッシュで開きました');
 }
 
@@ -839,7 +931,14 @@ $('unlockForm').addEventListener('submit', async event => {
     const data = await decrypt(key, envelope);
     const jwk = await crypto.subtle.exportKey('jwk', key);
     openReader(data);
-    try { sessionStorage.setItem(sessionKey, JSON.stringify(jwk)); } catch (_) {}
+    const rawJwk = JSON.stringify(jwk);
+    if ($('rememberDevice')?.checked) {
+      try { localStorage.setItem(storeKeys.key, rawJwk); } catch (_) {}
+      try { sessionStorage.removeItem(sessionKey); } catch (_) {}
+    } else {
+      try { sessionStorage.setItem(sessionKey, rawJwk); } catch (_) {}
+      try { localStorage.removeItem(storeKeys.key); } catch (_) {}
+    }
   } catch (error) {
     if (payload) resetReader();
     const incorrect = error instanceof AuthenticationError;
@@ -1138,7 +1237,12 @@ function renderDrawer() {
     $('pwdInput').focus();
   }, 'btn danger');
   lockBtn.id = 'lockBtn';
-  footSeg.append(lockBtn, element('span', offlineCipher ? '离线缓存中' : '本地自动存档', 'metric-pill'));
+  const offPill = element('span',
+    (swCached || offlineCipher) ? (lang === 'zh' ? '离线已就绪' : 'オフライン可') : (lang === 'zh' ? '本地存档中' : 'ローカル保存'),
+    'metric-pill'
+  );
+  const remPill = element('span', deviceRemembered() ? (lang === 'zh' ? '免密已记住' : '端末記憶済') : (lang === 'zh' ? '单次解锁' : '今回のみ'), 'metric-pill');
+  footSeg.append(lockBtn, offPill, remPill);
 
   drawer.replaceChildren(top, vSec, readSec, flowSec, chainSec, navSec, footSeg);
 }
@@ -1366,18 +1470,48 @@ function buildBracketEditor(anchorEl, pid, existingNote = null, hlDraft = null) 
   const save = button('✓', () => {
     const val = input.value.trim();
     if (activeHlDraft) {
-      commitHighlights(cur => cur.map(h => h.id === activeHlDraft.id ? {...h, text: val} : h));
+      const targetHl = activeHlDraft;
+      commitHighlights(cur => cur.map(h => h.id === targetHl.id ? {...h, text: val} : h));
+      recordHistory({
+        kind: 'note_hl',
+        targetId: pid,
+        label: targetFor(pid).label,
+        quote: targetHl.quote,
+        content: val || targetHl.quote,
+        refId: targetHl.id,
+      });
       activeHlDraft = null;
       render();
       return;
     }
     if (activeEditNoteId) {
-      if (val) commitNotes(cur => cur.map(n => n.id === activeEditNoteId ? {...n, text: val} : n));
-      else commitNotes(cur => cur.filter(n => n.id !== activeEditNoteId));
+      const nid = activeEditNoteId;
+      if (val) {
+        commitNotes(cur => cur.map(n => n.id === nid ? {...n, text: val} : n));
+        recordHistory({
+          kind: 'note_para',
+          targetId: pid,
+          label: targetFor(pid).label,
+          quote: existingNote?.quote || '',
+          content: val,
+          refId: nid,
+        });
+      } else {
+        commitNotes(cur => cur.filter(n => n.id !== nid));
+      }
     } else if (val) {
       const pEl = block?.querySelector('p, blockquote, li');
       const quote = plainTextExcerpt(pEl ? pEl.textContent : '', 120);
-      commitNotes(cur => [...cur, {id: crypto.randomUUID(), pid, text: val, resolved: false, quote}]);
+      const nid = crypto.randomUUID();
+      commitNotes(cur => [...cur, {id: nid, pid, text: val, resolved: false, quote}]);
+      recordHistory({
+        kind: 'note_para',
+        targetId: pid,
+        label: targetFor(pid).label,
+        quote,
+        content: val,
+        refId: nid,
+      });
     }
     activeEditNoteId = null;
     render();
@@ -1529,6 +1663,13 @@ function setFiveMinVariant(segId, nextVer) {
     reasonMsg = rule[state.thesisLang] || rule.zh;
   }
   savePrefs();
+  recordHistory({
+    kind: 'variant_5m',
+    targetId: segId,
+    label: `5分 · ${segId} → 版${nextVer}`,
+    quote: reasonMsg,
+    content: touched.size > 1 ? `联动更新 ${[...touched].join(', ')} → ${nextVer}` : `${segId} 切换为 版${nextVer}`,
+  });
   lastCascadeUndo = {fiveMin: prevPrefs, logicTrack: prevTrack};
   cascadedSegs = touched;
   render();
@@ -1554,6 +1695,12 @@ function setAllFiveMinPreset(ver) {
   const trackMap = {A: 'trackA', B: 'trackB', C: 'trackC'};
   if (prefs.linkage && trackMap[ver]) prefs.logicTrack = trackMap[ver];
   savePrefs();
+  recordHistory({
+    kind: 'variant_5m',
+    targetId: 'all',
+    label: `5分全节 → 版${ver}`,
+    content: `全6节统一切换为 版${ver}`,
+  });
   lastCascadeUndo = {fiveMin: prevPrefs, logicTrack: prevTrack};
   render();
 }
@@ -1583,6 +1730,14 @@ function openInlineBlockEditor(block, pid) {
       const val = ta.value.trim();
       if (!val) return;
       commitEdits(cur => ({...cur, [pid]: val}));
+      recordHistory({
+        kind: 'edit_para',
+        targetId: pid,
+        label: targetFor(pid).label,
+        quote: origText,
+        content: val,
+        refId: pid,
+      });
       render();
     }, 'btn sm primary')
   );
@@ -1614,6 +1769,14 @@ function openFiveMinSectionEditor(container, seg, lang, ver, bodyWrap) {
       const val = ta.value.trim();
       if (!val) return;
       commitEdits(cur => ({...cur, [editKey]: val}));
+      recordHistory({
+        kind: 'edit_5m',
+        targetId: editKey,
+        label: `5分(${ver}) · ${seg.title[lang]}`,
+        quote: currentText,
+        content: val,
+        refId: editKey,
+      });
       render();
     }, 'btn sm primary')
   );
@@ -1900,7 +2063,7 @@ function exportMarkdown() {
   if (notes.length) {
     parts.push('## 段落注釈\n');
     for (const n of notes) {
-      parts.push(`- **[${n.resolved ? '対応済' : '未対応'}]** \`${n.pid}\`${n.quote ? ` — 「${n.quote}」` : ''}\n  ${n.text}`);
+      parts.push(`- **[${n.resolved ? '対応済' : '未対応'}]** \`${n.pid}\`${n.quote ? ` — 「${n.quote}」` : ''}\n  【${n.text}】`);
     }
   }
   if (highlights.length) {
@@ -1914,11 +2077,18 @@ function exportMarkdown() {
     parts.push('\n## ローカル編集テキスト\n');
     for (const k of editKeys) parts.push(`### \`${k}\`\n\n${edits[k]}`);
   }
+  if (history.length) {
+    parts.push('\n## 修改与批注记录\n');
+    for (const h of history) {
+      const tag = HISTORY_KINDS[h.kind] || h.kind;
+      parts.push(`- **${h.ts}** [${tag}] ${h.label}${h.quote ? `（原文：「${h.quote}」）` : ''}\n  ${h.content}`);
+    }
+  }
   return parts.join('\n') + '\n';
 }
 
 function exportArchiveJson() {
-  return JSON.stringify({v: 1, exportedAt: new Date().toISOString(), prefs, notes, highlights, edits}, null, 2);
+  return JSON.stringify({v: 1, exportedAt: new Date().toISOString(), prefs, notes, highlights, edits, history}, null, 2);
 }
 
 async function copyMarkdown() {
@@ -1947,10 +2117,12 @@ $('importInput').addEventListener('change', async event => {
     if (Array.isArray(data.notes)) safeJsonWrite(storeKeys.notes, data.notes);
     if (Array.isArray(data.highlights)) safeJsonWrite(storeKeys.highlights, data.highlights);
     if (data.edits && typeof data.edits === 'object') safeJsonWrite(storeKeys.edits, data.edits);
+    if (Array.isArray(data.history)) safeJsonWrite(storeKeys.history, data.history);
     if (data.prefs && typeof data.prefs === 'object') safeJsonWrite(storeKeys.prefs, data.prefs);
     notes = readNotes();
     highlights = readHighlights();
     edits = readEdits();
+    history = readHistory();
     prefs = readPrefs();
     applyFontSize(prefs.fontSize);
     render();
@@ -2029,6 +2201,76 @@ function renderMemo(focusTarget) {
       card.append(actions);
       pane.append(card);
     }
+  } else if (memoSubTab === 'history') {
+    if (!history.length) pane.append(element('p', '暂无修改与批注记录', 'empty-state'));
+    for (const item of history) {
+      const card = element('article', undefined, 'memo-card');
+      card.dataset.hid = item.id;
+      const tag = HISTORY_KINDS[item.kind] || item.kind;
+      card.append(element('div', `${item.ts} · ${tag} · ${item.label}`, 'memo-loc'));
+      if (item.quote) card.append(element('div', '「' + item.quote + '」', 'memo-quote'));
+      const contentEl = element('p', item.content);
+      card.append(contentEl);
+      const actions = element('div', undefined, 'memo-actions');
+      if (item.targetId && item.targetId !== 'all') {
+        if (item.targetId.startsWith('fm:')) {
+          const [, segId, lang, ver] = item.targetId.split(':');
+          actions.append(button('跳转', () => {
+            state.thesisVersion = '5m';
+            state.thesisLang = lang;
+            prefs.fiveMin[segId] = ver;
+            savePrefs();
+            view = 'thesis';
+            render();
+            jump($('fm-' + segId));
+          }));
+        } else if (/^s[1-6]$/.test(item.targetId)) {
+          actions.append(button('跳转', () => {
+            state.thesisVersion = '5m';
+            view = 'thesis';
+            render();
+            jump($('fm-' + item.targetId));
+          }));
+        } else {
+          actions.append(button('跳转', () => jumpToPid(item.targetId)));
+        }
+      }
+      actions.append(
+        button('编辑', () => {
+          if (card.querySelector('.inline-edit-box')) return;
+          const box = element('div', undefined, 'inline-edit-box');
+          const ta = document.createElement('textarea');
+          ta.className = 'inline-textarea';
+          ta.rows = 4;
+          ta.value = item.content;
+          ta.setAttribute('aria-label', '编辑记录');
+          const editBtns = element('div', undefined, 'inline-edit-actions');
+          editBtns.append(
+            button('取消', () => box.remove(), 'btn sm'),
+            button('保存', () => {
+              const val = ta.value.trim();
+              if (!val) return;
+              commitHistory(cur => cur.map(h => h.id === item.id ? {...h, content: val} : h));
+              if (item.refId) {
+                if (item.kind === 'note_para') commitNotes(cur => cur.map(n => n.id === item.refId ? {...n, text: val} : n));
+                else if (item.kind === 'note_hl') commitHighlights(cur => cur.map(h => h.id === item.refId ? {...h, text: val} : h));
+                else if (item.kind === 'edit_para' || item.kind === 'edit_5m') commitEdits(cur => ({...cur, [item.refId]: val}));
+              }
+              renderMemo();
+            }, 'btn sm primary')
+          );
+          box.append(ta, editBtns);
+          contentEl.replaceWith(box);
+          ta.focus();
+        }),
+        button('删除', () => {
+          pendingDelete = {kind: 'history', id: item.id};
+          $('deleteDialog').showModal();
+        }, 'btn danger')
+      );
+      card.append(actions);
+      pane.append(card);
+    }
   } else if (memoSubTab === 'edits') {
     const entries = Object.entries(edits);
     if (!entries.length) pane.append(element('p', 'ローカル編集はありません', 'empty-state'));
@@ -2060,12 +2302,14 @@ function renderMemo(focusTarget) {
     }
   } else {
     const card = element('article', undefined, 'memo-card');
-    card.append(element('div', 'ローカルアーカイブ · 飛行機モード対応', 'memo-loc'));
+    card.append(element('div', '本地存档与离线状态 · 飞机模式可用', 'memo-loc'));
     card.append(element('p',
-      `注釈: ${notes.length} 件 / ハイライト: ${highlights.length} 件 / 編集: ${Object.keys(edits).length} 箇所 / オフラインキャッシュ: ${offlineCipher ? '使用中' : '保存済'}`
+      `标注: ${notes.length} 条 / 划词: ${highlights.length} 条 / 编辑: ${Object.keys(edits).length} 处 / 修改记录: ${history.length} 条\n` +
+      `免密记忆: ${deviceRemembered() ? '已记住此设备（离线免密）' : '未记住（关闭标签页需重输密码）'} / 离线缓存: ${(swCached || offlineCipher) ? '已全部缓存到本地' : '在线同步中'}`
     ));
     const actions = element('div', undefined, 'memo-actions');
     actions.append(
+      button('检查/更新离线缓存', () => warmOfflineCache(true)),
       button('Markdown をコピー', copyMarkdown),
       button('Markdown 保存 (.md)', () => downloadFile(exportMarkdown(), 'review-memos.md', 'text/markdown;charset=utf-8')),
       button('存档备份 (.json)', () => downloadFile(exportArchiveJson(), 'thesis-archive.json', 'application/json;charset=utf-8')),
@@ -2090,11 +2334,14 @@ $('deleteDialog').querySelector('form').addEventListener('submit', event => {
     commitHighlights(cur => cur.filter(h => h.id !== pendingDelete.id));
   } else if (pendingDelete.kind === 'edit') {
     commitEdits(cur => { const next = {...cur}; delete next[pendingDelete.id]; return next; });
+  } else if (pendingDelete.kind === 'history') {
+    commitHistory(cur => cur.filter(h => h.id !== pendingDelete.id));
   } else if (pendingDelete.kind === 'clearAll') {
     safeJsonWrite(storeKeys.notes, []);
     safeJsonWrite(storeKeys.highlights, []);
     safeJsonWrite(storeKeys.edits, {});
-    notes = []; highlights = []; edits = {};
+    safeJsonWrite(storeKeys.history, []);
+    notes = []; highlights = []; edits = {}; history = [];
   }
   $('deleteDialog').close();
   renderMemo();
@@ -2104,10 +2351,11 @@ $('deleteDialog').addEventListener('close', () => {
 });
 window.addEventListener('storage', event => {
   if (!payload || event.storageArea !== localStorage) return;
-  if (event.key === storeKeys.notes || event.key === storeKeys.highlights || event.key === storeKeys.edits) {
+  if ([storeKeys.notes, storeKeys.highlights, storeKeys.edits, storeKeys.history].includes(event.key)) {
     notes = readNotes();
     highlights = readHighlights();
     edits = readEdits();
+    history = readHistory();
     render();
   }
 });
