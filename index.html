@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FAF9F6">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mwfvndmpVNMefE7EMN4AldNfvimYtkc3AqfNytnCCuw='; style-src 'unsafe-inline'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZLaOlnY9RaNpC4gQfQl622JG4usw0hOyXrCbbNU8HMQ='; style-src 'unsafe-inline'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -1108,7 +1108,7 @@ function renderDrawer() {
     closeDrawer();
   });
   thesisViewBtn.setAttribute('aria-pressed', String(view === 'thesis'));
-  const memoViewBtn = button((lang === 'zh' ? '标注与存档' : 'メモ') + ` (${memoCount})`, () => {
+  const memoViewBtn = button((lang === 'zh' ? '标注与存档' : 'メモ・保存') + ` (${memoCount})`, () => {
     view = 'memo';
     render();
     closeDrawer();
@@ -1318,6 +1318,10 @@ function renderDrawer() {
   navSec.append(chListWrap);
 
   const footSeg = element('div', undefined, 'seg');
+  const quickExportArchiveBtn = button(lang === 'zh' ? '导出存档 (.json)' : 'アーカイブ保存 (.json)', () => {
+    downloadFile(exportArchiveJson(), 'thesis-archive.json', 'application/json;charset=utf-8');
+  }, 'btn');
+  quickExportArchiveBtn.id = 'quickExportArchiveBtn';
   const lockBtn = button(lang === 'zh' ? '锁定退出' : 'ロック', () => {
     sessionForget();
     resetReader();
@@ -1329,7 +1333,7 @@ function renderDrawer() {
     'metric-pill'
   );
   const remPill = element('span', deviceRemembered() ? (lang === 'zh' ? '免密已记住' : '端末記憶済') : (lang === 'zh' ? '单次解锁' : '今回のみ'), 'metric-pill');
-  footSeg.append(lockBtn, offPill, remPill);
+  footSeg.append(quickExportArchiveBtn, lockBtn, offPill, remPill);
 
   drawer.replaceChildren(top, vSec, readSec, flowSec, chainSec, navSec, footSeg);
 }
