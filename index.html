@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FAF9F6">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vQngGVRfqPJiVeTTTAE1/reDc5kjI9/BBIeQ2ToGuK8='; style-src 'unsafe-inline'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-MqBK2uk6APipZ4pf/+WGNs9gS2BGZR/JW9xmmRliVT4='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -16,6 +16,8 @@
   --line: #e7e5e0; --soft: #f0eee9; --accent: #27583c; --selected: #edf4f0; --danger: #b42318;
   --hl-bg: rgba(250, 204, 21, 0.42); --hl-line: #d97706;
   --bracket-bg: #eef5f0; --bracket-line: #9bc4aa; --bracket-ink: #1e4b31;
+  --adv-hl-bg: rgba(99, 102, 241, 0.22); --adv-hl-line: #4f46e5;
+  --adv-bracket-bg: #eef2ff; --adv-bracket-line: #a5b4fc; --adv-bracket-ink: #312e81;
   --edit-bg: rgba(245, 158, 11, 0.08);
   --adhd-topic: rgba(16, 185, 129, 0.095);
   --adhd-evidence: rgba(14, 165, 233, 0.075);
@@ -30,6 +32,8 @@
   --line: #2a2f2c; --soft: #222724; --accent: #68b885; --selected: #1c2e24; --danger: #f97066;
   --hl-bg: rgba(250, 204, 21, 0.30); --hl-line: #facc15;
   --bracket-bg: #1b2d22; --bracket-line: #3e7052; --bracket-ink: #a7e0bc;
+  --adv-hl-bg: rgba(129, 140, 248, 0.26); --adv-hl-line: #a5b4fc;
+  --adv-bracket-bg: #1f2340; --adv-bracket-line: #5b63b7; --adv-bracket-ink: #c7d2fe;
   --edit-bg: rgba(251, 191, 36, 0.09);
   --adhd-topic: rgba(52, 211, 153, 0.11);
   --adhd-evidence: rgba(56, 189, 248, 0.095);
@@ -198,10 +202,28 @@ a { color: var(--accent); }
 }
 .ch-sec { border-radius: 8px; transition: box-shadow 0.25s; }
 .ch-sec.cascaded { box-shadow: 0 0 0 2px var(--selected); }
-.rating-filter {
+.rating-filter, .role-filter {
   min-height: 30px; max-width: 100%; padding: 3px 6px; font-size: 12px;
   border: 1px solid var(--line); border-radius: 6px; background: var(--paper);
 }
+.rating-other {
+  display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px;
+  font: 600 11px/1.3 var(--ui); background: var(--soft); color: var(--secondary); white-space: nowrap;
+}
+.rating-other.is-advisor { background: var(--adv-bracket-bg); color: var(--adv-bracket-ink); }
+.role-badge {
+  display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px;
+  font: 600 11px/1.3 var(--ui); background: var(--selected); color: var(--accent);
+  border: 1px solid var(--bracket-line); white-space: nowrap; margin-right: 6px;
+}
+.role-badge.is-advisor {
+  background: var(--adv-bracket-bg); color: var(--adv-bracket-ink); border-color: var(--adv-bracket-line);
+}
+.sync-pill { display: inline-flex; align-items: center; gap: 5px; }
+.sync-pill::before { content: ''; width: 7px; height: 7px; border-radius: 999px; background: var(--secondary); }
+.sync-pill[data-state="live"]::before { background: #16a34a; }
+.sync-pill[data-state="syncing"]::before { background: #d97706; }
+.sync-pill[data-state="error"]::before { background: var(--danger); }
 .rating-controls { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .rating-hidden { display: none; }
 .rating-bar { display: inline-flex; align-items: center; gap: 1px; }
@@ -235,10 +257,17 @@ a { color: var(--accent); }
   color: var(--ink) !important;
   border-radius: 2px; padding: 0 2px;
 }
+.user-hl.is-advisor {
+  background: var(--adv-hl-bg) !important;
+  border-bottom-color: var(--adv-hl-line) !important;
+}
 .inline-bracket {
   display: inline; margin: 0 3px; padding: 1px 5px; border-radius: 5px;
   border: 1px solid var(--bracket-line); background: var(--bracket-bg); color: var(--bracket-ink);
   font: 0.84em/1.4 var(--ui); vertical-align: baseline; word-break: break-word;
+}
+.inline-bracket.is-advisor {
+  border-color: var(--adv-bracket-line); background: var(--adv-bracket-bg); color: var(--adv-bracket-ink);
 }
 .inline-bracket.resolved { opacity: 0.58; text-decoration: line-through; }
 .bracket-editor {
@@ -291,8 +320,11 @@ mark { background: #fce8a6; color: #18181b; }
 .memo-tools, .memo-actions, .dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .memo-tools { justify-content: flex-start; margin-bottom: 16px; padding-right: 54px; }
 .memo-card { border: 1px solid var(--line); border-radius: 10px; background: var(--paper); margin-bottom: 10px; padding: 14px; }
+.memo-card.is-advisor { border-left: 3px solid var(--adv-hl-line); }
 .memo-loc { font-size: 12.5px; color: var(--accent); font-weight: 600; overflow-wrap: anywhere; }
+.memo-card.is-advisor .memo-loc { color: var(--adv-bracket-ink); }
 .memo-quote { margin: 6px 0; padding: 4px 8px; border-left: 2px solid var(--hl-line); background: var(--bg); font-size: 13px; color: var(--secondary); }
+.memo-card.is-advisor .memo-quote { border-left-color: var(--adv-hl-line); }
 .memo-card p { margin: 6px 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
 .memo-card.resolved { opacity: 0.72; }
 .empty-state { text-align: center; color: var(--secondary); padding: 28px 0; font-size: 14px; }
@@ -447,6 +479,7 @@ dialog.cite-dialog {
     </div>
   </form>
 </dialog>
+<script src="./convex-client.js"></script>
 <script>'use strict';
 
 const THESIS_VERSIONS = {
@@ -692,6 +725,9 @@ const storeKeys = {
   edits: 'encrypted-reader-edits-v1:' + readerPath,
   history: 'encrypted-reader-history-v1:' + readerPath,
   ratings: 'encrypted-reader-ratings-v1:' + readerPath,
+  outbox: 'encrypted-reader-outbox-v1:' + readerPath,
+  replica: 'encrypted-reader-replica-v2:' + readerPath,
+  migrated: 'encrypted-reader-legacy-synced-v1:' + readerPath,
 };
 const memoTabs = {notes: '标注', history: '修改记录', edits: '编辑', ratings: '评分', archive: '存档'};
 const HISTORY_KINDS = {
@@ -715,6 +751,23 @@ let highlights = [];
 let edits = {};
 let history = [];
 let ratings = {};
+const ROLES = ['author', 'advisor'];
+let sessionRole = null;
+let syncUrl = null;
+let syncToken = null;
+let syncScope = null;
+let syncClient = null;
+let syncSession = null;
+let remoteSnapshot = null;
+let outbox = [];
+let ratingsByRole = {author: {}, advisor: {}};
+let editsByRole = {author: {}, advisor: {}};
+let roleFilter = 'all';
+let remoteRenderPending = false;
+let syncState = 'local';
+let syncUnsubscribe = null;
+let flushTimer = null;
+let flushingOutbox = false;
 let ratingFilter = 'all';
 let prefs = {
   fiveMin: {s1: 'A', s2: 'A', s3: 'A', s4: 'A', s5: 'A', s6: 'A'},
@@ -805,7 +858,9 @@ async function warmOfflineCache(announceResult = false) {
         const reg = await navigator.serviceWorker?.ready;
         if (reg) {
           const cache = await caches.open('encrypted-reader-manual-v1');
-          await cache.addAll(['./', './index.html', './payload.enc.json', './manifest.webmanifest']);
+          const assets = ['./', './index.html', './payload.enc.json', './manifest.webmanifest'];
+          if (document.querySelector('script[src="./convex-client.js"]')) assets.push('./convex-client.js');
+          await cache.addAll(assets);
           swCached = true;
         }
       }
@@ -816,7 +871,7 @@ async function warmOfflineCache(announceResult = false) {
     }
     if (announceResult) announce(swCached ? '离线全量缓存已就绪' : '当前无网络，已使用本地缓存');
   } catch (_) {}
-  if (payload && !$('menuDrawer').hidden) renderDrawer();
+  if (payload && !$('menuDrawer').hidden && !editorOpen()) renderDrawer();
 }
 
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
@@ -865,6 +920,467 @@ function cleanRatings(saved) {
   return Object.fromEntries(Object.entries(saved).filter(([pid, score]) =>
     FULL_PID.test(pid) && Number.isInteger(score) && score >= 1 && score <= 5));
 }
+
+function isSyncActive() {
+  return Boolean(syncUrl && syncToken && sessionRole);
+}
+
+function myRole() {
+  return sessionRole?.role || 'author';
+}
+
+function otherRole(role = myRole()) {
+  return role === 'advisor' ? 'author' : 'advisor';
+}
+
+function roleLabel(role, lang = state.thesisLang) {
+  if (sessionRole && sessionRole.role === role && sessionRole.label?.[lang]) {
+    return sessionRole.label[lang];
+  }
+  if (role === 'advisor') return lang === 'zh' ? '导师' : '指導教員';
+  return lang === 'zh' ? '著者' : '著者';
+}
+
+function canEditRecord(recRole) {
+  if (!isSyncActive()) return true;
+  return (recRole || myRole()) === myRole();
+}
+
+function canResolveNote(note) {
+  if (!isSyncActive()) return true;
+  const owner = note?.createdByRole || myRole();
+  return owner === myRole() || myRole() === 'author';
+}
+
+function matchesRoleFilter(recRole) {
+  if (!isSyncActive() || roleFilter === 'all') return true;
+  return (recRole || myRole()) === roleFilter;
+}
+
+function makeRoleBadge(role, lang = state.thesisLang) {
+  const badge = element('span', roleLabel(role, lang), 'role-badge' + (role === 'advisor' ? ' is-advisor' : ''));
+  return badge;
+}
+
+function buildRoleFilter(lang) {
+  const select = element('select', undefined, 'role-filter');
+  select.setAttribute('aria-label', lang === 'zh' ? '按身份筛选标注' : '作成者で絞り込む');
+  const opts = [
+    ['all', lang === 'zh' ? '全部' : 'すべて'],
+    ['advisor', lang === 'zh' ? '仅导师' : '指導教員'],
+    ['author', lang === 'zh' ? '仅著者' : '著者'],
+  ];
+  for (const [val, text] of opts) {
+    const o = element('option', text);
+    o.value = val;
+    select.append(o);
+  }
+  select.value = roleFilter;
+  select.addEventListener('change', () => {
+    roleFilter = select.value;
+    render();
+  });
+  return select;
+}
+
+function syncStatusText(lang = state.thesisLang) {
+  const pending = outbox.length;
+  if (!isSyncActive()) {
+    return (swCached || offlineCipher)
+      ? (lang === 'zh' ? '离线已就绪' : 'オフライン可')
+      : (lang === 'zh' ? '本地存档中' : 'ローカル保存');
+  }
+  if (!navigator.onLine) {
+    return lang === 'zh'
+      ? (pending ? `离线待同步 (${pending})` : '离线缓存')
+      : (pending ? `オフライン待機 (${pending})` : 'オフライン');
+  }
+  if (syncState === 'live') {
+    return lang === 'zh'
+      ? (pending ? `同步中 (${pending})` : '已实时同步')
+      : (pending ? `同期中 (${pending})` : 'リアルタイム同期');
+  }
+  if (syncState === 'error') return lang === 'zh' ? '同步异常' : '同期エラー';
+  return lang === 'zh' ? (pending ? `同步中 (${pending})` : '连接同步中…') : (pending ? `同期中 (${pending})` : '同期接続中…');
+}
+
+function updateSyncPills() {
+  const text = syncStatusText(state.thesisLang);
+  for (const el of document.querySelectorAll('.sync-pill')) {
+    el.textContent = text;
+    el.dataset.state = !isSyncActive() ? 'local' : (!navigator.onLine ? 'syncing' : syncState);
+  }
+}
+
+function editorOpen() {
+  if (activeEditNoteId || activeHlDraft) return true;
+  if (document.querySelector('.bracket-editor, .inline-edit-box')) return true;
+  const focused = document.activeElement;
+  if (focused && focused.matches?.('input, textarea') &&
+      ($('thesisPane')?.contains(focused) || $('memoPane')?.contains(focused))) {
+    return true;
+  }
+  return false;
+}
+
+function flushPendingRender() {
+  if (!remoteRenderPending || editorOpen() || !payload) return;
+  remoteRenderPending = false;
+  render();
+}
+
+function readOutbox() {
+  const saved = safeJsonRead(storeKeys.outbox, []);
+  if (!Array.isArray(saved)) return [];
+  return saved.filter(item => item && typeof item.opId === 'string' && typeof item.op === 'string' &&
+    (!syncScope || item.scope === syncScope));
+}
+
+function saveOutbox(next) {
+  outbox = next.slice(-500);
+  safeJsonWrite(storeKeys.outbox, outbox);
+  updateSyncPills();
+}
+
+function readReplica() {
+  const saved = safeJsonRead(storeKeys.replica, null);
+  if (!saved || typeof saved !== 'object') return null;
+  if (syncScope && saved.scope !== syncScope) return null;
+  return saved.snapshot || null;
+}
+
+function saveReplica(snap) {
+  if (!snap) return;
+  safeJsonWrite(storeKeys.replica, {scope: syncScope, snapshot: snap, savedAt: Date.now()});
+}
+
+function emptySnapshot() {
+  return {notes: [], highlights: [], ratings: [], edits: [], history: []};
+}
+
+function mergeSnapshotWithOutbox(snap) {
+  const base = snap || emptySnapshot();
+  const noteMap = new Map();
+  for (const n of base.notes || []) {
+    if (n && typeof n.id === 'string' && typeof n.pid === 'string' && VALID_PID.test(n.pid)) {
+      noteMap.set(n.id, {
+        id: n.id, pid: n.pid, text: String(n.text || ''), resolved: Boolean(n.resolved),
+        ...(n.quote ? {quote: String(n.quote)} : {}),
+        createdByRole: ROLES.includes(n.createdByRole) ? n.createdByRole : 'author',
+        createdAt: Number(n.createdAt) || 0,
+        updatedAt: Number(n.updatedAt) || 0,
+      });
+    }
+  }
+  const hlMap = new Map();
+  for (const h of base.highlights || []) {
+    if (h && typeof h.id === 'string' && typeof h.pid === 'string' && VALID_PID.test(h.pid) &&
+        Number.isInteger(h.start) && Number.isInteger(h.end) && h.end > h.start) {
+      hlMap.set(h.id, {
+        id: h.id, pid: h.pid, start: h.start, end: h.end,
+        quote: String(h.quote || ''), text: String(h.text || ''),
+        createdByRole: ROLES.includes(h.createdByRole) ? h.createdByRole : 'author',
+        createdAt: Number(h.createdAt) || 0,
+        updatedAt: Number(h.updatedAt) || 0,
+      });
+    }
+  }
+  const rByRole = {author: {}, advisor: {}};
+  for (const r of base.ratings || []) {
+    if (r && ROLES.includes(r.role) && FULL_PID.test(r.pid) &&
+        Number.isInteger(r.score) && r.score >= 1 && r.score <= 5) {
+      rByRole[r.role][r.pid] = r.score;
+    }
+  }
+  const eByRole = {author: {}, advisor: {}};
+  for (const e of base.edits || []) {
+    if (e && ROLES.includes(e.role) && typeof e.editKey === 'string' &&
+        typeof e.content === 'string' && e.content.trim()) {
+      eByRole[e.role][e.editKey] = e.content;
+    }
+  }
+  const histMap = new Map();
+  for (const h of base.history || []) {
+    if (h && typeof h.id === 'string' && typeof h.ts === 'string' &&
+        typeof h.kind === 'string' && typeof h.content === 'string') {
+      histMap.set(h.id, {
+        id: h.id, ts: h.ts, kind: h.kind,
+        targetId: String(h.targetId || ''), label: String(h.label || ''),
+        quote: String(h.quote || ''), content: h.content,
+        ...(typeof h.refId === 'string' && h.refId ? {refId: h.refId} : {}),
+        createdByRole: ROLES.includes(h.createdByRole) ? h.createdByRole : 'author',
+        createdAt: Number(h.createdAt) || 0,
+      });
+    }
+  }
+
+  for (const entry of outbox) {
+    const role = ROLES.includes(entry.role) ? entry.role : myRole();
+    const tsNow = Number(entry.createdAt) || Date.now();
+    switch (entry.op) {
+      case 'upsertNote': {
+        const prev = noteMap.get(entry.itemId);
+        noteMap.set(entry.itemId, {
+          id: entry.itemId, pid: entry.pid, text: entry.text,
+          resolved: typeof entry.resolved === 'boolean' ? entry.resolved : Boolean(prev?.resolved),
+          ...(entry.quote ? {quote: entry.quote} : {}),
+          createdByRole: prev?.createdByRole || role,
+          createdAt: prev?.createdAt || tsNow,
+          updatedAt: tsNow,
+        });
+        break;
+      }
+      case 'deleteNote':
+        noteMap.delete(entry.itemId);
+        break;
+      case 'toggleResolveNote': {
+        const prev = noteMap.get(entry.itemId);
+        if (prev) noteMap.set(entry.itemId, {...prev, resolved: Boolean(entry.resolved), updatedAt: tsNow});
+        break;
+      }
+      case 'upsertHighlight': {
+        const prev = hlMap.get(entry.itemId);
+        hlMap.set(entry.itemId, {
+          id: entry.itemId, pid: entry.pid, start: entry.start, end: entry.end,
+          quote: entry.quote || '', text: entry.text || '',
+          createdByRole: prev?.createdByRole || role,
+          createdAt: prev?.createdAt || tsNow,
+          updatedAt: tsNow,
+        });
+        break;
+      }
+      case 'deleteHighlight':
+        hlMap.delete(entry.itemId);
+        break;
+      case 'setRating':
+        if (entry.score === null) delete rByRole[role][entry.pid];
+        else rByRole[role][entry.pid] = entry.score;
+        break;
+      case 'upsertEdit':
+        eByRole[role][entry.editKey] = entry.content;
+        break;
+      case 'deleteEdit':
+        delete eByRole[role][entry.editKey];
+        break;
+      case 'upsertHistory':
+        histMap.set(entry.itemId, {
+          id: entry.itemId, ts: entry.ts, kind: entry.kind,
+          targetId: entry.targetId || '', label: entry.label || '',
+          quote: entry.quote || '', content: entry.content || '',
+          ...(entry.refId ? {refId: entry.refId} : {}),
+          createdByRole: role,
+          createdAt: tsNow,
+        });
+        break;
+      case 'deleteHistory':
+        histMap.delete(entry.itemId);
+        break;
+    }
+  }
+
+  return {
+    notes: [...noteMap.values()].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)),
+    highlights: [...hlMap.values()].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)),
+    ratingsByRole: rByRole,
+    editsByRole: eByRole,
+    history: [...histMap.values()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 500),
+  };
+}
+
+function hydrateStateFromSync(allowRender = true) {
+  if (!isSyncActive()) return;
+  const merged = mergeSnapshotWithOutbox(remoteSnapshot);
+  notes = merged.notes;
+  highlights = merged.highlights;
+  ratingsByRole = merged.ratingsByRole;
+  ratings = ratingsByRole[myRole()] || {};
+  editsByRole = merged.editsByRole;
+  edits = editsByRole[myRole()] || {};
+  history = merged.history;
+  updateSyncPills();
+  if (!allowRender || !payload) return;
+  if (editorOpen()) {
+    remoteRenderPending = true;
+    return;
+  }
+  remoteRenderPending = false;
+  render();
+}
+
+function enqueueOp(opSpec) {
+  if (!isSyncActive()) return;
+  const entry = {
+    opId: crypto.randomUUID(),
+    scope: syncScope,
+    role: myRole(),
+    createdAt: Date.now(),
+    ...opSpec,
+  };
+  saveOutbox([...outbox, entry]);
+  hydrateStateFromSync(false);
+  scheduleFlush(40);
+}
+
+function scheduleFlush(delayMs = 150) {
+  clearTimeout(flushTimer);
+  if (!isSyncActive() || !navigator.onLine || !outbox.length) return;
+  flushTimer = setTimeout(() => { flushOutbox(); }, delayMs);
+}
+
+function toWireOp(entry) {
+  const {opId, scope, role, createdAt, ...rest} = entry;
+  return rest;
+}
+
+async function flushOutbox() {
+  if (!isSyncActive() || !syncClient || !navigator.onLine || flushingOutbox || !outbox.length) return;
+  flushingOutbox = true;
+  const session = syncSession;
+  try {
+    const batch = outbox.slice(0, 150);
+    const res = await syncClient.mutation('annotations:bulkSync', {
+      token: syncToken,
+      ops: batch.map(toWireOp),
+    });
+    if (syncSession !== session) return;
+    const dropIds = new Set(batch.map(it => it.opId));
+    if (Array.isArray(res?.errors) && res.errors.length) {
+      const permanent = res.errors.filter(e => /FORBIDDEN|INVALID_ARGUMENT/.test(String(e.error || '')));
+      if (permanent.length) {
+        announce(state.thesisLang === 'zh' ? '部分操作无权限，已跳过' : '一部操作をスキップしました');
+      }
+      const transientIdx = new Set(
+        res.errors.filter(e => !/FORBIDDEN|INVALID_ARGUMENT/.test(String(e.error || ''))).map(e => e.index)
+      );
+      transientIdx.forEach(idx => {
+        if (batch[idx]) dropIds.delete(batch[idx].opId);
+      });
+    }
+    saveOutbox(outbox.filter(it => !dropIds.has(it.opId)));
+    syncState = 'live';
+    updateSyncPills();
+    if (outbox.length) scheduleFlush(300);
+  } catch (_) {
+    if (syncSession !== session) return;
+    syncState = 'error';
+    updateSyncPills();
+    scheduleFlush(4000);
+  } finally {
+    flushingOutbox = false;
+  }
+}
+
+function stopSync() {
+  clearTimeout(flushTimer);
+  flushTimer = null;
+  flushingOutbox = false;
+  syncSession = null;
+  if (syncUnsubscribe) {
+    try { syncUnsubscribe(); } catch (_) {}
+    syncUnsubscribe = null;
+  }
+  if (syncClient) {
+    try { syncClient.close(); } catch (_) {}
+    syncClient = null;
+  }
+  syncState = 'local';
+  remoteRenderPending = false;
+}
+
+function startSync() {
+  stopSync();
+  if (!isSyncActive()) return;
+  outbox = readOutbox();
+  remoteSnapshot = readReplica() || emptySnapshot();
+  hydrateStateFromSync(false);
+  const ClientCtor = globalThis.ThesisConvex?.ConvexClient;
+  if (!ClientCtor) {
+    syncState = 'error';
+    updateSyncPills();
+    return;
+  }
+  const session = {};
+  syncSession = session;
+  syncState = 'syncing';
+  updateSyncPills();
+  try {
+    const client = new ClientCtor(syncUrl);
+    syncClient = client;
+    syncUnsubscribe = client.onUpdate(
+      'annotations:snapshot',
+      {token: syncToken},
+      snap => {
+        if (syncSession !== session) return;
+        remoteSnapshot = snap;
+        saveReplica(snap);
+        syncState = 'live';
+        hydrateStateFromSync(true);
+        if (outbox.length) scheduleFlush(100);
+      },
+      () => {
+        if (syncSession !== session) return;
+        syncState = 'error';
+        updateSyncPills();
+      }
+    );
+    if (outbox.length) scheduleFlush(200);
+  } catch (_) {
+    syncState = 'error';
+    updateSyncPills();
+  }
+}
+
+function legacyLocalCount() {
+  return readNotes().length + readHighlights().length +
+    Object.keys(readEdits()).length + Object.keys(readRatings()).length;
+}
+
+function legacyAlreadyMigrated() {
+  try { return Boolean(localStorage.getItem(storeKeys.migrated)); } catch (_) { return false; }
+}
+
+function syncLegacyLocalToCloud() {
+  if (!isSyncActive()) return;
+  const ops = [];
+  for (const n of readNotes()) {
+    ops.push({op: 'upsertNote', itemId: n.id, pid: n.pid, text: n.text, quote: n.quote || '', resolved: Boolean(n.resolved)});
+  }
+  for (const h of readHighlights()) {
+    ops.push({op: 'upsertHighlight', itemId: h.id, pid: h.pid, start: h.start, end: h.end, quote: h.quote || '', text: h.text || ''});
+  }
+  for (const [editKey, content] of Object.entries(readEdits())) {
+    ops.push({op: 'upsertEdit', editKey, content});
+  }
+  for (const [pid, score] of Object.entries(readRatings())) {
+    ops.push({op: 'setRating', pid, score});
+  }
+  for (const h of readHistory().slice(0, 100)) {
+    ops.push({
+      op: 'upsertHistory', itemId: h.id, ts: h.ts, kind: h.kind,
+      targetId: h.targetId || 'all', label: h.label || '', quote: h.quote || '',
+      content: h.content || '', ...(h.refId ? {refId: h.refId} : {}),
+    });
+  }
+  if (!ops.length) {
+    announce(state.thesisLang === 'zh' ? '没有可迁移的本地旧数据' : '移行するローカルデータはありません');
+    return;
+  }
+  const now = Date.now();
+  const entries = ops.map((spec, i) => ({
+    opId: crypto.randomUUID(), scope: syncScope, role: myRole(), createdAt: now + i, ...spec,
+  }));
+  saveOutbox([...outbox, ...entries]);
+  try { localStorage.setItem(storeKeys.migrated, String(now)); } catch (_) {}
+  hydrateStateFromSync(true);
+  scheduleFlush(40);
+  announce(state.thesisLang === 'zh' ? `已加入同步队列（${ops.length} 项）` : `同期キューに追加（${ops.length}件）`);
+}
+
+window.addEventListener('online', () => {
+  updateSyncPills();
+  if (isSyncActive() && outbox.length) scheduleFlush(150);
+});
+window.addEventListener('offline', () => { updateSyncPills(); });
 
 function readRatings() {
   return cleanRatings(safeJsonRead(storeKeys.ratings, {}));
@@ -975,24 +1491,122 @@ function ensureFullPrefs() {
 
 function savePrefs() { safeJsonWrite(storeKeys.prefs, prefs); }
 function commitNotes(fn) {
+  if (isSyncActive()) {
+    const prev = notes;
+    const prevMap = new Map(prev.map(n => [n.id, n]));
+    const next = fn(prev);
+    const nextMap = new Map(next.map(n => [n.id, n]));
+    for (const [id, n] of prevMap) {
+      if (!nextMap.has(id) && canEditRecord(n.createdByRole)) {
+        enqueueOp({op: 'deleteNote', itemId: id});
+      }
+    }
+    for (const [id, n] of nextMap) {
+      const old = prevMap.get(id);
+      if (!old) {
+        enqueueOp({
+          op: 'upsertNote', itemId: n.id, pid: n.pid, text: n.text,
+          quote: n.quote || '', resolved: Boolean(n.resolved),
+        });
+      } else if (old.text !== n.text || old.quote !== n.quote || old.pid !== n.pid) {
+        if (canEditRecord(old.createdByRole)) {
+          enqueueOp({
+            op: 'upsertNote', itemId: n.id, pid: n.pid, text: n.text,
+            quote: n.quote || '', resolved: Boolean(n.resolved),
+          });
+        }
+      } else if (old.resolved !== n.resolved && canResolveNote(old)) {
+        enqueueOp({op: 'toggleResolveNote', itemId: n.id, resolved: Boolean(n.resolved)});
+      }
+    }
+    return true;
+  }
   const next = fn(readNotes());
   if (!safeJsonWrite(storeKeys.notes, next)) return false;
   notes = next;
   return true;
 }
 function commitHighlights(fn) {
+  if (isSyncActive()) {
+    const prev = highlights;
+    const prevMap = new Map(prev.map(h => [h.id, h]));
+    const next = fn(prev);
+    const nextMap = new Map(next.map(h => [h.id, h]));
+    for (const [id, h] of prevMap) {
+      if (!nextMap.has(id) && canEditRecord(h.createdByRole)) {
+        enqueueOp({op: 'deleteHighlight', itemId: id});
+      }
+    }
+    for (const [id, h] of nextMap) {
+      const old = prevMap.get(id);
+      if (!old) {
+        enqueueOp({
+          op: 'upsertHighlight', itemId: h.id, pid: h.pid, start: h.start, end: h.end,
+          quote: h.quote || '', text: h.text || '',
+        });
+      } else if (canEditRecord(old.createdByRole) &&
+                 (old.text !== h.text || old.start !== h.start || old.end !== h.end || old.quote !== h.quote)) {
+        enqueueOp({
+          op: 'upsertHighlight', itemId: h.id, pid: h.pid, start: h.start, end: h.end,
+          quote: h.quote || '', text: h.text || '',
+        });
+      }
+    }
+    return true;
+  }
   const next = fn(readHighlights());
   if (!safeJsonWrite(storeKeys.highlights, next)) return false;
   highlights = next;
   return true;
 }
 function commitEdits(fn) {
+  if (isSyncActive()) {
+    const prev = edits;
+    const next = fn({...prev});
+    for (const k of Object.keys(prev)) {
+      if (!(k in next)) enqueueOp({op: 'deleteEdit', editKey: k});
+    }
+    for (const [k, v] of Object.entries(next)) {
+      if (typeof v === 'string' && v.trim() && prev[k] !== v) {
+        enqueueOp({op: 'upsertEdit', editKey: k, content: v});
+      }
+    }
+    return true;
+  }
   const next = fn(readEdits());
   if (!safeJsonWrite(storeKeys.edits, next)) return false;
   edits = next;
   return true;
 }
 function commitHistory(fn) {
+  if (isSyncActive()) {
+    const prev = history;
+    const prevMap = new Map(prev.map(h => [h.id, h]));
+    const next = fn(prev).slice(0, 500);
+    const nextMap = new Map(next.map(h => [h.id, h]));
+    for (const [id, h] of prevMap) {
+      if (!nextMap.has(id) && canEditRecord(h.createdByRole)) {
+        enqueueOp({op: 'deleteHistory', itemId: id});
+      }
+    }
+    for (const [id, h] of nextMap) {
+      const old = prevMap.get(id);
+      if (!old) {
+        enqueueOp({
+          op: 'upsertHistory', itemId: h.id, ts: h.ts, kind: h.kind,
+          targetId: h.targetId || 'all', label: h.label || '', quote: h.quote || '',
+          content: h.content || '', ...(h.refId ? {refId: h.refId} : {}),
+        });
+      } else if (canEditRecord(old.createdByRole) && old.content !== h.content) {
+        enqueueOp({
+          op: 'upsertHistory', itemId: h.id, ts: h.ts, kind: h.kind,
+          targetId: h.targetId || 'all', label: h.label || '', quote: h.quote || '',
+          content: h.content || '', ...(h.refId ? {refId: h.refId} : {}),
+        });
+      }
+    }
+    return true;
+  }
   const next = fn(readHistory()).slice(0, 500);
   if (!safeJsonWrite(storeKeys.history, next)) return false;
   history = next;
@@ -1004,11 +1618,12 @@ function recordHistory({kind, targetId = '', label = '', quote = '', content = '
     id: crypto.randomUUID(),
     ts: formatNow(),
     kind,
-    targetId,
+    targetId: targetId || 'all',
     label,
     quote: plainTextExcerpt(quote, 120),
     content,
     ...(refId ? {refId} : {}),
+    ...(isSyncActive() ? {createdByRole: myRole(), createdAt: Date.now()} : {}),
   };
   commitHistory(cur => [item, ...cur]);
 }
@@ -1018,12 +1633,34 @@ function bytes(value) {
 }
 
 function validateEnvelope(data) {
-  if (!data || data.v !== 1 || data.kdf !== 'PBKDF2-SHA256' || data.alg !== 'AES-256-GCM' ||
+  if (!data || data.kdf !== 'PBKDF2-SHA256') throw new Error('envelope');
+  if (data.v === 2) {
+    if (data.cipher !== 'AES-256-GCM' ||
+        !Number.isInteger(data.iterations) || data.iterations < 100000 || data.iterations > 2147483647 ||
+        !['salt', 'iv', 'ciphertext'].every(field => typeof data[field] === 'string') ||
+        !Array.isArray(data.slots) || !data.slots.length) {
+      throw new Error('envelope');
+    }
+    const decoded = {
+      v: 2, iter: data.iterations, salt: bytes(data.salt), iv: bytes(data.iv), ct: bytes(data.ciphertext),
+      slots: data.slots.map(s => {
+        if (!s || typeof s.iv !== 'string' || typeof s.wrapped !== 'string') throw new Error('envelope');
+        const iv = bytes(s.iv), ct = bytes(s.wrapped);
+        if (iv.length !== 12 || ct.length < 16) throw new Error('envelope');
+        return {iv, ct};
+      }),
+    };
+    if (decoded.salt.length !== 16 || decoded.iv.length !== 12 || decoded.ct.length < 16) {
+      throw new Error('envelope');
+    }
+    return decoded;
+  }
+  if (data.v !== 1 || data.alg !== 'AES-256-GCM' ||
       !Number.isInteger(data.iter) || data.iter < 100000 || data.iter > 2147483647 ||
       !['salt', 'iv', 'ct'].every(field => typeof data[field] === 'string')) {
     throw new Error('envelope');
   }
-  const decoded = {iter: data.iter, salt: bytes(data.salt), iv: bytes(data.iv), ct: bytes(data.ct)};
+  const decoded = {v: 1, iter: data.iter, salt: bytes(data.salt), iv: bytes(data.iv), ct: bytes(data.ct)};
   if (decoded.salt.length !== 16 || decoded.iv.length !== 12 || decoded.ct.length < 16) {
     throw new Error('envelope');
   }
@@ -1090,14 +1727,49 @@ function openDrawer() {
   $('menuBtn').setAttribute('aria-expanded', 'true');
 }
 
+async function unlockSlot(kek, envelope) {
+  for (const slot of envelope.slots) {
+    try {
+      const slotData = await decrypt(kek, slot);
+      if (slotData && typeof slotData.dek === 'string' && ROLES.includes(slotData.role) &&
+          typeof slotData.syncUrl === 'string' && typeof slotData.syncToken === 'string') {
+        return slotData;
+      }
+    } catch (error) {
+      if (!(error instanceof AuthenticationError)) throw error;
+    }
+  }
+  throw new AuthenticationError();
+}
+
+async function importRawDek(b64Dek) {
+  const raw = bytes(b64Dek);
+  try {
+    if (raw.length !== 32) throw new Error('dek');
+    return await crypto.subtle.importKey('raw', raw, {name: 'AES-GCM'}, false, ['decrypt']);
+  } finally {
+    raw.fill(0);
+  }
+}
+
 function resetReader() {
+  stopSync();
   closeDrawer();
   payload = null;
+  sessionRole = null;
+  syncUrl = null;
+  syncToken = null;
+  syncScope = null;
+  remoteSnapshot = null;
+  outbox = [];
   notes = [];
   highlights = [];
   edits = {};
+  editsByRole = {author: {}, advisor: {}};
   history = [];
   ratings = {};
+  ratingsByRole = {author: {}, advisor: {}};
+  roleFilter = 'all';
   ratingFilter = 'all';
   view = 'thesis';
   state.thesisVersion = 'full';
@@ -1125,13 +1797,28 @@ function resetReader() {
   window.scrollTo(0, 0);
 }
 
-function openReader(data) {
+function openReader(data, slot = null) {
   payload = data;
-  notes = readNotes();
-  highlights = readHighlights();
-  edits = readEdits();
-  history = readHistory();
-  ratings = readRatings();
+  if (slot) {
+    sessionRole = {role: slot.role, label: slot.label};
+    syncUrl = slot.syncUrl;
+    syncToken = slot.syncToken;
+    syncScope = slot.syncUrl;
+    roleFilter = 'all';
+    startSync();
+  } else {
+    sessionRole = null;
+    syncUrl = null;
+    syncToken = null;
+    syncScope = null;
+    notes = readNotes();
+    highlights = readHighlights();
+    edits = readEdits();
+    editsByRole = {author: edits, advisor: {}};
+    history = readHistory();
+    ratings = readRatings();
+    ratingsByRole = {author: ratings, advisor: {}};
+  }
   prefs = readPrefs();
   ensureFullPrefs();
   applyFontSize(prefs.fontSize);
@@ -1164,18 +1851,28 @@ $('unlockForm').addEventListener('submit', async event => {
     const envelope = await fetchEnvelope();
     const material = await crypto.subtle.importKey('raw', secret, 'PBKDF2', false, ['deriveKey']);
     secret.fill(0);
-    const key = await crypto.subtle.deriveKey(
+    const derived = await crypto.subtle.deriveKey(
       {name: 'PBKDF2', hash: 'SHA-256', salt: envelope.salt, iterations: envelope.iter},
-      material, {name: 'AES-GCM', length: 256}, true, ['decrypt']);
-    const data = await decrypt(key, envelope);
-    const jwk = await crypto.subtle.exportKey('jwk', key);
-    openReader(data);
-    const rawJwk = JSON.stringify(jwk);
+      material, {name: 'AES-GCM', length: 256}, envelope.v === 1, ['decrypt']);
+    let data, remembered, slot = null;
+    if (envelope.v === 2) {
+      slot = await unlockSlot(derived, envelope);
+      const dekKey = await importRawDek(slot.dek);
+      data = await decrypt(dekKey, envelope);
+      remembered = JSON.stringify({
+        v: 2, dek: slot.dek, role: slot.role, label: slot.label,
+        syncUrl: slot.syncUrl, syncToken: slot.syncToken,
+      });
+    } else {
+      data = await decrypt(derived, envelope);
+      remembered = JSON.stringify(await crypto.subtle.exportKey('jwk', derived));
+    }
+    openReader(data, slot);
     if ($('rememberDevice')?.checked) {
-      try { localStorage.setItem(storeKeys.key, rawJwk); } catch (_) {}
+      try { localStorage.setItem(storeKeys.key, remembered); } catch (_) {}
       try { sessionStorage.removeItem(sessionKey); } catch (_) {}
     } else {
-      try { sessionStorage.setItem(sessionKey, rawJwk); } catch (_) {}
+      try { sessionStorage.setItem(sessionKey, remembered); } catch (_) {}
       try { localStorage.removeItem(storeKeys.key); } catch (_) {}
     }
   } catch (error) {
@@ -1205,9 +1902,19 @@ async function restoreSession() {
   }
   setBusy(true);
   try {
-    const key = await crypto.subtle.importKey('jwk', JSON.parse(cached),
-      {name: 'AES-GCM'}, false, ['decrypt']);
-    openReader(await decrypt(key, await fetchEnvelope()));
+    const parsed = JSON.parse(cached);
+    const envelope = await fetchEnvelope();
+    if (parsed && parsed.v === 2 && envelope.v === 2) {
+      const dekKey = await importRawDek(parsed.dek);
+      const data = await decrypt(dekKey, envelope);
+      openReader(data, parsed);
+    } else if (envelope.v === 1 && parsed && parsed.kty) {
+      const key = await crypto.subtle.importKey('jwk', parsed,
+        {name: 'AES-GCM'}, false, ['decrypt']);
+      openReader(await decrypt(key, envelope));
+    } else {
+      throw new Error('session-mismatch');
+    }
   } catch (_) {
     sessionForget();
     resetReader();
@@ -1286,7 +1993,16 @@ function ratingSummary(item, lang) {
   const passages = chapterPassages(item);
   const scores = passages.map(({pid}) => ratings[pid]).filter(Boolean);
   const average = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : '—';
-  return (lang === 'zh' ? '均分 ' : '平均 ') + average + ' · ' + scores.length + '/' + passages.length;
+  let text = (lang === 'zh' ? '均分 ' : '平均 ') + average + ' · ' + scores.length + '/' + passages.length;
+  if (isSyncActive()) {
+    const oRole = otherRole();
+    const oScores = passages.map(({pid}) => ratingsByRole[oRole]?.[pid]).filter(Boolean);
+    if (oScores.length) {
+      const oAvg = (oScores.reduce((a, b) => a + b, 0) / oScores.length).toFixed(1);
+      text += ' · ' + roleLabel(oRole, lang) + ' ' + oAvg;
+    }
+  }
+  return text;
 }
 
 function ratingPill(item, lang) {
@@ -1356,14 +2072,18 @@ function buildRatingBar(block, lang) {
   const label = lang === 'zh' ? '段落评分' : '段落評価';
   group.setAttribute('aria-label', quote ? label + ': ' + quote.slice(0, 48) : label);
   function setScore(value, clearActive) {
-    const next = readRatings();
-    const old = next[pid];
+    const old = isSyncActive() ? ratings[pid] : readRatings()[pid];
     const score = clearActive && old === value ? undefined : value;
     if (score === old) return;
-    if (score) next[pid] = score;
-    else delete next[pid];
-    if (!safeJsonWrite(storeKeys.ratings, next)) return;
-    ratings = next;
+    if (isSyncActive()) {
+      enqueueOp({op: 'setRating', pid, score: score ?? null});
+    } else {
+      const next = readRatings();
+      if (score) next[pid] = score;
+      else delete next[pid];
+      if (!safeJsonWrite(storeKeys.ratings, next)) return;
+      ratings = next;
+    }
     recordHistory({
       kind: 'rate_para', targetId: pid, label: targetFor(pid).label, quote,
       content: (old ? old + '/5' : '—') + ' → ' + (score ? score + '/5' : '—'),
@@ -1687,12 +2407,12 @@ function renderDrawer() {
     $('pwdInput').focus();
   }, 'btn danger');
   lockBtn.id = 'lockBtn';
-  const offPill = element('span',
-    (swCached || offlineCipher) ? (lang === 'zh' ? '离线已就绪' : 'オフライン可') : (lang === 'zh' ? '本地存档中' : 'ローカル保存'),
-    'metric-pill'
-  );
+  const syncPill = element('span', syncStatusText(lang), 'metric-pill sync-pill');
+  syncPill.dataset.state = !isSyncActive() ? 'local' : (!navigator.onLine ? 'syncing' : syncState);
   const remPill = element('span', deviceRemembered() ? (lang === 'zh' ? '免密已记住' : '端末記憶済') : (lang === 'zh' ? '单次解锁' : '今回のみ'), 'metric-pill');
-  footSeg.append(quickExportArchiveBtn, lockBtn, offPill, remPill);
+  footSeg.append(quickExportArchiveBtn, lockBtn, syncPill);
+  if (isSyncActive()) footSeg.append(makeRoleBadge(myRole(), lang));
+  footSeg.append(remPill);
 
   drawer.replaceChildren(top, vSec, readSec, flowSec, chainSec, navSec, footSeg);
 }
@@ -1897,7 +2617,7 @@ function applyHighlightSpan(block, hl) {
     const before = text.slice(0, seg.s);
     const mid = text.slice(seg.s, seg.e);
     const after = text.slice(seg.e);
-    const span = element('span', mid, 'user-hl');
+    const span = element('span', mid, 'user-hl' + (hl.createdByRole === 'advisor' ? ' is-advisor' : ''));
     span.dataset.hlId = hl.id;
     const frag = document.createDocumentFragment();
     if (before) frag.append(before);
@@ -1910,6 +2630,8 @@ function applyHighlightSpan(block, hl) {
 }
 
 function buildBracketEditor(anchorEl, pid, existingNote = null, hlDraft = null) {
+  const ownerRole = existingNote ? existingNote.createdByRole : (hlDraft ? hlDraft.createdByRole : myRole());
+  const editable = canEditRecord(ownerRole);
   activeEditNoteId = existingNote ? existingNote.id : null;
   activeHlDraft = hlDraft;
   document.querySelectorAll('.bracket-editor').forEach(el => el.remove());
@@ -1918,6 +2640,32 @@ function buildBracketEditor(anchorEl, pid, existingNote = null, hlDraft = null) 
   if (block) block.classList.add('editing-note');
 
   const wrap = element('span', undefined, 'bracket-editor');
+  if (!editable) {
+    wrap.append(makeRoleBadge(ownerRole, state.thesisLang));
+    const txt = existingNote ? existingNote.text : (hlDraft?.text || '');
+    wrap.append(element('span', txt));
+    if (existingNote && canResolveNote(existingNote)) {
+      wrap.append(button(existingNote.resolved ? '再開' : '対応済', () => {
+        commitNotes(cur => cur.map(n => n.id === existingNote.id ? {...n, resolved: !n.resolved} : n));
+        activeEditNoteId = null;
+        activeHlDraft = null;
+        remoteRenderPending = false;
+        render();
+      }, 'btn sm primary'));
+    }
+    const closeBtn = button('×', () => {
+      activeEditNoteId = null;
+      activeHlDraft = null;
+      if (remoteRenderPending) { remoteRenderPending = false; render(); }
+      else { wrap.remove(); block?.classList.remove('editing-note'); }
+    }, 'btn sm');
+    wrap.append(closeBtn);
+    (anchorEl.closest?.('.cite-ref') || anchorEl).insertAdjacentElement('afterend', wrap);
+    wrap.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+    closeBtn.focus({preventScroll: true});
+    return;
+  }
+
   wrap.append(element('span', '[', 'bracket-mark'));
   const input = document.createElement('input');
   input.type = 'text';
@@ -1943,6 +2691,7 @@ function buildBracketEditor(anchorEl, pid, existingNote = null, hlDraft = null) 
         refId: targetHl.id,
       });
       activeHlDraft = null;
+      remoteRenderPending = false;
       render();
       return;
     }
@@ -1965,7 +2714,10 @@ function buildBracketEditor(anchorEl, pid, existingNote = null, hlDraft = null) 
       const pEl = block?.querySelector('p, blockquote, li');
       const quote = plainTextExcerpt(pEl ? pEl.textContent : '', 120);
       const nid = crypto.randomUUID();
-      commitNotes(cur => [...cur, {id: nid, pid, text: val, resolved: false, quote}]);
+      commitNotes(cur => [...cur, {
+        id: nid, pid, text: val, resolved: false, quote,
+        ...(isSyncActive() ? {createdByRole: myRole(), createdAt: Date.now(), updatedAt: Date.now()} : {}),
+      }]);
       recordHistory({
         kind: 'note_para',
         targetId: pid,
@@ -1976,6 +2728,7 @@ function buildBracketEditor(anchorEl, pid, existingNote = null, hlDraft = null) 
       });
     }
     activeEditNoteId = null;
+    remoteRenderPending = false;
     render();
   }, 'btn sm primary');
 
@@ -1987,12 +2740,14 @@ function buildBracketEditor(anchorEl, pid, existingNote = null, hlDraft = null) 
     }
     activeEditNoteId = null;
     activeHlDraft = null;
+    remoteRenderPending = false;
     render();
   }, 'btn sm danger') : null;
 
   const cancel = button('×', () => {
     activeEditNoteId = null;
     activeHlDraft = null;
+    remoteRenderPending = false;
     render();
   }, 'btn sm');
 
@@ -2013,20 +2768,25 @@ function buildBracketEditor(anchorEl, pid, existingNote = null, hlDraft = null) 
   input.focus({preventScroll: true});
 }
 
-function makeBracketPill(text, resolved, onClick) {
-  const b = button('【' + text + '】', onClick, 'inline-bracket' + (resolved ? ' resolved' : ''));
-  b.title = '点击直接编辑标注';
+function makeBracketPill(text, resolved, onClick, ownerRole = null) {
+  const isAdv = ownerRole === 'advisor';
+  const prefix = isSyncActive() && ownerRole ? roleLabel(ownerRole, state.thesisLang) + '：' : '';
+  const b = button('【' + prefix + text + '】', onClick,
+    'inline-bracket' + (resolved ? ' resolved' : '') + (isAdv ? ' is-advisor' : ''));
+  b.title = canEditRecord(ownerRole) ? '点击直接编辑标注' : '点击查看详情';
   return b;
 }
 
 function decorateBlocks(rootEl, allowInlineEdit, readingByChapter = null) {
   const notesByPid = new Map();
   for (const note of notes) {
+    if (!matchesRoleFilter(note.createdByRole)) continue;
     if (!notesByPid.has(note.pid)) notesByPid.set(note.pid, []);
     notesByPid.get(note.pid).push(note);
   }
   const hlByPid = new Map();
   for (const hl of highlights) {
+    if (!matchesRoleFilter(hl.createdByRole)) continue;
     if (!hlByPid.has(hl.pid)) hlByPid.set(hl.pid, []);
     hlByPid.get(hl.pid).push(hl);
   }
@@ -2081,7 +2841,20 @@ function decorateBlocks(rootEl, allowInlineEdit, readingByChapter = null) {
       editBtn.setAttribute('aria-label', '段落编辑');
       tools.append(editBtn);
     }
-    if (reading && rateableBlock(block)) tools.append(buildRatingBar(block, state.thesisLang));
+    if (reading && rateableBlock(block)) {
+      tools.append(buildRatingBar(block, state.thesisLang));
+      if (isSyncActive()) {
+        const oRole = otherRole();
+        const oScore = ratingsByRole[oRole]?.[pid];
+        if (oScore) {
+          tools.append(element(
+            'span',
+            `${roleLabel(oRole, state.thesisLang)} ${oScore}★`,
+            'rating-other' + (oRole === 'advisor' ? ' is-advisor' : '')
+          ));
+        }
+      }
+    }
 
     const hostPara = contentEl?.matches('p, blockquote') ? contentEl : contentEl?.querySelector('p:last-of-type, li:last-of-type');
     if (hostPara) {
@@ -2095,7 +2868,7 @@ function decorateBlocks(rootEl, allowInlineEdit, readingByChapter = null) {
     for (const hl of hls) {
       if (!hl.text) continue;
       const anchor = hlAnchors.get(hl.id);
-      const pill = makeBracketPill(hl.text, false, () => buildBracketEditor(pill, pid, null, hl));
+      const pill = makeBracketPill(hl.text, false, () => buildBracketEditor(pill, pid, null, hl), hl.createdByRole);
       if (anchor) (anchor.closest('.cite-ref') || anchor).insertAdjacentElement('afterend', pill);
       else tools.insertAdjacentElement('beforebegin', pill);
     }
@@ -2104,7 +2877,7 @@ function decorateBlocks(rootEl, allowInlineEdit, readingByChapter = null) {
     const attached = notesByPid.get(pid) || [];
     block.classList.toggle('has-notes', Boolean(attached.length || hls.length));
     for (const note of attached) {
-      const pill = makeBracketPill(note.text, note.resolved, () => buildBracketEditor(pill, pid, note));
+      const pill = makeBracketPill(note.text, note.resolved, () => buildBracketEditor(pill, pid, note), note.createdByRole);
       tools.insertAdjacentElement('beforebegin', pill);
     }
   }
@@ -2251,7 +3024,7 @@ function openInlineBlockEditor(block, pid) {
     }, 'btn sm'));
   }
   actions.append(
-    button('キャンセル', () => box.remove(), 'btn sm'),
+    button('キャンセル', () => { box.remove(); flushPendingRender(); }, 'btn sm'),
     button('保存', () => {
       const val = ta.value.trim();
       if (!val) return;
@@ -2264,6 +3037,7 @@ function openInlineBlockEditor(block, pid) {
         content: val,
         refId: pid,
       });
+      remoteRenderPending = false;
       render();
     }, 'btn sm primary')
   );
@@ -2290,7 +3064,7 @@ function openFiveMinSectionEditor(container, seg, lang, ver, bodyWrap) {
     }, 'btn sm'));
   }
   actions.append(
-    button('キャンセル', () => box.remove(), 'btn sm'),
+    button('キャンセル', () => { box.remove(); flushPendingRender(); }, 'btn sm'),
     button('保存', () => {
       const val = ta.value.trim();
       if (!val) return;
@@ -2303,6 +3077,7 @@ function openFiveMinSectionEditor(container, seg, lang, ver, bodyWrap) {
         content: val,
         refId: editKey,
       });
+      remoteRenderPending = false;
       render();
     }, 'btn sm primary')
   );
@@ -2401,6 +3176,7 @@ function renderThesis() {
     const readingControls = element('div', undefined, 'rating-controls');
     readingControls.append(backboneToggle(lang, prefs.backboneMode, toggleBackbone),
       buildRatingFilter(lang, paper));
+    if (isSyncActive()) readingControls.append(buildRoleFilter(lang));
     topBar.append(readingControls, element('span', shownChars.toLocaleString() + ' 字', 'metric-pill'));
     const empty = element('p', lang === 'zh' ? '没有符合条件的段落' : '該当する段落はありません', 'empty-state rating-empty');
     empty.setAttribute('role', 'status');
@@ -2534,6 +3310,7 @@ function triggerSelectionAnnotate(e) {
     end: pendingSelection.end,
     quote: pendingSelection.quote,
     text: '',
+    ...(isSyncActive() ? {createdByRole: myRole(), createdAt: Date.now(), updatedAt: Date.now()} : {}),
   };
   pendingSelection = null;
   if (!commitHighlights(cur => [...cur, hl])) return;
@@ -2601,22 +3378,25 @@ function jumpToPid(pid) {
 
 function exportMarkdown() {
   const parts = ['# 論文レビューメモ\n'];
+  const rTag = r => isSyncActive() && r ? `[${roleLabel(r, state.thesisLang)}] ` : '';
   if (notes.length) {
     parts.push('## 段落注釈\n');
     for (const n of notes) {
-      parts.push(`- **[${n.resolved ? '対応済' : '未対応'}]** \`${n.pid}\`${n.quote ? ` — 「${n.quote}」` : ''}\n  【${n.text}】`);
+      parts.push(`- ${rTag(n.createdByRole)}**[${n.resolved ? '対応済' : '未対応'}]** \`${n.pid}\`${n.quote ? ` — 「${n.quote}」` : ''}\n  【${n.text}】`);
     }
   }
   if (highlights.length) {
     parts.push('\n## ハイライト・自由注釈\n');
     for (const h of highlights) {
-      parts.push(`- \`${h.pid}\` 「${h.quote}」${h.text ? ` → 【${h.text}】` : ''}`);
+      parts.push(`- ${rTag(h.createdByRole)}\`${h.pid}\` 「${h.quote}」${h.text ? ` → 【${h.text}】` : ''}`);
     }
   }
-  const editKeys = Object.keys(edits);
-  if (editKeys.length) {
+  const editRows = isSyncActive()
+    ? ROLES.flatMap(r => Object.entries(editsByRole[r] || {}).map(([k, v]) => [r, k, v]))
+    : Object.entries(edits).map(([k, v]) => [null, k, v]);
+  if (editRows.length) {
     parts.push('\n## ローカル編集テキスト\n');
-    for (const k of editKeys) parts.push(`### \`${k}\`\n\n${edits[k]}`);
+    for (const [r, k, v] of editRows) parts.push(`### ${rTag(r)}\`${k}\`\n\n${v}`);
   }
   if (Object.keys(ratings).length) {
     parts.push('\n## 段落評価\n');
@@ -2626,7 +3406,7 @@ function exportMarkdown() {
     parts.push('\n## 修改与批注记录\n');
     for (const h of history) {
       const tag = HISTORY_KINDS[h.kind] || h.kind;
-      parts.push(`- **${h.ts}** [${tag}] ${h.label}${h.quote ? `（原文：「${h.quote}」）` : ''}\n  ${h.content}`);
+      parts.push(`- ${rTag(h.createdByRole)}**${h.ts}** [${tag}] ${h.label}${h.quote ? `（原文：「${h.quote}」）` : ''}\n  ${h.content}`);
     }
   }
   return parts.join('\n') + '\n';
@@ -2654,6 +3434,60 @@ function downloadFile(content, filename, mime) {
 
 function restoreArchive(data) {
   if (data?.v !== 1) throw new Error('format');
+  if (isSyncActive()) {
+    const ops = [];
+    if (Array.isArray(data.notes)) {
+      for (const n of data.notes) {
+        if (n && typeof n.id === 'string' && typeof n.pid === 'string' && VALID_PID.test(n.pid) && typeof n.text === 'string') {
+          ops.push({op: 'upsertNote', itemId: n.id, pid: n.pid, text: n.text, quote: String(n.quote || ''), resolved: Boolean(n.resolved)});
+        }
+      }
+    }
+    if (Array.isArray(data.highlights)) {
+      for (const h of data.highlights) {
+        if (h && typeof h.id === 'string' && typeof h.pid === 'string' && VALID_PID.test(h.pid) &&
+            Number.isInteger(h.start) && Number.isInteger(h.end) && h.end > h.start) {
+          ops.push({op: 'upsertHighlight', itemId: h.id, pid: h.pid, start: h.start, end: h.end, quote: String(h.quote || ''), text: String(h.text || '')});
+        }
+      }
+    }
+    if (data.edits && typeof data.edits === 'object') {
+      for (const [k, v] of Object.entries(data.edits)) {
+        if (typeof v === 'string' && v.trim()) ops.push({op: 'upsertEdit', editKey: k, content: v});
+      }
+    }
+    if (data.ratings && typeof data.ratings === 'object' && !Array.isArray(data.ratings)) {
+      for (const [pid, score] of Object.entries(cleanRatings(data.ratings))) {
+        ops.push({op: 'setRating', pid, score});
+      }
+    }
+    if (Array.isArray(data.history)) {
+      for (const h of data.history.slice(0, 100)) {
+        if (h && typeof h.id === 'string' && typeof h.ts === 'string' && typeof h.kind === 'string' && typeof h.content === 'string') {
+          ops.push({
+            op: 'upsertHistory', itemId: h.id, ts: h.ts, kind: h.kind,
+            targetId: String(h.targetId || 'all'), label: String(h.label || ''), quote: String(h.quote || ''),
+            content: h.content, ...(typeof h.refId === 'string' && h.refId ? {refId: h.refId} : {}),
+          });
+        }
+      }
+    }
+    if (data.prefs && typeof data.prefs === 'object') {
+      safeJsonWrite(storeKeys.prefs, data.prefs);
+      prefs = readPrefs();
+      applyFontSize(prefs.fontSize);
+    }
+    if (ops.length) {
+      const now = Date.now();
+      saveOutbox([...outbox, ...ops.map((spec, i) => ({
+        opId: crypto.randomUUID(), scope: syncScope, role: myRole(), createdAt: now + i, ...spec,
+      }))]);
+      hydrateStateFromSync(false);
+      scheduleFlush(40);
+    }
+    render();
+    return;
+  }
   if (Array.isArray(data.notes)) safeJsonWrite(storeKeys.notes, data.notes);
   if (Array.isArray(data.highlights)) safeJsonWrite(storeKeys.highlights, data.highlights);
   if (data.edits && typeof data.edits === 'object') safeJsonWrite(storeKeys.edits, data.edits);
@@ -2728,6 +3562,9 @@ function renderMemo(focusTarget) {
     subSeg.append(b);
   }
   tools.append(backBtn, subSeg);
+  if (isSyncActive() && memoSubTab !== 'archive' && memoSubTab !== 'ratings') {
+    tools.append(buildRoleFilter(state.thesisLang));
+  }
   pane.replaceChildren(tools);
 
   if (memoSubTab === 'notes') {
@@ -2740,59 +3577,75 @@ function renderMemo(focusTarget) {
     }
     tools.append(filterSeg);
 
-    const visibleNotes = notes.filter(n => filter === 'all' || n.resolved === (filter === 'done'));
-    const visibleHls = filter === 'done' ? [] : highlights;
+    const visibleNotes = notes.filter(n =>
+      matchesRoleFilter(n.createdByRole) && (filter === 'all' || n.resolved === (filter === 'done')));
+    const visibleHls = filter === 'done' ? [] : highlights.filter(h => matchesRoleFilter(h.createdByRole));
     if (!visibleNotes.length && !visibleHls.length) {
       pane.append(element('p', '注釈・ハイライトはありません', 'empty-state'));
     }
     for (const hl of visibleHls) {
-      const card = element('article', undefined, 'memo-card');
+      const isAdv = hl.createdByRole === 'advisor';
+      const card = element('article', undefined, 'memo-card' + (isAdv ? ' is-advisor' : ''));
       const loc = targetFor(hl.pid);
-      card.append(element('div', 'ハイライト · ' + loc.label, 'memo-loc'));
+      const head = element('div', undefined, 'memo-loc');
+      if (isSyncActive()) head.append(makeRoleBadge(hl.createdByRole, state.thesisLang));
+      head.append('ハイライト · ' + loc.label);
+      card.append(head);
       if (hl.quote) card.append(element('div', '「' + hl.quote + '」', 'memo-quote'));
       if (hl.text) card.append(element('p', '【' + hl.text + '】'));
       const actions = element('div', undefined, 'memo-actions');
-      actions.append(
-        button('本文へ', () => jumpToPid(hl.pid)),
-        button('削除', () => {
+      actions.append(button('本文へ', () => jumpToPid(hl.pid)));
+      if (canEditRecord(hl.createdByRole)) {
+        actions.append(button('削除', () => {
           pendingDelete = {kind: 'hl', id: hl.id};
           $('deleteDialog').showModal();
-        }, 'btn danger')
-      );
+        }, 'btn danger'));
+      }
       card.append(actions);
       pane.append(card);
     }
     for (const note of visibleNotes) {
-      const card = element('article', undefined, 'memo-card' + (note.resolved ? ' resolved' : ''));
+      const isAdv = note.createdByRole === 'advisor';
+      const card = element('article', undefined, 'memo-card' + (note.resolved ? ' resolved' : '') + (isAdv ? ' is-advisor' : ''));
       const loc = targetFor(note.pid);
-      card.append(element('div', loc.label, 'memo-loc'));
+      const head = element('div', undefined, 'memo-loc');
+      if (isSyncActive()) head.append(makeRoleBadge(note.createdByRole, state.thesisLang));
+      head.append(loc.label);
+      card.append(head);
       if (note.quote) card.append(element('div', '「' + note.quote + '」', 'memo-quote'));
       card.append(element('p', '【' + note.text + '】'));
       const actions = element('div', undefined, 'memo-actions');
-      const status = button(note.resolved ? '再開' : '対応済にする', () => {
-        if (commitNotes(cur => cur.map(it => it.id === note.id ? {...it, resolved: !it.resolved} : it))) {
-          renderMemo(status.id);
-        }
-      });
-      status.id = 'status-' + note.id;
-      actions.append(
-        button('本文へ', () => jumpToPid(note.pid)),
-        status,
-        button('削除', () => {
+      actions.append(button('本文へ', () => jumpToPid(note.pid)));
+      if (canResolveNote(note)) {
+        const status = button(note.resolved ? '再開' : '対応済にする', () => {
+          if (commitNotes(cur => cur.map(it => it.id === note.id ? {...it, resolved: !it.resolved} : it))) {
+            renderMemo(status.id);
+          }
+        });
+        status.id = 'status-' + note.id;
+        actions.append(status);
+      }
+      if (canEditRecord(note.createdByRole)) {
+        actions.append(button('削除', () => {
           pendingDelete = {kind: 'note', id: note.id};
           $('deleteDialog').showModal();
-        }, 'btn danger')
-      );
+        }, 'btn danger'));
+      }
       card.append(actions);
       pane.append(card);
     }
   } else if (memoSubTab === 'history') {
-    if (!history.length) pane.append(element('p', '暂无修改与批注记录', 'empty-state'));
-    for (const item of history) {
-      const card = element('article', undefined, 'memo-card');
+    const visibleHist = history.filter(item => matchesRoleFilter(item.createdByRole));
+    if (!visibleHist.length) pane.append(element('p', '暂无修改与批注记录', 'empty-state'));
+    for (const item of visibleHist) {
+      const isAdv = item.createdByRole === 'advisor';
+      const card = element('article', undefined, 'memo-card' + (isAdv ? ' is-advisor' : ''));
       card.dataset.hid = item.id;
       const tag = HISTORY_KINDS[item.kind] || item.kind;
-      card.append(element('div', `${item.ts} · ${tag} · ${item.label}`, 'memo-loc'));
+      const head = element('div', undefined, 'memo-loc');
+      if (isSyncActive()) head.append(makeRoleBadge(item.createdByRole, state.thesisLang));
+      head.append(`${item.ts} · ${tag} · ${item.label}`);
+      card.append(head);
       if (item.quote) card.append(element('div', '「' + item.quote + '」', 'memo-quote'));
       const contentEl = element('p', item.content);
       card.append(contentEl);
@@ -2820,48 +3673,58 @@ function renderMemo(focusTarget) {
           actions.append(button('跳转', () => jumpToPid(item.targetId)));
         }
       }
-      actions.append(
-        button('编辑', () => {
-          if (card.querySelector('.inline-edit-box')) return;
-          const box = element('div', undefined, 'inline-edit-box');
-          const ta = document.createElement('textarea');
-          ta.className = 'inline-textarea';
-          ta.rows = 4;
-          ta.value = item.content;
-          ta.setAttribute('aria-label', '编辑记录');
-          const editBtns = element('div', undefined, 'inline-edit-actions');
-          editBtns.append(
-            button('取消', () => box.replaceWith(contentEl), 'btn sm'),
-            button('保存', () => {
-              const val = ta.value.trim();
-              if (!val) return;
-              commitHistory(cur => cur.map(h => h.id === item.id ? {...h, content: val} : h));
-              if (item.refId) {
-                if (item.kind === 'note_para') commitNotes(cur => cur.map(n => n.id === item.refId ? {...n, text: val} : n));
-                else if (item.kind === 'note_hl') commitHighlights(cur => cur.map(h => h.id === item.refId ? {...h, text: val} : h));
-                else if (item.kind === 'edit_para' || item.kind === 'edit_5m') commitEdits(cur => ({...cur, [item.refId]: val}));
-              }
-              renderMemo();
-            }, 'btn sm primary')
-          );
-          box.append(ta, editBtns);
-          contentEl.replaceWith(box);
-          ta.focus();
-        }),
-        button('删除', () => {
-          pendingDelete = {kind: 'history', id: item.id};
-          $('deleteDialog').showModal();
-        }, 'btn danger')
-      );
+      if (canEditRecord(item.createdByRole)) {
+        actions.append(
+          button('编辑', () => {
+            if (card.querySelector('.inline-edit-box')) return;
+            const box = element('div', undefined, 'inline-edit-box');
+            const ta = document.createElement('textarea');
+            ta.className = 'inline-textarea';
+            ta.rows = 4;
+            ta.value = item.content;
+            ta.setAttribute('aria-label', '编辑记录');
+            const editBtns = element('div', undefined, 'inline-edit-actions');
+            editBtns.append(
+              button('取消', () => { box.replaceWith(contentEl); flushPendingRender(); }, 'btn sm'),
+              button('保存', () => {
+                const val = ta.value.trim();
+                if (!val) return;
+                commitHistory(cur => cur.map(h => h.id === item.id ? {...h, content: val} : h));
+                if (item.refId) {
+                  if (item.kind === 'note_para') commitNotes(cur => cur.map(n => n.id === item.refId ? {...n, text: val} : n));
+                  else if (item.kind === 'note_hl') commitHighlights(cur => cur.map(h => h.id === item.refId ? {...h, text: val} : h));
+                  else if (item.kind === 'edit_para' || item.kind === 'edit_5m') commitEdits(cur => ({...cur, [item.refId]: val}));
+                }
+                remoteRenderPending = false;
+                renderMemo();
+              }, 'btn sm primary')
+            );
+            box.append(ta, editBtns);
+            contentEl.replaceWith(box);
+            ta.focus();
+          }),
+          button('删除', () => {
+            pendingDelete = {kind: 'history', id: item.id};
+            $('deleteDialog').showModal();
+          }, 'btn danger')
+        );
+      }
       card.append(actions);
       pane.append(card);
     }
   } else if (memoSubTab === 'edits') {
-    const entries = Object.entries(edits);
+    const entries = isSyncActive()
+      ? ROLES.filter(r => matchesRoleFilter(r))
+          .flatMap(r => Object.entries(editsByRole[r] || {}).map(([key, val]) => ({role: r, key, val})))
+      : Object.entries(edits).map(([key, val]) => ({role: null, key, val}));
     if (!entries.length) pane.append(element('p', 'ローカル編集はありません', 'empty-state'));
-    for (const [key, val] of entries) {
-      const card = element('article', undefined, 'memo-card');
-      card.append(element('div', key, 'memo-loc'));
+    for (const {role: eRole, key, val} of entries) {
+      const isAdv = eRole === 'advisor';
+      const card = element('article', undefined, 'memo-card' + (isAdv ? ' is-advisor' : ''));
+      const head = element('div', undefined, 'memo-loc');
+      if (isSyncActive()) head.append(makeRoleBadge(eRole, state.thesisLang));
+      head.append(key);
+      card.append(head);
       card.append(element('p', val));
       const actions = element('div', undefined, 'memo-actions');
       if (key.startsWith('fm:')) {
@@ -2878,10 +3741,12 @@ function renderMemo(focusTarget) {
       } else {
         actions.append(button('本文へ', () => jumpToPid(key)));
       }
-      actions.append(button('元に戻す', () => {
-        pendingDelete = {kind: 'edit', id: key};
-        $('deleteDialog').showModal();
-      }, 'btn danger'));
+      if (canEditRecord(eRole)) {
+        actions.append(button('元に戻す', () => {
+          pendingDelete = {kind: 'edit', id: key};
+          $('deleteDialog').showModal();
+        }, 'btn danger'));
+      }
       card.append(actions);
       pane.append(card);
     }
@@ -2889,19 +3754,31 @@ function renderMemo(focusTarget) {
     renderRatingMemo(pane, state.thesisLang);
   } else {
     const card = element('article', undefined, 'memo-card');
-    card.append(element('div', '本地存档与离线状态 · 飞机模式可用', 'memo-loc'));
+    const head = element('div', undefined, 'memo-loc');
+    if (isSyncActive()) head.append(makeRoleBadge(myRole(), state.thesisLang));
+    head.append(isSyncActive() ? '云端实时同步与离线状态' : '本地存档与离线状态 · 飞机模式可用');
+    card.append(head);
+    const syncInfo = isSyncActive()
+      ? `\n同步状态: ${syncStatusText(state.thesisLang)}` + (outbox.length ? ` / 待发送队列: ${outbox.length}` : '')
+      : '';
     card.append(element('p',
       `标注: ${notes.length} 条 / 划词: ${highlights.length} 条 / 编辑: ${Object.keys(edits).length} 处 / 评分: ${Object.keys(ratings).length} 处 / 修改记录: ${history.length} 条\n` +
-      `免密记忆: ${deviceRemembered() ? '已记住此设备（离线免密）' : '未记住（关闭标签页需重输密码）'} / 离线缓存: ${(swCached || offlineCipher) ? '已全部缓存到本地' : '在线同步中'}`
+      `免密记忆: ${deviceRemembered() ? '已记住此设备（离线免密）' : '未记住（关闭标签页需重输密码）'} / 离线缓存: ${(swCached || offlineCipher) ? '已全部缓存到本地' : '在线同步中'}${syncInfo}`
     ));
     const actions = element('div', undefined, 'memo-actions');
+    if (isSyncActive() && legacyLocalCount() > 0 && !legacyAlreadyMigrated()) {
+      actions.append(button(`将本地旧数据同步到云端 (${legacyLocalCount()})`, () => {
+        syncLegacyLocalToCloud();
+        renderMemo();
+      }, 'btn primary'));
+    }
     actions.append(
       button('检查/更新离线缓存', () => warmOfflineCache(true)),
       button('Markdown をコピー', copyMarkdown),
       button('Markdown 保存 (.md)', () => downloadFile(exportMarkdown(), 'review-memos.md', 'text/markdown;charset=utf-8')),
       button('存档备份 (.json)', () => downloadFile(exportArchiveJson(), 'thesis-archive.json', 'application/json;charset=utf-8')),
       button('恢复存档 (.json)', () => $('importInput').click()),
-      button('全ローカル消去', () => {
+      button(isSyncActive() ? '清空我的记录' : '全ローカル消去', () => {
         pendingDelete = {kind: 'clearAll', id: 'all'};
         $('deleteDialog').showModal();
       }, 'btn danger')
@@ -2924,12 +3801,20 @@ $('deleteDialog').querySelector('form').addEventListener('submit', event => {
   } else if (pendingDelete.kind === 'history') {
     commitHistory(cur => cur.filter(h => h.id !== pendingDelete.id));
   } else if (pendingDelete.kind === 'clearAll') {
-    safeJsonWrite(storeKeys.notes, []);
-    safeJsonWrite(storeKeys.highlights, []);
-    safeJsonWrite(storeKeys.edits, {});
-    safeJsonWrite(storeKeys.history, []);
-    safeJsonWrite(storeKeys.ratings, {});
-    notes = []; highlights = []; edits = {}; history = []; ratings = {};
+    if (isSyncActive()) {
+      commitNotes(cur => cur.filter(n => !canEditRecord(n.createdByRole)));
+      commitHighlights(cur => cur.filter(h => !canEditRecord(h.createdByRole)));
+      commitEdits(() => ({}));
+      commitHistory(cur => cur.filter(h => !canEditRecord(h.createdByRole)));
+      for (const pid of Object.keys(ratings)) enqueueOp({op: 'setRating', pid, score: null});
+    } else {
+      safeJsonWrite(storeKeys.notes, []);
+      safeJsonWrite(storeKeys.highlights, []);
+      safeJsonWrite(storeKeys.edits, {});
+      safeJsonWrite(storeKeys.history, []);
+      safeJsonWrite(storeKeys.ratings, {});
+      notes = []; highlights = []; edits = {}; history = []; ratings = {};
+    }
   }
   $('deleteDialog').close();
   renderMemo();
@@ -2939,6 +3824,16 @@ $('deleteDialog').addEventListener('close', () => {
 });
 window.addEventListener('storage', event => {
   if (!payload || event.storageArea !== localStorage) return;
+  if (isSyncActive()) {
+    if (event.key === storeKeys.outbox) {
+      outbox = readOutbox();
+      hydrateStateFromSync(true);
+    } else if (event.key === storeKeys.replica) {
+      remoteSnapshot = readReplica() || remoteSnapshot;
+      hydrateStateFromSync(true);
+    }
+    return;
+  }
   if ([storeKeys.notes, storeKeys.highlights, storeKeys.edits, storeKeys.history, storeKeys.ratings].includes(event.key)) {
     notes = readNotes();
     highlights = readHighlights();
