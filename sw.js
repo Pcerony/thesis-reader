@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'encrypted-reader-shell-7206e7af9d7e';
+const CACHE_NAME = 'encrypted-reader-shell-2797d614fe26';
 const CORE_ASSETS = ['./', './index.html', './payload.enc.json', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

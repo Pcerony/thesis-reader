@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FAF9F6">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZLaOlnY9RaNpC4gQfQl622JG4usw0hOyXrCbbNU8HMQ='; style-src 'unsafe-inline'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vQngGVRfqPJiVeTTTAE1/reDc5kjI9/BBIeQ2ToGuK8='; style-src 'unsafe-inline'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -160,19 +160,6 @@ a { color: var(--accent); }
 .paper th, .paper td { border-bottom: 1px solid var(--line); padding: 8px 10px; vertical-align: top; }
 .paper th { background: var(--bg); white-space: nowrap; }
 
-/* Integrated 5-minute disclosure directly inside full-text chapters (calm paper tone, zero blue cards) */
-.ch-5m-inline {
-  margin: 0 0 22px; border: 1px solid var(--line); border-radius: 8px;
-  background: var(--bg); padding: 8px 12px; font-family: var(--ui);
-}
-.ch-5m-inline summary {
-  list-style: none; cursor: pointer; display: flex; align-items: center;
-  justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 13.5px; color: var(--secondary);
-}
-.ch-5m-inline summary::-webkit-details-marker { display: none; }
-.ch-5m-inline[open] summary { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--line); color: var(--ink); }
-.ch-5m-body { font-size: 14.5px; line-height: 1.75; }
-.ch-5m-body p:last-child { margin-bottom: 0; }
 .fm-controls { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .fm-controls .btn.sm { min-width: 30px; min-height: 28px; }
 
@@ -183,6 +170,7 @@ a { color: var(--accent); }
   text-align: left; color: var(--secondary); font-size: 13px;
 }
 .chapter:hover { background: var(--soft); }
+.chapter .rating-summary { display: table; margin-top: 4px; }
 .chain-list { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 12px; margin-top: 4px; }
 .chain-node {
   border: 1px solid var(--line); background: var(--bg); border-radius: 999px;
@@ -210,6 +198,29 @@ a { color: var(--accent); }
 }
 .ch-sec { border-radius: 8px; transition: box-shadow 0.25s; }
 .ch-sec.cascaded { box-shadow: 0 0 0 2px var(--selected); }
+.rating-filter {
+  min-height: 30px; max-width: 100%; padding: 3px 6px; font-size: 12px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--paper);
+}
+.rating-controls { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.rating-hidden { display: none; }
+.rating-bar { display: inline-flex; align-items: center; gap: 1px; }
+.rating-btn {
+  display: inline-grid; place-items: center; width: 24px; height: 24px;
+  padding: 0; border: 1px solid transparent; border-radius: 4px;
+  background: transparent; color: var(--secondary); font: 12px/1 var(--ui);
+}
+.rating-btn:hover { border-color: var(--line); color: var(--ink); }
+.rating-btn[aria-checked="true"] { color: var(--accent); background: var(--selected); border-color: var(--accent); }
+.annot-block[data-rating] { box-shadow: inset 2px 0 var(--bracket-line); }
+.annot-block:is([data-rating="1"], [data-rating="2"], [data-rating="3"]) {
+  box-shadow: inset 2px 0 var(--secondary);
+}
+.rating-review { border-bottom: 1px solid var(--line); padding: 10px 0; }
+.rating-review-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.rating-review h2 { font-size: 15px; margin: 0; overflow-wrap: anywhere; }
+.rating-review ul { list-style: none; margin: 5px 0 0; padding: 0; }
+.rating-jump { text-align: left; overflow-wrap: anywhere; width: 100%; margin-top: 4px; }
 
 /* ADHD intra-paragraph structural highlighting (distinct gentle tints, NEVER blocks user highlight) */
 .adhd-topic { background: var(--adhd-topic); border-radius: 3px; padding: 1px 0; }
@@ -314,6 +325,34 @@ dialog p { font-size: 14px; }
   .bracket-input { width: min(60vw, 240px); }
 }
 
+.backbone-strip {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+  margin: 0 0 16px; font: 12px/1.45 var(--font-ui, var(--ui));
+}
+.backbone-step {
+  min-width: 0; padding: 3px 7px; border: 1px solid var(--line); border-radius: 5px;
+  background: var(--soft, var(--line-soft)); overflow-wrap: anywhere;
+}
+.backbone-arrow { color: var(--secondary, var(--ink-2)); }
+.backbone-enabled .backbone-hit {
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 65%, transparent);
+}
+.backbone-toggle[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+.cite-ref {
+  color: var(--accent); background: var(--soft, var(--line-soft)); border-radius: 3px;
+  padding: 1px 3px; font: .72em/1 var(--font-ui, var(--ui)); cursor: pointer;
+}
+.cite-ref:hover { text-decoration: underline; }
+dialog.cite-dialog {
+  max-height: min(70vh, 420px); overflow: auto; overflow-wrap: anywhere;
+  color: var(--ink); background: var(--surface, var(--paper));
+  width: min(440px, calc(100% - 32px)); border: 1px solid var(--line); border-radius: 8px;
+  padding: 16px;
+}
+.cite-dialog::backdrop { background: rgba(0,0,0,.25); }
+.cite-dialog h2 { margin: 0; font-size: 16px; }
+.cite-dialog p { margin: 10px 0; font-size: 14px; }
+.cite-dialog .btn { display: block; margin-left: auto; }
 .version-bar {
   display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
   gap: 8px; margin: 18px 12px 0;
@@ -506,6 +545,140 @@ function thesisMasthead(meta, lang, compact) {
   return node;
 }
 
+function chapterBackbone(data, chId, lang) {
+  const aid = data?.readingAids?.backbone?.[chId]?.[lang];
+  const strings = value => Array.isArray(value)
+    ? value.filter(text => typeof text === 'string' && text.trim())
+    : [];
+  return {steps: strings(aid?.steps), phrases: strings(aid?.phrases)};
+}
+
+function backboneStrip(steps, lang) {
+  if (!steps.length) return null;
+  const strip = document.createElement('div');
+  strip.className = 'backbone-strip';
+  strip.setAttribute('role', 'group');
+  strip.setAttribute('aria-label', lang === 'zh' ? '章节脉络' : '章の流れ');
+  steps.forEach((step, i) => {
+    if (i) {
+      const arrow = document.createElement('span');
+      arrow.className = 'backbone-arrow';
+      arrow.textContent = '→';
+      arrow.setAttribute('aria-hidden', 'true');
+      strip.append(arrow);
+    }
+    const chip = document.createElement('span');
+    chip.className = 'backbone-step';
+    chip.textContent = step;
+    strip.append(chip);
+  });
+  return strip;
+}
+
+function backboneToggle(lang, enabled, toggle) {
+  const control = document.createElement('button');
+  control.type = 'button';
+  control.className = 'btn sm backbone-toggle';
+  control.textContent = lang === 'zh' ? '骨干高亮' : '骨格強調';
+  control.setAttribute('aria-pressed', String(enabled));
+  control.addEventListener('click', toggle);
+  return control;
+}
+
+function annotateProse(root, phrases, references, lang) {
+  const excluded = 'a, code, pre, button, h1, h2, h3, h4, h5, h6, .inline-bracket, ' +
+    '.annot-tools, .inline-notes, .bracket-editor, .edited-tag, .todo-pill, [data-reference-definition]';
+  const escaped = [...new Set(phrases)].sort((a, b) => b.length - a.length)
+    .map(text => text.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&'));
+  const cite = /\[([0-9]+(?:,[ \t]*[0-9]+)*)\](?![\[(])/g;
+  const hit = escaped.length ? new RegExp(escaped.join('|'), 'g') : null;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+
+  for (const node of nodes) {
+    const parent = node.parentElement;
+    if (!parent?.closest('p, li, blockquote, td, th') || parent.closest(excluded)) continue;
+    const allowHit = hit && parent.closest('p, li, blockquote') && !parent.closest('td, th');
+    const fragment = document.createDocumentFragment();
+    function appendProse(text) {
+      let offset = 0;
+      if (allowHit) {
+        for (const match of text.matchAll(hit)) {
+          if (match.index > offset) fragment.append(text.slice(offset, match.index));
+          const span = document.createElement('span');
+          span.className = 'backbone-hit';
+          span.textContent = match[0];
+          fragment.append(span);
+          offset = match.index + match[0].length;
+        }
+      }
+      if (offset < text.length) fragment.append(text.slice(offset));
+    }
+
+    const markers = [...node.data.matchAll(cite)];
+    if (!markers.length && !(allowHit && hit.test(node.data))) {
+      if (hit) hit.lastIndex = 0;
+      continue;
+    }
+    if (hit) hit.lastIndex = 0;
+    let offset = 0;
+    for (const match of markers) {
+      appendProse(node.data.slice(offset, match.index));
+      fragment.append(citationMarker(match[0], match[1].split(',').map(id => id.trim()), references, lang));
+      offset = match.index + match[0].length;
+    }
+    appendProse(node.data.slice(offset));
+    node.replaceWith(fragment);
+  }
+}
+
+function citationMarker(text, ids, references, lang) {
+  const sup = document.createElement('sup');
+  sup.className = 'cite-ref';
+  sup.textContent = text;
+  sup.dataset.ref = ids.join(',');
+  sup.tabIndex = 0;
+  sup.setAttribute('role', 'button');
+  const label = '参考文献 ' + text;
+  sup.setAttribute('aria-label', label);
+  sup.setAttribute('aria-haspopup', 'dialog');
+  const open = () => {
+    if (document.querySelector('.cite-dialog[open]')) return;
+    const dialog = document.createElement('dialog');
+    const heading = document.createElement('h2');
+    const close = document.createElement('button');
+    dialog.className = 'cite-dialog';
+    dialog.setAttribute('aria-labelledby', 'citeDialogTitle');
+    heading.id = 'citeDialogTitle';
+    heading.textContent = label;
+    dialog.append(heading);
+    for (const id of ids) {
+      const entry = document.createElement('p');
+      entry.textContent = '[' + id + '] ' + (references?.[id] ||
+        (lang === 'zh' ? '未找到条目' : '文献情報なし'));
+      dialog.append(entry);
+    }
+    close.type = 'button';
+    close.className = 'btn sm';
+    close.textContent = lang === 'zh' ? '关闭' : '閉じる';
+    close.addEventListener('click', () => dialog.close());
+    dialog.append(close);
+    dialog.addEventListener('close', () => dialog.remove(), {once: true});
+    document.body.append(dialog);
+    dialog.showModal();
+  };
+  sup.addEventListener('click', () => {
+    if (window.getSelection()?.isCollapsed !== false) open();
+  });
+  sup.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    open();
+  });
+  return sup;
+}
+
 const $ = id => document.getElementById(id);
 const readerPath = new URL('payload.enc.json', location.href).pathname;
 const sessionKey = 'encrypted-reader-aes-v1:' + readerPath;
@@ -518,8 +691,9 @@ const storeKeys = {
   highlights: 'encrypted-reader-hl-v1:' + readerPath,
   edits: 'encrypted-reader-edits-v1:' + readerPath,
   history: 'encrypted-reader-history-v1:' + readerPath,
+  ratings: 'encrypted-reader-ratings-v1:' + readerPath,
 };
-const memoTabs = {notes: '标注', history: '修改记录', edits: '编辑', archive: '存档'};
+const memoTabs = {notes: '标注', history: '修改记录', edits: '编辑', ratings: '评分', archive: '存档'};
 const HISTORY_KINDS = {
   note_para: '段落标注',
   note_hl: '划词标注',
@@ -527,6 +701,7 @@ const HISTORY_KINDS = {
   edit_5m: '5分修改',
   variant_5m: '5分联动',
   variant_full: '全文版本',
+  rate_para: '段落评分',
 };
 const FULL_CH_IDS = ['ch01', 'ch02', 'ch03', 'ch04', 'ch05', 'ch06', 'ch07', 'ch08', 'ch99'];
 const filters = {open: '未対応', done: '対応済', all: 'すべて'};
@@ -539,12 +714,15 @@ let notes = [];
 let highlights = [];
 let edits = {};
 let history = [];
+let ratings = {};
+let ratingFilter = 'all';
 let prefs = {
   fiveMin: {s1: 'A', s2: 'A', s3: 'A', s4: 'A', s5: 'A', s6: 'A'},
   fullChapters: {},
   linkage: true,
   logicTrack: 'trackA',
   adhdMode: 'struct',
+  backboneMode: true,
   editMode: false,
   fontSize: 17,
 };
@@ -565,7 +743,6 @@ let busy = false;
 let noticeTimer;
 let selTimer;
 let scrollTick = false;
-const openInline5m = new Set();
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -681,6 +858,17 @@ function safeJsonWrite(key, value) {
 }
 
 const VALID_PID = /^(?:(?:v2_)?(?:ch0[1-8]|ch99)|summary_(?:30s|5m)(?:_(?:ja|zh))?|fm_s[1-6]_(?:ja|zh)_[ABC])-b[1-9]\d*$/;
+const FULL_PID = /^(?:v2_)?(?:ch0[1-8]|ch99)-b[1-9]\d*$/;
+
+function cleanRatings(saved) {
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
+  return Object.fromEntries(Object.entries(saved).filter(([pid, score]) =>
+    FULL_PID.test(pid) && Number.isInteger(score) && score >= 1 && score <= 5));
+}
+
+function readRatings() {
+  return cleanRatings(safeJsonRead(storeKeys.ratings, {}));
+}
 
 function readNotes() {
   const saved = safeJsonRead(storeKeys.notes, []);
@@ -740,6 +928,7 @@ function readPrefs() {
     linkage: true,
     logicTrack: 'trackA',
     adhdMode: 'struct',
+    backboneMode: true,
     editMode: false,
     fontSize: 17,
   };
@@ -758,6 +947,7 @@ function readPrefs() {
   if (typeof saved.linkage === 'boolean') base.linkage = saved.linkage;
   if (['trackA', 'trackB', 'trackC'].includes(saved.logicTrack)) base.logicTrack = saved.logicTrack;
   if (['off', 'struct', 'alt'].includes(saved.adhdMode)) base.adhdMode = saved.adhdMode;
+  if (typeof saved.backboneMode === 'boolean') base.backboneMode = saved.backboneMode;
   if (typeof saved.editMode === 'boolean') base.editMode = saved.editMode;
   if (Number.isFinite(saved.fontSize)) base.fontSize = Math.min(22, Math.max(14, saved.fontSize));
   return base;
@@ -906,6 +1096,9 @@ function resetReader() {
   notes = [];
   highlights = [];
   edits = {};
+  history = [];
+  ratings = {};
+  ratingFilter = 'all';
   view = 'thesis';
   state.thesisVersion = 'full';
   state.thesisLang = 'ja';
@@ -938,6 +1131,7 @@ function openReader(data) {
   highlights = readHighlights();
   edits = readEdits();
   history = readHistory();
+  ratings = readRatings();
   prefs = readPrefs();
   ensureFullPrefs();
   applyFontSize(prefs.fontSize);
@@ -1049,6 +1243,166 @@ function activeChaptersFor(lang) {
     return FULL_CH_IDS.map(cid => chapterItemFor(cid, lang)).filter(Boolean);
   }
   return payload.chaptersByLang?.[lang] || payload.chapters;
+}
+
+function toggleBackbone() {
+  prefs.backboneMode = !prefs.backboneMode;
+  savePrefs();
+  $('thesisPane').querySelector('.paper')?.classList.toggle('backbone-enabled', prefs.backboneMode);
+  document.querySelectorAll('.backbone-toggle').forEach(control => {
+    control.setAttribute('aria-pressed', String(prefs.backboneMode));
+  });
+}
+
+function chapterReferences(chId, lang) {
+  if (activeFullVer(chId) === 'v1' && payload.fullVersions?.defaultVersion === 'v2') {
+    return payload.fullVersions.v1References?.[lang];
+  }
+  return payload.referencesByLang?.[lang] || payload.references;
+}
+
+function rateableBlock(block) {
+  return !block.classList.contains('is-table') &&
+    block.firstElementChild?.matches('p, blockquote, li, ul, ol') &&
+    FULL_PID.test(block.dataset.pid);
+}
+
+const chapterPassageCache = new WeakMap();
+function chapterPassages(item) {
+  if (!chapterPassageCache.has(item)) {
+    const template = element('template');
+    template.innerHTML = item.html;
+    const passages = Array.from(template.content.querySelectorAll('.annot-block'))
+      .filter(rateableBlock).map(block => ({
+        pid: block.dataset.pid,
+        quote: plainTextExcerpt(block.firstElementChild.textContent),
+      }));
+    chapterPassageCache.set(item, passages);
+  }
+  return chapterPassageCache.get(item);
+}
+
+function ratingSummary(item, lang) {
+  const passages = chapterPassages(item);
+  const scores = passages.map(({pid}) => ratings[pid]).filter(Boolean);
+  const average = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : '—';
+  return (lang === 'zh' ? '均分 ' : '平均 ') + average + ' · ' + scores.length + '/' + passages.length;
+}
+
+function ratingPill(item, lang) {
+  const pill = element('span', ratingSummary(item, lang), 'metric-pill rating-summary');
+  pill.dataset.ratingChapter = item.id;
+  return pill;
+}
+
+function matchesRatingFilter(score, mode = ratingFilter) {
+  return mode === 'all' || (mode === 'low' && score > 0 && score <= 3) ||
+    (mode === 'unrated' && !score);
+}
+
+function applyRatingFilter(paper) {
+  let visible = 0;
+  for (const block of paper.querySelectorAll('.annot-block[data-rateable]')) {
+    const shown = matchesRatingFilter(ratings[block.dataset.pid]);
+    block.classList.toggle('rating-hidden', !shown);
+    if (shown) visible++;
+  }
+  const empty = paper.querySelector('.rating-empty');
+  if (empty) empty.hidden = ratingFilter === 'all' || visible > 0;
+}
+
+function buildRatingFilter(lang, paper) {
+  const select = element('select', undefined, 'rating-filter');
+  select.setAttribute('aria-label', lang === 'zh' ? '按段落评分筛选' : '段落評価で絞り込む');
+  const labels = lang === 'zh' ? ['全部', '≤3分重读', '未评'] : ['すべて', '≤3点再読', '未評価'];
+  ['all', 'low', 'unrated'].forEach((mode, i) => {
+    const option = element('option', labels[i]);
+    option.value = mode;
+    select.append(option);
+  });
+  select.value = ratingFilter;
+  select.addEventListener('change', () => {
+    ratingFilter = select.value;
+    applyRatingFilter(paper);
+  });
+  return select;
+}
+
+function syncRatingBar(block, group, lang) {
+  const score = ratings[block.dataset.pid];
+  if (score) block.dataset.rating = score;
+  else delete block.dataset.rating;
+  for (const control of group.children) {
+    const value = Number(control.value);
+    control.setAttribute('aria-checked', String(value === score));
+    control.tabIndex = value === (score || 1) ? 0 : -1;
+    if (value === score) {
+      const clear = lang === 'zh' ? '再次选择可清除评分' : 'もう一度選ぶと評価を解除';
+      control.title = clear;
+      control.setAttribute('aria-description', clear);
+    } else {
+      control.removeAttribute('title');
+      control.removeAttribute('aria-description');
+    }
+  }
+}
+
+function buildRatingBar(block, lang) {
+  const pid = block.dataset.pid;
+  block.dataset.rateable = '';
+  const group = element('span', undefined, 'rating-bar');
+  group.setAttribute('role', 'radiogroup');
+  const quote = plainTextExcerpt(blockTextNodes(block.firstElementChild).map(node => node.data).join(''));
+  const label = lang === 'zh' ? '段落评分' : '段落評価';
+  group.setAttribute('aria-label', quote ? label + ': ' + quote.slice(0, 48) : label);
+  function setScore(value, clearActive) {
+    const next = readRatings();
+    const old = next[pid];
+    const score = clearActive && old === value ? undefined : value;
+    if (score === old) return;
+    if (score) next[pid] = score;
+    else delete next[pid];
+    if (!safeJsonWrite(storeKeys.ratings, next)) return;
+    ratings = next;
+    recordHistory({
+      kind: 'rate_para', targetId: pid, label: targetFor(pid).label, quote,
+      content: (old ? old + '/5' : '—') + ' → ' + (score ? score + '/5' : '—'),
+    });
+    const paper = block.closest('.paper');
+    const hadFocus = group.contains(document.activeElement);
+    syncRatingBar(block, group, lang);
+    const cid = block.closest('.ch-sec').dataset.ch;
+    const item = chapterItemFor(cid, lang);
+    for (const pill of document.querySelectorAll('[data-rating-chapter="' + cid + '"]')) {
+      pill.textContent = ratingSummary(item, lang);
+    }
+    applyRatingFilter(paper);
+    if (block.classList.contains('rating-hidden') && hadFocus) {
+      (paper.querySelector('.annot-block:not(.rating-hidden) .rating-btn[tabindex="0"]') ||
+        paper.querySelector('.rating-filter'))?.focus();
+    }
+  }
+  for (let value = 1; value <= 5; value++) {
+    const radio = button(String(value), () => setScore(value, true), 'rating-btn');
+    radio.value = value;
+    radio.setAttribute('role', 'radio');
+    radio.setAttribute('aria-label', value + '/5');
+    group.append(radio);
+  }
+  group.addEventListener('keydown', event => {
+    const value = Number(event.target.value);
+    const next = {
+      ArrowRight: value % 5 + 1, ArrowDown: value % 5 + 1,
+      ArrowLeft: (value + 3) % 5 + 1, ArrowUp: (value + 3) % 5 + 1,
+      Home: 1, End: 5,
+    }[event.key];
+    if (!next) return;
+    event.preventDefault();
+    group.children[next - 1].focus();
+    setScore(next, false);
+  });
+  syncRatingBar(block, group, lang);
+  return group;
 }
 
 function uniformFullVer() {
@@ -1200,6 +1554,7 @@ function renderDrawer() {
     adhdSeg.append(ab);
   }
   readSec.append(adhdSeg);
+  if (version === 'full') readSec.append(backboneToggle(lang, prefs.backboneMode, toggleBackbone));
 
   // 3. 5-Minute Presets & Linkage + Edit Toggle
   const flowSec = element('div', undefined, 'drawer-sec');
@@ -1236,7 +1591,8 @@ function renderDrawer() {
   const chainSec = element('div', undefined, 'drawer-sec');
   chainSec.append(element('div', lang === 'zh' ? '全篇与当前章逻辑链条' : '全体・章別論理鎖', 'drawer-label'));
   const cSeg = element('div', undefined, 'seg');
-  for (const tr of Object.values(payload.readingAids.logicChains)) {
+  const logicChains = payload.readingAids?.logicChains || {};
+  for (const tr of Object.values(logicChains)) {
     const tb = button(tr.label[lang], () => {
       prefs.logicTrack = tr.id;
       savePrefs();
@@ -1246,7 +1602,7 @@ function renderDrawer() {
     cSeg.append(tb);
   }
   chainSec.append(cSeg);
-  const activeTrack = payload.readingAids.logicChains[prefs.logicTrack];
+  const activeTrack = logicChains[prefs.logicTrack];
   if (activeTrack) {
     const gRow = element('div', undefined, 'chain-list');
     activeTrack.globalNodes.forEach((node, idx) => {
@@ -1281,6 +1637,7 @@ function renderDrawer() {
   searchInput.id = 'search';
   searchInput.type = 'search';
   searchInput.placeholder = lang === 'zh' ? '全文关键词搜索…' : '検索…';
+  searchInput.setAttribute('aria-label', lang === 'zh' ? '全文搜索' : '全文検索');
   searchInput.value = searchQuery;
   searchInput.addEventListener('input', () => {
     searchQuery = searchInput.value;
@@ -1289,7 +1646,8 @@ function renderDrawer() {
   searchInput.addEventListener('keydown', e => {
     if (e.key === 'Enter') {
       closeDrawer();
-      const m = $('thesisPane').querySelector('mark');
+      const m = Array.from($('thesisPane').querySelectorAll('mark'))
+        .find(mark => !mark.closest('.rating-hidden'));
       if (m) m.scrollIntoView({block: 'center', behavior: 'smooth'});
     }
   });
@@ -1313,6 +1671,7 @@ function renderDrawer() {
     if (view === 'thesis' && version === 'full' && chapter === item.id) {
       cb.setAttribute('aria-current', 'true');
     }
+    if (item.id !== 'all') cb.append(ratingPill(item, lang));
     chListWrap.append(cb);
   }
   navSec.append(chListWrap);
@@ -1402,7 +1761,7 @@ function plainTextExcerpt(text, maxLen = 140) {
   return String(text || '').replace(/\s+/g, ' ').trim().slice(0, maxLen);
 }
 
-/* Text-node walker & exact offsets (keeps plain text 100% invariant across ADHD modes) */
+/* Citation and backbone text stays in the offset stream; annotation controls do not. */
 function blockTextNodes(block) {
   const out = [];
   const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
@@ -1466,7 +1825,8 @@ function classifySentence(sentence, idx, total) {
 
 function applyAdhdParagraph(p, mode) {
   if (mode === 'off') return;
-  const full = p.textContent;
+  const nodes = blockTextNodes(p);
+  const full = nodes.map(node => node.data).join('');
   if (!full || !full.trim()) return;
   const parts = splitSentences(full);
   if (parts.length < 1) return;
@@ -1482,13 +1842,6 @@ function applyAdhdParagraph(p, mode) {
     return b;
   });
 
-  const nodes = [];
-  const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
-  let node;
-  while ((node = walker.nextNode())) {
-    if (node.parentElement?.closest('.annot-tools, .inline-bracket, .bracket-editor, .edited-tag')) continue;
-    if (node.data.length) nodes.push(node);
-  }
   let offset = 0;
   for (const tNode of nodes) {
     const len = tNode.data.length;
@@ -1655,7 +2008,7 @@ function buildBracketEditor(anchorEl, pid, existingNote = null, hlDraft = null) 
   wrap.append(save);
   if (remove) wrap.append(remove);
   wrap.append(cancel);
-  anchorEl.insertAdjacentElement('afterend', wrap);
+  (anchorEl.closest?.('.cite-ref') || anchorEl).insertAdjacentElement('afterend', wrap);
   wrap.scrollIntoView({block: 'nearest', behavior: 'smooth'});
   input.focus({preventScroll: true});
 }
@@ -1666,7 +2019,7 @@ function makeBracketPill(text, resolved, onClick) {
   return b;
 }
 
-function decorateBlocks(rootEl, allowInlineEdit) {
+function decorateBlocks(rootEl, allowInlineEdit, readingByChapter = null) {
   const notesByPid = new Map();
   for (const note of notes) {
     if (!notesByPid.has(note.pid)) notesByPid.set(note.pid, []);
@@ -1691,7 +2044,12 @@ function decorateBlocks(rootEl, allowInlineEdit) {
       contentEl.append(element('span', state.thesisLang === 'zh' ? '已编辑' : '編集済', 'edited-tag'));
     }
 
-    // 1. Apply ADHD sentence structural coloring FIRST (text offsets stay exact!)
+    const reading = readingByChapter?.get(block.closest('.ch-sec')?.dataset.ch);
+    if (reading && contentEl) {
+      annotateProse(contentEl, reading.phrases, reading.references, state.thesisLang);
+    }
+
+    // Sentence tints and user highlights share the original prose offsets.
     if (!block.classList.contains('is-table') && contentEl) {
       const adhdTargets = contentEl.matches('p, li') ? [contentEl] : [...contentEl.querySelectorAll('p, li')];
       for (const p of adhdTargets) {
@@ -1723,6 +2081,7 @@ function decorateBlocks(rootEl, allowInlineEdit) {
       editBtn.setAttribute('aria-label', '段落编辑');
       tools.append(editBtn);
     }
+    if (reading && rateableBlock(block)) tools.append(buildRatingBar(block, state.thesisLang));
 
     const hostPara = contentEl?.matches('p, blockquote') ? contentEl : contentEl?.querySelector('p:last-of-type, li:last-of-type');
     if (hostPara) {
@@ -1737,7 +2096,7 @@ function decorateBlocks(rootEl, allowInlineEdit) {
       if (!hl.text) continue;
       const anchor = hlAnchors.get(hl.id);
       const pill = makeBracketPill(hl.text, false, () => buildBracketEditor(pill, pid, null, hl));
-      if (anchor) anchor.insertAdjacentElement('afterend', pill);
+      if (anchor) (anchor.closest('.cite-ref') || anchor).insertAdjacentElement('afterend', pill);
       else tools.insertAdjacentElement('beforebegin', pill);
     }
 
@@ -1952,61 +2311,6 @@ function openFiveMinSectionEditor(container, seg, lang, ver, bodyWrap) {
   ta.focus();
 }
 
-/* Integrated 5-minute summary directly inside full-text chapters (NO page jump!) */
-function buildChapterInline5m(chId, lang) {
-  const segId = payload.readingAids.chapterBridge[chId];
-  if (!segId) return null;
-  const seg = payload.fiveMin.segments.find(s => s.id === segId);
-  if (!seg) return null;
-  const ver = prefs.fiveMin[segId] || 'A';
-  const det = element('details', undefined, 'ch-5m-inline');
-  det.dataset.segId = segId;
-  det.open = openInline5m.has(chId);
-  det.addEventListener('toggle', () => {
-    if (det.open) openInline5m.add(chId);
-    else openInline5m.delete(chId);
-  });
-  const sum = element('summary');
-  const lbl = element('span', (lang === 'zh' ? '5分钟对应摘要 · ' : '5分対応要約 · ') + seg.title[lang] + '（' + ver + '）');
-  const ctrls = element('div', undefined, 'fm-controls');
-  for (const k of ['A', 'B', 'C']) {
-    const vb = button(k, e => {
-      e.preventDefault();
-      e.stopPropagation();
-      openInline5m.add(chId);
-      setFiveMinVariant(segId, k);
-    }, 'btn sm');
-    vb.setAttribute('aria-pressed', String(ver === k));
-    ctrls.append(vb);
-  }
-  const bodyWrap = element('div', undefined, 'ch-5m-body');
-  const editKey = `fm:${segId}:${lang}:${ver}`;
-  const editBtn = button('✎', e => {
-    e.preventDefault();
-    e.stopPropagation();
-    openInline5m.add(chId);
-    det.open = true;
-    openFiveMinSectionEditor(det, seg, lang, ver, bodyWrap);
-  }, 'btn sm');
-  editBtn.title = lang === 'zh' ? '直接编辑此5分钟摘要' : 'この5分要約を直接編集';
-  ctrls.append(editBtn);
-  sum.append(lbl, ctrls);
-  det.append(sum);
-
-  if (edits[editKey]) {
-    renderPlainParagraphs(bodyWrap, edits[editKey]);
-  } else {
-    bodyWrap.innerHTML = seg.variants[lang][ver].html;
-    bodyWrap.querySelectorAll('.annot-trigger, .inline-notes').forEach(el => el.remove());
-    bodyWrap.querySelectorAll('.annot-block').forEach(el => {
-      el.classList.remove('annot-block');
-      el.removeAttribute('data-pid');
-    });
-  }
-  det.append(bodyWrap);
-  return det;
-}
-
 function renderThesis() {
   const version = state.thesisVersion;
   const lang = state.thesisLang;
@@ -2020,6 +2324,7 @@ function renderThesis() {
 
   const paper = element('article', undefined, 'paper');
   paper.lang = THESIS_LANGUAGES[lang].tag;
+  const readingByChapter = isFull ? new Map() : null;
 
   let headings = [];
   if (summary30) {
@@ -2067,9 +2372,9 @@ function renderThesis() {
     const availFull = availableFullVersions();
     const chList = activeChaptersFor(lang);
     const items = chList.filter(c => chapter === 'all' || c.id === chapter);
+    const topBar = element('div', undefined, 'full-ver-bar');
+    const vCtrls = element('div', undefined, 'fm-controls');
     if (availFull.length > 1) {
-      const topBar = element('div', undefined, 'full-ver-bar');
-      const vCtrls = element('div', undefined, 'fm-controls');
       const uni = uniformFullVer();
       const presets = payload.fullVersions.presets || {};
       for (const fk of availFull) {
@@ -2089,21 +2394,29 @@ function renderThesis() {
         render();
       }, 'btn sm');
       vCtrls.append(linkPill, langPill);
-      const shownChars = items.filter(c => c.id !== 'ch99').reduce((a, c) => a + c.chars, 0)
-        || items.reduce((a, c) => a + c.chars, 0);
-      topBar.append(vCtrls, element('span', shownChars.toLocaleString() + ' 字', 'metric-pill'));
-      paper.append(topBar);
+      topBar.append(vCtrls);
     }
+    const shownChars = items.filter(c => c.id !== 'ch99').reduce((a, c) => a + c.chars, 0)
+      || items.reduce((a, c) => a + c.chars, 0);
+    const readingControls = element('div', undefined, 'rating-controls');
+    readingControls.append(backboneToggle(lang, prefs.backboneMode, toggleBackbone),
+      buildRatingFilter(lang, paper));
+    topBar.append(readingControls, element('span', shownChars.toLocaleString() + ' 字', 'metric-pill'));
+    const empty = element('p', lang === 'zh' ? '没有符合条件的段落' : '該当する段落はありません', 'empty-state rating-empty');
+    empty.setAttribute('role', 'status');
+    paper.append(topBar, empty);
+    paper.classList.toggle('backbone-enabled', prefs.backboneMode);
     for (const [idx, item] of items.entries()) {
       if (idx > 0) paper.append(element('hr'));
       const sec = element('section', undefined, 'ch-sec' + (cascadedFullChs.has(item.id) ? ' cascaded' : ''));
       sec.dataset.ch = item.id;
       sec.innerHTML = item.html;
+      const {steps, phrases} = chapterBackbone(payload, item.id, lang);
+      readingByChapter.set(item.id, {phrases, references: chapterReferences(item.id, lang)});
       const anchorH1 = sec.querySelector('h1');
-      let insertAfterEl = anchorH1;
+      const chBar = element('div', undefined, 'ch-ver-head');
       if (availFull.length > 1) {
         const chVer = activeFullVer(item.id);
-        const chBar = element('div', undefined, 'ch-ver-head');
         const chCtrls = element('div', undefined, 'fm-controls');
         for (const fk of availFull) {
           const cb = button(fk, () => setFullChapterVariant(item.id, fk), 'btn sm');
@@ -2112,24 +2425,17 @@ function renderThesis() {
           chCtrls.append(cb);
         }
         chBar.append(chCtrls, element('span', `${item.chars.toLocaleString()} 字`, 'metric-pill'));
-        if (insertAfterEl) {
-          insertAfterEl.insertAdjacentElement('afterend', chBar);
-          insertAfterEl = chBar;
-        } else {
-          sec.prepend(chBar);
-          insertAfterEl = chBar;
-        }
       }
-      const inline5m = buildChapterInline5m(item.id, lang);
-      if (inline5m) {
-        if (insertAfterEl) insertAfterEl.insertAdjacentElement('afterend', inline5m);
-        else sec.prepend(inline5m);
-      }
+      chBar.append(ratingPill(item, lang));
+      if (anchorH1) anchorH1.after(chBar);
+      else sec.prepend(chBar);
+      const strip = backboneStrip(steps, lang);
+      if (strip) chBar.after(strip);
       paper.append(sec);
     }
     headings = chapter === 'all'
       ? items.filter(item => item.headings.length).map(item => ({...item.headings[0], text: item.title}))
-      : items[0].headings.filter(h => h.level >= 2);
+      : items[0]?.headings.filter(h => h.level >= 2) || [];
     if (chapter === 'all' || chapter === 'ch01') {
       paper.prepend(thesisMasthead(payload.meta[lang], lang, false));
     }
@@ -2137,7 +2443,8 @@ function renderThesis() {
 
   layout.append(paper);
   addToc(layout, paper, headings, lang === 'zh' ? '目录' : '目次', !summary30);
-  decorateBlocks(paper, isFull && prefs.editMode);
+  decorateBlocks(paper, isFull && prefs.editMode, readingByChapter);
+  if (isFull) applyRatingFilter(paper);
 
   for (const table of paper.querySelectorAll('.table-wrap')) {
     table.tabIndex = 0;
@@ -2161,7 +2468,7 @@ function highlightSearch() {
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
   for (const node of nodes) {
-    if (node.parentElement.closest('button, select, input, textarea, .inline-bracket, .bracket-editor')) continue;
+    if (node.parentElement.closest('button, select, input, textarea, .inline-bracket, .bracket-editor, .cite-ref, .backbone-strip, .rating-summary')) continue;
     const parts = node.data.split(pattern);
     if (parts.length === 1) continue;
     const fragment = document.createDocumentFragment();
@@ -2279,6 +2586,7 @@ function jumpToPid(pid) {
     prefs.fullChapters[target.chapter] = target.fullVer;
   }
   if (target.chapter) chapter = target.chapter;
+  if (target.version === 'full' && !matchesRatingFilter(ratings[pid])) ratingFilter = 'all';
   savePrefs();
   view = 'thesis';
   render();
@@ -2310,6 +2618,10 @@ function exportMarkdown() {
     parts.push('\n## ローカル編集テキスト\n');
     for (const k of editKeys) parts.push(`### \`${k}\`\n\n${edits[k]}`);
   }
+  if (Object.keys(ratings).length) {
+    parts.push('\n## 段落評価\n');
+    for (const [pid, score] of Object.entries(ratings).sort()) parts.push(`- \`${pid}\`: ${score}/5`);
+  }
   if (history.length) {
     parts.push('\n## 修改与批注记录\n');
     for (const h of history) {
@@ -2321,7 +2633,7 @@ function exportMarkdown() {
 }
 
 function exportArchiveJson() {
-  return JSON.stringify({v: 1, exportedAt: new Date().toISOString(), prefs, notes, highlights, edits, history}, null, 2);
+  return JSON.stringify({v: 1, exportedAt: new Date().toISOString(), prefs, notes, highlights, edits, history, ratings}, null, 2);
 }
 
 async function copyMarkdown() {
@@ -2340,30 +2652,68 @@ function downloadFile(content, filename, mime) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function restoreArchive(data) {
+  if (data?.v !== 1) throw new Error('format');
+  if (Array.isArray(data.notes)) safeJsonWrite(storeKeys.notes, data.notes);
+  if (Array.isArray(data.highlights)) safeJsonWrite(storeKeys.highlights, data.highlights);
+  if (data.edits && typeof data.edits === 'object') safeJsonWrite(storeKeys.edits, data.edits);
+  if (Array.isArray(data.history)) safeJsonWrite(storeKeys.history, data.history);
+  if (data.prefs && typeof data.prefs === 'object') safeJsonWrite(storeKeys.prefs, data.prefs);
+  if (data.ratings && typeof data.ratings === 'object' && !Array.isArray(data.ratings)) {
+    safeJsonWrite(storeKeys.ratings, cleanRatings(data.ratings));
+  }
+  notes = readNotes();
+  highlights = readHighlights();
+  edits = readEdits();
+  history = readHistory();
+  ratings = readRatings();
+  prefs = readPrefs();
+  applyFontSize(prefs.fontSize);
+  render();
+}
+
 $('importInput').addEventListener('change', async event => {
   const file = event.target.files?.[0];
   event.target.value = '';
   if (!file || !payload) return;
   try {
-    const data = JSON.parse(await file.text());
-    if (data.v !== 1) throw new Error('format');
-    if (Array.isArray(data.notes)) safeJsonWrite(storeKeys.notes, data.notes);
-    if (Array.isArray(data.highlights)) safeJsonWrite(storeKeys.highlights, data.highlights);
-    if (data.edits && typeof data.edits === 'object') safeJsonWrite(storeKeys.edits, data.edits);
-    if (Array.isArray(data.history)) safeJsonWrite(storeKeys.history, data.history);
-    if (data.prefs && typeof data.prefs === 'object') safeJsonWrite(storeKeys.prefs, data.prefs);
-    notes = readNotes();
-    highlights = readHighlights();
-    edits = readEdits();
-    history = readHistory();
-    prefs = readPrefs();
-    applyFontSize(prefs.fontSize);
-    render();
+    restoreArchive(JSON.parse(await file.text()));
     announce('アーカイブを復元しました');
   } catch (_) {
     announce('アーカイブを読み込めませんでした');
   }
 });
+
+function renderRatingMemo(pane, lang) {
+  const versions = availableFullVersions();
+  for (const item of activeChaptersFor(lang)) {
+    const active = activeFullVer(item.id);
+    for (const ver of [active, ...versions.filter(key => key !== active)]) {
+      const section = ver === active ? item : chapterItemFor(item.id, lang, ver);
+      const passages = chapterPassages(section);
+      if (ver !== active && !passages.some(({pid}) => ratings[pid])) continue;
+      const row = element('section', undefined, 'rating-review');
+      const head = element('div', undefined, 'rating-review-head');
+      const title = (versions.length > 1 ? '[' + ver + '] ' : '') + section.title;
+      head.append(element('h2', title), ratingPill(section, lang));
+      row.append(head);
+      const lowScores = passages.filter(({pid}) => matchesRatingFilter(ratings[pid], 'low'))
+        .sort((a, b) => ratings[a.pid] - ratings[b.pid]);
+      if (lowScores.length) {
+        const list = element('ul');
+        list.setAttribute('aria-label', lang === 'zh' ? '≤3分重读' : '≤3点再読');
+        for (const {pid, quote} of lowScores) {
+          const li = element('li');
+          const text = plainTextExcerpt(edits[pid] || quote) || pid;
+          li.append(button(ratings[pid] + '/5 · ' + text, () => jumpToPid(pid), 'btn sm rating-jump'));
+          list.append(li);
+        }
+        row.append(list);
+      }
+      pane.append(row);
+    }
+  }
+}
 
 function renderMemo(focusTarget) {
   const pane = $('memoPane');
@@ -2371,7 +2721,9 @@ function renderMemo(focusTarget) {
   const backBtn = button('← 本文へ', () => { view = 'thesis'; render(); });
   const subSeg = element('div', undefined, 'seg');
   for (const [key, label] of Object.entries(memoTabs)) {
-    const b = button(label, () => { memoSubTab = key; renderMemo(); });
+    const text = key === 'ratings' && state.thesisLang === 'ja' ? '評価' : label;
+    const b = button(text, () => { memoSubTab = key; renderMemo('memo-' + key); });
+    b.id = 'memo-' + key;
     b.setAttribute('aria-pressed', String(memoSubTab === key));
     subSeg.append(b);
   }
@@ -2479,7 +2831,7 @@ function renderMemo(focusTarget) {
           ta.setAttribute('aria-label', '编辑记录');
           const editBtns = element('div', undefined, 'inline-edit-actions');
           editBtns.append(
-            button('取消', () => box.remove(), 'btn sm'),
+            button('取消', () => box.replaceWith(contentEl), 'btn sm'),
             button('保存', () => {
               const val = ta.value.trim();
               if (!val) return;
@@ -2533,11 +2885,13 @@ function renderMemo(focusTarget) {
       card.append(actions);
       pane.append(card);
     }
+  } else if (memoSubTab === 'ratings') {
+    renderRatingMemo(pane, state.thesisLang);
   } else {
     const card = element('article', undefined, 'memo-card');
     card.append(element('div', '本地存档与离线状态 · 飞机模式可用', 'memo-loc'));
     card.append(element('p',
-      `标注: ${notes.length} 条 / 划词: ${highlights.length} 条 / 编辑: ${Object.keys(edits).length} 处 / 修改记录: ${history.length} 条\n` +
+      `标注: ${notes.length} 条 / 划词: ${highlights.length} 条 / 编辑: ${Object.keys(edits).length} 处 / 评分: ${Object.keys(ratings).length} 处 / 修改记录: ${history.length} 条\n` +
       `免密记忆: ${deviceRemembered() ? '已记住此设备（离线免密）' : '未记住（关闭标签页需重输密码）'} / 离线缓存: ${(swCached || offlineCipher) ? '已全部缓存到本地' : '在线同步中'}`
     ));
     const actions = element('div', undefined, 'memo-actions');
@@ -2574,7 +2928,8 @@ $('deleteDialog').querySelector('form').addEventListener('submit', event => {
     safeJsonWrite(storeKeys.highlights, []);
     safeJsonWrite(storeKeys.edits, {});
     safeJsonWrite(storeKeys.history, []);
-    notes = []; highlights = []; edits = {}; history = [];
+    safeJsonWrite(storeKeys.ratings, {});
+    notes = []; highlights = []; edits = {}; history = []; ratings = {};
   }
   $('deleteDialog').close();
   renderMemo();
@@ -2584,11 +2939,12 @@ $('deleteDialog').addEventListener('close', () => {
 });
 window.addEventListener('storage', event => {
   if (!payload || event.storageArea !== localStorage) return;
-  if ([storeKeys.notes, storeKeys.highlights, storeKeys.edits, storeKeys.history].includes(event.key)) {
+  if ([storeKeys.notes, storeKeys.highlights, storeKeys.edits, storeKeys.history, storeKeys.ratings].includes(event.key)) {
     notes = readNotes();
     highlights = readHighlights();
     edits = readEdits();
     history = readHistory();
+    ratings = readRatings();
     render();
   }
 });
