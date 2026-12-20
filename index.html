@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FAF9F6">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-J/V6/xWznUZ2KE0iH7L/5nZSW2EMsfBq29LF7aL80S0='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-IdHfv3R0WK9Uck2yC7jKSQvd7crpoSF7J3ssXnGUilo='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -84,17 +84,36 @@ a { color: var(--accent); }
 #unlockError { color: var(--danger); font-size: 13px; margin-top: 8px; }
 #unlockError:empty { margin: 0; }
 
-/* Minimal unobtrusive floating drawer trigger (hides permanent chrome while reading) */
-.fab-menu {
-  position: fixed; z-index: 25; top: calc(10px + env(safe-area-inset-top)); right: 12px;
-  width: 40px; height: 40px; border-radius: 999px; border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--paper) 88%, transparent);
-  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-  color: var(--ink); font-size: 17px; display: inline-grid; place-items: center;
-  opacity: 0.78; box-shadow: 0 2px 10px rgba(0,0,0,0.08); transition: opacity 0.2s, transform 0.2s;
+/* Slim auto-hiding primary top bar (keeps frequent actions one tap away without drawer digging) */
+.top-bar {
+  position: fixed; z-index: 25; top: 0; left: 0; right: 0;
+  padding: calc(6px + env(safe-area-inset-top)) 10px 6px;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none; transition: transform 0.22s ease, opacity 0.2s ease;
 }
-.fab-menu:hover, .fab-menu:focus-visible { opacity: 1; border-color: var(--accent); }
-.fab-menu.recessed { opacity: 0.42; }
+.top-bar.recessed { transform: translateY(-110%); opacity: 0; }
+.top-bar-inner {
+  pointer-events: auto; display: flex; align-items: center; justify-content: space-between;
+  gap: 6px; width: min(100%, 780px); min-height: 40px; padding: 3px 6px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+}
+.top-group { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
+.top-btn {
+  min-height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: 999px;
+  background: transparent; color: var(--secondary); font: 500 12.5px/1 var(--ui);
+  white-space: nowrap; flex-shrink: 0;
+}
+.top-btn:hover { color: var(--ink); background: var(--soft); }
+.top-btn[aria-pressed="true"] {
+  background: var(--selected); border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--accent); font-weight: 600;
+}
+.top-btn.icon { min-width: 32px; padding: 0 7px; font-size: 15px; color: var(--ink); }
+.top-btn .top-count { font-variant-numeric: tabular-nums; margin-left: 2px; opacity: 0.85; }
+.top-sep { width: 1px; height: 16px; background: var(--line); margin: 0 2px; flex-shrink: 0; }
 
 /* Secondary slide-over menu drawer */
 .drawer-backdrop {
@@ -102,7 +121,7 @@ a { color: var(--accent); }
 }
 .menu-drawer {
   position: fixed; top: 0; right: 0; bottom: 0; z-index: 31;
-  width: min(88vw, 370px); background: var(--paper); border-left: 1px solid var(--line);
+  width: min(88vw, 350px); background: var(--paper); border-left: 1px solid var(--line);
   padding: calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
   overflow-y: auto; display: flex; flex-direction: column; gap: 16px;
   box-shadow: -8px 0 28px rgba(0,0,0,0.16);
@@ -114,6 +133,22 @@ a { color: var(--accent); }
 .drawer-top strong { font-size: 15px; }
 .drawer-sec { display: flex; flex-direction: column; gap: 8px; }
 .drawer-label { font-size: 12px; color: var(--secondary); font-weight: 600; }
+.drawer-more {
+  border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
+  padding: 2px 12px;
+}
+.drawer-more summary {
+  cursor: pointer; list-style: none; padding: 9px 0; font-size: 13px; font-weight: 600;
+  color: var(--secondary); display: flex; align-items: center; justify-content: space-between;
+}
+.drawer-more summary::-webkit-details-marker { display: none; }
+.drawer-more summary::after { content: '▾'; font-size: 11px; transition: transform 0.15s; }
+.drawer-more[open] summary::after { transform: rotate(180deg); }
+.drawer-more-body { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 12px; border-top: 1px solid var(--line); }
+.drawer-foot {
+  margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+}
 .seg { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .metric-pill, .badge {
   background: var(--soft); border-radius: 999px; padding: 2px 8px; font-size: 12px;
@@ -122,28 +157,27 @@ a { color: var(--accent); }
 .badge { display: inline-block; min-width: 18px; text-align: center; }
 #search { width: 100%; height: 38px; font-size: 13.5px; }
 
-/* Pure reading canvas (zero permanent header or decorative side stripes) */
+/* Pure reading canvas */
 .shell {
   max-width: 1200px; margin: auto; display: grid; gap: 28px;
-  padding: calc(18px + env(safe-area-inset-top)) 20px 88px;
+  padding: calc(58px + env(safe-area-inset-top)) 20px 88px;
   grid-template-columns: minmax(0, 760px) 200px; justify-content: center;
   align-items: start; grid-template-areas: "article toc";
 }
 .summary-30s { grid-template-columns: minmax(0, 720px); grid-template-areas: "article"; }
-.toc { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow: auto; grid-area: toc; padding-left: 14px; border-left: 1px solid var(--line); }
+.toc { position: sticky; top: 62px; max-height: calc(100vh - 82px); overflow: auto; grid-area: toc; padding-left: 14px; border-left: 1px solid var(--line); }
 .toc a { display: block; padding: 4px 0; font-size: 13px; text-decoration: none; overflow-wrap: anywhere; color: var(--secondary); }
 .toc a:hover { color: var(--accent); text-decoration: underline; }
 .toc .subheading { padding-left: 12px; }
 .toc-picker { display: none; width: 100%; max-width: 100%; font-size: 13px; min-height: 38px; margin-bottom: 14px; }
 
 .paper {
-  grid-area: article; min-width: 0; padding: 40px 48px 64px; overflow-wrap: anywhere;
+  grid-area: article; min-width: 0; padding: 36px 46px 64px; overflow-wrap: anywhere;
   background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
   font: var(--font-size)/1.92 var(--serif);
 }
-.thesis-masthead .affiliation { padding-right: 44px; }
 .paper[lang="zh-CN"] { font-family: "Songti SC", "Noto Serif SC", "PingFang SC", var(--serif); }
-.paper :is(h1,h2,h3,h4,h5,h6), .annot-block, .fm-sec { scroll-margin-top: 20px; }
+.paper :is(h1,h2,h3,h4,h5,h6), .annot-block, .fm-sec { scroll-margin-top: 64px; }
 .paper :is(h1,h2,h3,h4,h5,h6) { font-family: var(--ui); line-height: 1.45; }
 .paper h1 { font-size: 1.45em; margin: 0 0 20px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
 .paper h2 { margin: 28px 0 12px; font-size: 1.15em; }
@@ -191,10 +225,10 @@ a { color: var(--accent); }
 .fm-sec.cascaded { border-color: var(--accent); box-shadow: 0 0 0 2px var(--selected); }
 .fm-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .fm-head h2 { margin: 0; font-size: 17px; }
-.full-ver-bar {
+.full-util-bar {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
-  gap: 8px; margin: 0 0 20px; padding: 8px 12px; border: 1px solid var(--line);
-  border-radius: 8px; background: var(--bg); font-family: var(--ui);
+  gap: 8px; margin: 0 0 18px; padding: 6px 0 10px; border-bottom: 1px solid var(--line);
+  font-family: var(--ui);
 }
 .ch-ver-head {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
@@ -316,9 +350,10 @@ a { color: var(--accent); }
 :root[data-theme="dark"] .sel-pill { color: #0f1511; }
 
 mark { background: #fce8a6; color: #18181b; }
-#memoPane { max-width: 820px; margin: auto; padding: calc(20px + env(safe-area-inset-top)) 16px 80px; }
+#memoPane { max-width: 820px; margin: auto; padding: calc(60px + env(safe-area-inset-top)) 16px 80px; }
 .memo-tools, .memo-actions, .dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.memo-tools { justify-content: flex-start; margin-bottom: 16px; padding-right: 54px; }
+.memo-tools { justify-content: flex-start; margin-bottom: 16px; }
+.memo-section-title { font-size: 13px; font-weight: 600; color: var(--secondary); margin: 18px 0 8px; }
 .memo-card { border: 1px solid var(--line); border-radius: 10px; background: var(--paper); margin-bottom: 10px; padding: 14px; }
 .memo-card.is-advisor { border-left: 3px solid var(--adv-hl-line); }
 .memo-loc { font-size: 12.5px; color: var(--accent); font-weight: 600; overflow-wrap: anywhere; }
@@ -329,13 +364,40 @@ mark { background: #fce8a6; color: #18181b; }
 .memo-card.resolved { opacity: 0.72; }
 .empty-state { text-align: center; color: var(--secondary); padding: 28px 0; font-size: 14px; }
 dialog {
-  width: min(440px, calc(100% - 32px)); border: 1px solid var(--line); border-radius: 10px;
-  background: var(--paper); color: var(--ink); padding: 20px;
+  width: min(440px, calc(100% - 32px)); border: 1px solid var(--line); border-radius: 12px;
+  background: var(--paper); color: var(--ink); padding: 22px;
 }
-dialog::backdrop { background: rgba(0,0,0,0.48); }
+dialog::backdrop { background: rgba(0,0,0,0.48); backdrop-filter: blur(2px); }
 dialog h2 { font-size: 17px; margin: 0 0 12px; }
-dialog p { font-size: 14px; }
+dialog p { font-size: 14px; line-height: 1.65; }
 .dialog-actions { justify-content: flex-end; }
+.advisor-modal { width: min(450px, calc(100% - 28px)); padding: 22px 22px 20px; border-radius: 16px; }
+.adv-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+.adv-step-tag { font-size: 12px; font-weight: 600; color: var(--adv-bracket-ink); background: var(--adv-bracket-bg); border: 1px solid var(--adv-bracket-line); border-radius: 999px; padding: 2px 9px; }
+.adv-lang-row { display: inline-flex; gap: 4px; }
+.adv-title { font-size: 19px !important; line-height: 1.45; margin: 0 0 10px !important; font-weight: 700; color: var(--ink); }
+.adv-body { margin: 0 0 14px; color: var(--secondary); font-size: 14px; line-height: 1.72; }
+.adv-demo {
+  display: flex; flex-direction: column; gap: 10px; padding: 14px; margin: 0 0 16px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
+}
+.adv-demo-row { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--ink); line-height: 1.45; }
+.adv-chip {
+  flex-shrink: 0; display: inline-flex; align-items: center; padding: 3px 9px;
+  border-radius: 7px; border: 1px solid var(--line); background: var(--paper);
+  font: 600 12px/1.2 var(--ui); color: var(--accent); white-space: nowrap;
+}
+.adv-chip.adv { background: var(--adv-bracket-bg); border-color: var(--adv-bracket-line); color: var(--adv-bracket-ink); }
+.adv-chip.sel { background: var(--accent); border-color: var(--accent); color: #fff; }
+:root[data-theme="dark"] .adv-chip.sel { color: #0f1511; }
+.adv-dots { display: flex; justify-content: center; gap: 6px; margin-bottom: 14px; }
+.adv-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--line); }
+.adv-dot.active { width: 20px; background: var(--adv-hl-line); }
+.adv-actions { display: flex; flex-direction: column; gap: 8px; }
+.adv-actions-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.adv-actions .btn.primary { width: 100%; min-height: 42px; font-weight: 600; }
+.adv-actions-row .btn.primary { width: auto; flex: 1; }
+.adv-sub-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #notice:not(:empty) {
   position: fixed; z-index: 65; bottom: calc(16px + env(safe-area-inset-bottom)); right: 16px;
   max-width: calc(100% - 32px); border-radius: 8px; background: var(--ink); color: var(--bg);
@@ -351,7 +413,9 @@ dialog p { font-size: 14px; }
   .toc-picker { display: block; }
 }
 @media (max-width: 780px) {
-  .shell { padding: calc(12px + env(safe-area-inset-top)) 10px 88px; gap: 12px; }
+  .top-btn { padding: 0 7px; font-size: 12px; }
+  .top-bar-inner { padding: 3px 4px; gap: 3px; }
+  .shell { padding: calc(56px + env(safe-area-inset-top)) 10px 88px; gap: 12px; }
   .paper { padding: 22px 14px 40px; border-radius: 8px; line-height: 1.88; }
   .fm-sec { padding: 12px; margin: 0 -2px 14px; }
   .bracket-input { width: min(60vw, 240px); }
@@ -458,7 +522,7 @@ dialog.cite-dialog {
   </form>
 </main>
 <div id="reader" hidden>
-  <button id="menuBtn" class="fab-menu" type="button" aria-label="メニューを開く" aria-controls="menuDrawer" aria-expanded="false">☰</button>
+  <header id="topBar" class="top-bar" aria-label="閲覧操作"></header>
   <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
   <aside id="menuDrawer" class="menu-drawer" role="dialog" aria-modal="true" aria-label="閲覧設定" hidden></aside>
   <main id="app">
@@ -479,6 +543,7 @@ dialog.cite-dialog {
     </div>
   </form>
 </dialog>
+<dialog id="advisorModal" class="advisor-modal" aria-labelledby="advisorTitle"></dialog>
 <script src="./convex-client.js"></script>
 <script>'use strict';
 
@@ -728,8 +793,10 @@ const storeKeys = {
   outbox: 'encrypted-reader-outbox-v1:' + readerPath,
   replica: 'encrypted-reader-replica-v2:' + readerPath,
   migrated: 'encrypted-reader-legacy-synced-v1:' + readerPath,
+  advisorGuide: 'encrypted-reader-adv-guide-v1:' + readerPath,
 };
-const memoTabs = {notes: '标注', history: '修改记录', edits: '编辑', ratings: '评分', archive: '存档'};
+const memoTabs = {notes: '批注', ratings: '评分', records: '记录与同步'};
+const memoTabsJa = {notes: '注釈', ratings: '評価', records: '履歴・同期'};
 const HISTORY_KINDS = {
   note_para: '段落标注',
   note_hl: '划词标注',
@@ -741,6 +808,7 @@ const HISTORY_KINDS = {
 };
 const FULL_CH_IDS = ['ch01', 'ch02', 'ch03', 'ch04', 'ch05', 'ch06', 'ch07', 'ch08', 'ch99'];
 const filters = {open: '未対応', done: '対応済', all: 'すべて'};
+const filtersZh = {open: '未处理', done: '已处理', all: '全部'};
 const encoder = new TextEncoder();
 
 let payload = null;
@@ -777,11 +845,13 @@ let prefs = {
   adhdMode: 'struct',
   backboneMode: true,
   editMode: false,
+  showVersionDiff: false,
   fontSize: 17,
 };
 let view = 'thesis';
 let memoSubTab = 'notes';
 const state = {thesisVersion: 'full', thesisLang: 'ja'};
+let lastScrollY = 0;
 let chapter = 'all';
 let filter = 'open';
 let searchQuery = '';
@@ -927,6 +997,10 @@ function isSyncActive() {
 
 function myRole() {
   return sessionRole?.role || 'author';
+}
+
+function isAdvisor() {
+  return isSyncActive() && myRole() === 'advisor';
 }
 
 function otherRole(role = myRole()) {
@@ -1446,6 +1520,7 @@ function readPrefs() {
     adhdMode: 'struct',
     backboneMode: true,
     editMode: false,
+    showVersionDiff: false,
     fontSize: 17,
   };
   const saved = safeJsonRead(storeKeys.prefs, null);
@@ -1465,6 +1540,7 @@ function readPrefs() {
   if (['off', 'struct', 'alt'].includes(saved.adhdMode)) base.adhdMode = saved.adhdMode;
   if (typeof saved.backboneMode === 'boolean') base.backboneMode = saved.backboneMode;
   if (typeof saved.editMode === 'boolean') base.editMode = saved.editMode;
+  if (typeof saved.showVersionDiff === 'boolean') base.showVersionDiff = saved.showVersionDiff;
   if (Number.isFinite(saved.fontSize)) base.fontSize = Math.min(22, Math.max(14, saved.fontSize));
   return base;
 }
@@ -1717,14 +1793,134 @@ function passwordVisible(visible) {
 function closeDrawer() {
   $('menuDrawer').hidden = true;
   $('drawerBackdrop').hidden = true;
-  $('menuBtn').setAttribute('aria-expanded', 'false');
+  $('menuBtn')?.setAttribute('aria-expanded', 'false');
 }
 
 function openDrawer() {
+  $('topBar')?.classList.remove('recessed');
   renderDrawer();
   $('drawerBackdrop').hidden = false;
   $('menuDrawer').hidden = false;
-  $('menuBtn').setAttribute('aria-expanded', 'true');
+  $('menuBtn')?.setAttribute('aria-expanded', 'true');
+}
+
+function advisorGuideSeen() {
+  try { return Boolean(localStorage.getItem(storeKeys.advisorGuide)); } catch (_) { return false; }
+}
+
+function markAdvisorGuideSeen() {
+  try { localStorage.setItem(storeKeys.advisorGuide, '1'); } catch (_) {}
+}
+
+function finishAdvisorGuide(targetVersion = null) {
+  markAdvisorGuideSeen();
+  const modal = $('advisorModal');
+  if (modal?.open) modal.close();
+  if (targetVersion) {
+    view = 'thesis';
+    state.thesisVersion = targetVersion;
+    render();
+    window.scrollTo(0, 0);
+  }
+}
+
+function openAdvisorModal(step = 0) {
+  const modal = $('advisorModal');
+  if (!modal) return;
+  closeDrawer();
+  const lang = state.thesisLang;
+  const isJa = lang === 'ja';
+
+  const head = element('div', undefined, 'adv-head');
+  const tagText = step === 0
+    ? (isJa ? 'ご挨拶' : '欢迎审阅')
+    : `${isJa ? '使い方' : '快速指引'} ${step}/3`;
+  head.append(element('span', tagText, 'adv-step-tag'));
+
+  const langRow = element('div', undefined, 'adv-lang-row');
+  for (const [lk, ll] of [['ja', '日本語'], ['zh', '中文']]) {
+    const lb = button(ll, () => {
+      state.thesisLang = lk;
+      render();
+      openAdvisorModal(step);
+    }, 'btn sm');
+    lb.setAttribute('aria-pressed', String(lang === lk));
+    langRow.append(lb);
+  }
+  head.append(langRow);
+
+  const title = element('h2', '', 'adv-title');
+  title.id = 'advisorTitle';
+  const body = element('p', '', 'adv-body');
+  const demo = element('div', undefined, 'adv-demo');
+  const actions = element('div', undefined, 'adv-actions');
+
+  if (step === 0) {
+    title.textContent = isJa
+      ? '張先生、お忙しい中ご覧いただきありがとうございます'
+      : '张老师，感谢您在百忙之中审阅';
+    body.textContent = isJa
+      ? '修士論文草稿のオンライン閲覧・添削ページです。ご記入いただいた注釈や評価はリアルタイムで自動保存・共有されます。'
+      : '这是修士论文初稿的在线审阅页面。您的批注、划线与评分都会自动实时同步，无需手动保存或发送文件。';
+    const startGuide = button(isJa ? '使い方を見る（3ステップ）' : '3 步快速指引', () => openAdvisorModal(1), 'btn primary');
+    const subRow = element('div', undefined, 'adv-sub-actions');
+    subRow.append(
+      button(isJa ? '5分要約から読む' : '直接读 5 分钟版', () => finishAdvisorGuide('5m'), 'btn'),
+      button(isJa ? '全文から読む' : '直接读全文', () => finishAdvisorGuide('full'), 'btn')
+    );
+    actions.append(startGuide, subRow);
+    modal.replaceChildren(head, title, body, actions);
+  } else {
+    if (step === 1) {
+      title.textContent = isJa ? '1. バージョンと言語を切り替える' : '1. 切换阅读版本与语言';
+      body.textContent = isJa
+        ? 'まず「5分」で全体構成をつかみ、必要に応じて「全文」へお進みください。画面上部のバーでいつでも切り替えられます。'
+        : '建议先看「5分」了解全篇脉络，再切到「全文」细阅。顶部栏可随时切换版本与中日语言。';
+      const r1 = element('div', undefined, 'adv-demo-row');
+      r1.append(element('span', '30秒 | 5分 | 全文', 'adv-chip sel'), element('span', isJa ? '要約と全文をワンタップ切替' : '一键切换概要与全文'));
+      const r2 = element('div', undefined, 'adv-demo-row');
+      r2.append(element('span', '日本語 / 中文', 'adv-chip'), element('span', isJa ? 'いつでも表示言語を変更可' : '随时切换日语与中文'));
+      demo.append(r1, r2);
+    } else if (step === 2) {
+      title.textContent = isJa ? '2. 注釈・ハイライト・段落評価' : '2. 划线、批注与段落评分';
+      body.textContent = isJa
+        ? '気になった箇所には、文章の中で直接コメントを残せます。'
+        : '看到需要修改或讨论的地方，可直接留在对应句子或段落中。';
+      const r1 = element('div', undefined, 'adv-demo-row');
+      r1.append(element('span', isJa ? '✎ 划线标注' : '✎ 划线标注', 'adv-chip sel'), element('span', isJa ? '文字を選択して上部ボタンをタップ' : '选中文字后点顶部按钮划线'));
+      const r2 = element('div', undefined, 'adv-demo-row');
+      r2.append(element('span', '+ [ ]', 'adv-chip'), element('span', isJa ? '段落末尾のボタンで句内メモを追加' : '点段落末尾按钮直接写批注'));
+      const r3 = element('div', undefined, 'adv-demo-row');
+      r3.append(element('span', '1 – 5', 'adv-chip'), element('span', isJa ? '見直しが必要な段落にスコアを記録' : '给需重点修改的段落打分'));
+      demo.append(r1, r2, r3);
+    } else {
+      title.textContent = isJa ? '3. 自動でリアルタイム共有されます' : '3. 自动保存与实时同步';
+      body.textContent = isJa
+        ? '先生の添削は専用のバッジで表示され、著者の画面に即座に反映されます。保存や送信の手間はありません。'
+        : '您的所有批注都会带有专属标识并实时同步到作者端，无需导出或发送。需要时可在 ☰ 的「使用指南」再次查看。';
+      const r1 = element('div', undefined, 'adv-demo-row');
+      r1.append(element('span', isJa ? '指導教員' : '导师', 'adv-chip adv'), element('span', isJa ? 'ご本人のみ編集・削除でき安全です' : '与作者记录分色区分，互不覆盖'));
+      const r2 = element('div', undefined, 'adv-demo-row');
+      r2.append(element('span', isJa ? '● リアルタイム同期' : '● 已实时同步', 'adv-chip'), element('span', isJa ? '☰ メニューの「使い方」で再表示可' : '点击 ☰ 内「使用指南」可随时重看'));
+      demo.append(r1, r2);
+    }
+    const dots = element('div', undefined, 'adv-dots');
+    for (let i = 1; i <= 3; i++) dots.append(element('span', '', 'adv-dot' + (i === step ? ' active' : '')));
+    const row = element('div', undefined, 'adv-actions-row');
+    row.append(
+      button(isJa ? 'スキップ' : '跳过', () => finishAdvisorGuide('5m'), 'btn sm'),
+      button(isJa ? '戻る' : '上一步', () => openAdvisorModal(step - 1), 'btn sm')
+    );
+    if (step < 3) {
+      row.append(button(isJa ? '次へ' : '下一步', () => openAdvisorModal(step + 1), 'btn primary'));
+    } else {
+      row.append(button(isJa ? '5分要約を読む' : '从 5 分钟版开始', () => finishAdvisorGuide('5m'), 'btn primary'));
+      row.append(button(isJa ? '全文を読む' : '进入全文', () => finishAdvisorGuide('full'), 'btn'));
+    }
+    actions.append(row);
+    modal.replaceChildren(head, title, body, demo, dots, actions);
+  }
+  if (!modal.open) modal.showModal();
 }
 
 async function unlockSlot(kek, envelope) {
@@ -1786,7 +1982,8 @@ function resetReader() {
   $('selAction').hidden = true;
   clearTimeout(noticeTimer);
   if ($('deleteDialog').open) $('deleteDialog').close();
-  for (const id of ['thesisPane', 'memoPane', 'menuDrawer', 'notice']) $(id).replaceChildren();
+  if ($('advisorModal')?.open) $('advisorModal').close();
+  for (const id of ['topBar', 'thesisPane', 'memoPane', 'menuDrawer', 'notice']) $(id)?.replaceChildren();
   $('pwdInput').value = '';
   $('pwdInput').removeAttribute('aria-invalid');
   $('unlockError').textContent = '';
@@ -1821,6 +2018,19 @@ function openReader(data, slot = null) {
   }
   prefs = readPrefs();
   ensureFullPrefs();
+  let hasSavedPrefs = false;
+  try { hasSavedPrefs = Boolean(localStorage.getItem(storeKeys.prefs)); } catch (_) {}
+  if (isAdvisor()) {
+    state.thesisVersion = '5m';
+    if (!hasSavedPrefs) {
+      prefs.adhdMode = 'off';
+      prefs.backboneMode = false;
+      prefs.editMode = false;
+      prefs.showVersionDiff = false;
+    }
+  } else {
+    state.thesisVersion = 'full';
+  }
   applyFontSize(prefs.fontSize);
   document.title = data.meta.ja.title + ' — 修士論文';
   $('lockScreen').hidden = true;
@@ -1828,6 +2038,7 @@ function openReader(data, slot = null) {
   render();
   warmOfflineCache(false);
   if (offlineCipher) announce('オフラインキャッシュで開きました');
+  if (isAdvisor() && !advisorGuideSeen()) openAdvisorModal(0);
 }
 
 $('showPassword').addEventListener('click', () => passwordVisible($('pwdInput').type === 'password'));
@@ -1887,10 +2098,6 @@ $('unlockForm').addEventListener('submit', async event => {
   }
 });
 
-$('menuBtn').addEventListener('click', () => {
-  if ($('menuDrawer').hidden) openDrawer();
-  else closeDrawer();
-});
 $('drawerBackdrop').addEventListener('click', closeDrawer);
 
 async function restoreSession() {
@@ -1924,12 +2131,18 @@ async function restoreSession() {
   }
 }
 
-/* Subtle floating button fades down on deep scroll so it stays out of the way */
+/* Auto-hide top bar on scroll down; reveal smoothly on scroll up or near top */
 window.addEventListener('scroll', () => {
   if (scrollTick || !payload) return;
   scrollTick = true;
   requestAnimationFrame(() => {
-    $('menuBtn').classList.toggle('recessed', window.scrollY > 80);
+    const y = window.scrollY;
+    const bar = $('topBar');
+    if (bar && $('menuDrawer').hidden) {
+      if (y < 40 || y < lastScrollY - 4) bar.classList.remove('recessed');
+      else if (y > 80 && y > lastScrollY + 4) bar.classList.add('recessed');
+    }
+    lastScrollY = y;
     scrollTick = false;
   });
 }, {passive: true});
@@ -2154,214 +2367,87 @@ function activeStatLabel() {
   return bodyCount.toLocaleString() + ' 字';
 }
 
-/* Secondary menu drawer (contains all controls so main view stays calm & uncluttered) */
-function renderDrawer() {
-  if (!payload) return;
-  const drawer = $('menuDrawer');
+/* Compact primary top bar: frequent actions one tap away, zero clutter */
+function renderTopBar() {
+  const bar = $('topBar');
+  if (!bar || !payload) return;
   const lang = state.thesisLang;
+  const isJa = lang === 'ja';
   const version = state.thesisVersion;
   const memoCount = notes.filter(n => !n.resolved).length + highlights.length;
-  const isDark = document.documentElement.dataset.theme === 'dark';
 
-  const top = element('div', undefined, 'drawer-top');
-  const titleWrap = element('div', undefined, 'seg');
-  titleWrap.append(
-    element('strong', lang === 'zh' ? '阅读菜单' : 'メニュー'),
-    element('span', activeStatLabel(), 'metric-pill')
-  );
-  const closeBtn = button('✕', closeDrawer, 'icon-btn');
-  closeBtn.setAttribute('aria-label', '閉じる');
-  top.append(titleWrap, closeBtn);
-
-  // 1. View & Versions
-  const vSec = element('div', undefined, 'drawer-sec');
-  vSec.append(element('div', lang === 'zh' ? '页面与版本' : '表示・バージョン', 'drawer-label'));
-  const vSeg = element('div', undefined, 'seg');
-  const thesisViewBtn = button(lang === 'zh' ? '论文正文' : '論文', () => {
-    view = 'thesis';
-    render();
-    closeDrawer();
-  });
-  thesisViewBtn.setAttribute('aria-pressed', String(view === 'thesis'));
-  const memoViewBtn = button((lang === 'zh' ? '标注与存档' : 'メモ・保存') + ` (${memoCount})`, () => {
-    view = 'memo';
-    render();
-    closeDrawer();
-  });
-  memoViewBtn.id = 'memoTab';
-  memoViewBtn.setAttribute('aria-pressed', String(view === 'memo'));
-  vSeg.append(thesisViewBtn, memoViewBtn);
-  vSec.append(vSeg);
-
-  const verSeg = element('div', undefined, 'seg');
+  const inner = element('div', undefined, 'top-bar-inner');
+  const verGroup = element('div', undefined, 'top-group');
   for (const [k, obj] of Object.entries(THESIS_VERSIONS)) {
     const b = button(obj.label, () => {
       view = 'thesis';
       state.thesisVersion = k;
       render();
-      renderDrawer();
-    });
+      window.scrollTo(0, 0);
+    }, 'top-btn');
     b.id = 'version-' + k;
     b.setAttribute('aria-pressed', String(view === 'thesis' && version === k));
-    verSeg.append(b);
-  }
-  const jaBtn = button('日本語', () => {
-    state.thesisLang = 'ja';
-    render();
-    renderDrawer();
-  });
-  jaBtn.dataset.lang = 'ja';
-  jaBtn.setAttribute('aria-pressed', String(lang === 'ja'));
-  const zhBtn = button('中文', () => {
-    state.thesisLang = 'zh';
-    render();
-    renderDrawer();
-  });
-  zhBtn.dataset.lang = 'zh';
-  zhBtn.setAttribute('aria-pressed', String(lang === 'zh'));
-  verSeg.append(jaBtn, zhBtn);
-  vSec.append(verSeg);
-
-  if (availableFullVersions().length > 1) {
-    const fvSeg = element('div', undefined, 'seg');
-    const uni = uniformFullVer();
-    const presets = payload.fullVersions.presets || {};
-    for (const fk of availableFullVersions()) {
-      const fLabel = presets[fk]?.[lang]?.short || fk;
-      const fb = button(fLabel, () => {
-        setAllFullPreset(fk);
-        view = 'thesis';
-        state.thesisVersion = 'full';
-        renderDrawer();
-      });
-      fb.id = 'drawer-full-' + fk;
-      fb.setAttribute('aria-pressed', String(uni === fk));
-      fvSeg.append(fb);
-    }
-    vSec.append(fvSeg);
+    verGroup.append(b);
   }
 
-  // 2. Typography & Dark Mode & ADHD Reading Mode
-  const readSec = element('div', undefined, 'drawer-sec');
-  readSec.append(element('div', lang === 'zh' ? '阅读舒适度（字号 / 配色 / ADHD 句内结构着色）' : '表示調整（文字サイズ・配色・ADHD 構造着色）', 'drawer-label'));
-  const typoSeg = element('div', undefined, 'seg');
-  typoSeg.append(
-    button('A−', () => { applyFontSize(prefs.fontSize - 1); savePrefs(); renderDrawer(); }),
-    element('span', prefs.fontSize + 'px', 'metric-pill'),
-    button('A+', () => { applyFontSize(prefs.fontSize + 1); savePrefs(); renderDrawer(); }),
-    button(isDark ? '☀️ 浅色' : '🌙 深色', () => {
-      const next = isDark ? 'light' : 'dark';
-      try { localStorage.setItem(storeKeys.theme, next); } catch (_) {}
-      applyTheme(next);
-      renderDrawer();
-    })
+  const utilGroup = element('div', undefined, 'top-group');
+  const langBtn = button(isJa ? '中文' : '日本語', () => {
+    state.thesisLang = isJa ? 'zh' : 'ja';
+    render();
+  }, 'top-btn');
+  langBtn.id = 'langToggle';
+  langBtn.dataset.lang = isJa ? 'zh' : 'ja';
+  langBtn.setAttribute('aria-label', isJa ? '中国語に切り替え' : '切换为日语');
+
+  const memoBtn = button(isJa ? '注釈' : '批注', () => {
+    view = view === 'memo' ? 'thesis' : 'memo';
+    render();
+    window.scrollTo(0, 0);
+  }, 'top-btn');
+  memoBtn.id = 'memoTab';
+  memoBtn.setAttribute('aria-pressed', String(view === 'memo'));
+  memoBtn.append(element('span', ` (${memoCount})`, 'top-count'));
+
+  const menuBtn = button('☰', () => {
+    if ($('menuDrawer').hidden) openDrawer();
+    else closeDrawer();
+  }, 'top-btn icon');
+  menuBtn.id = 'menuBtn';
+  menuBtn.setAttribute('aria-label', isJa ? 'メニューを開く' : '打开菜单');
+  menuBtn.setAttribute('aria-controls', 'menuDrawer');
+  menuBtn.setAttribute('aria-expanded', String(!$('menuDrawer').hidden));
+
+  utilGroup.append(langBtn, memoBtn, element('span', undefined, 'top-sep'), menuBtn);
+  inner.append(verGroup, utilGroup);
+  bar.replaceChildren(inner);
+}
+
+/* Streamlined slide-over drawer: Directory + Appearance + collapsed More options + Footer */
+function renderDrawer() {
+  if (!payload) return;
+  const drawer = $('menuDrawer');
+  const lang = state.thesisLang;
+  const isJa = lang === 'ja';
+  const version = state.thesisVersion;
+  const isDark = document.documentElement.dataset.theme === 'dark';
+
+  const top = element('div', undefined, 'drawer-top');
+  const titleWrap = element('div', undefined, 'seg');
+  titleWrap.append(
+    element('strong', isJa ? '目次・設定' : '目录与设置'),
+    element('span', activeStatLabel(), 'metric-pill')
   );
-  readSec.append(typoSeg);
+  const closeBtn = button('✕', closeDrawer, 'icon-btn');
+  closeBtn.setAttribute('aria-label', isJa ? '閉じる' : '关闭');
+  top.append(titleWrap, closeBtn);
 
-  const adhdSeg = element('div', undefined, 'seg');
-  const adhdOpts = [
-    ['struct', lang === 'zh' ? 'ADHD 结构分色' : 'ADHD 構造分色'],
-    ['alt', lang === 'zh' ? '交替句底' : '交互行色'],
-    ['off', lang === 'zh' ? '关闭着色' : '着色なし'],
-  ];
-  for (const [mKey, mLbl] of adhdOpts) {
-    const ab = button(mLbl, () => {
-      prefs.adhdMode = mKey;
-      savePrefs();
-      render();
-      renderDrawer();
-    });
-    ab.setAttribute('aria-pressed', String(prefs.adhdMode === mKey));
-    adhdSeg.append(ab);
-  }
-  readSec.append(adhdSeg);
-  if (version === 'full') readSec.append(backboneToggle(lang, prefs.backboneMode, toggleBackbone));
-
-  // 3. Edit & Linkage (only show 5-minute preset buttons when multiple presets exist)
-  const flowSec = element('div', undefined, 'drawer-sec');
-  flowSec.append(element('div', lang === 'zh' ? '编辑与联动' : '編集・連動', 'drawer-label'));
-  const flowSeg = element('div', undefined, 'seg');
-  const presetEntries = Object.entries(payload.fiveMin.presets || {});
-  if (presetEntries.length > 1) {
-    const curSet = new Set(Object.values(prefs.fiveMin));
-    const uniform = curSet.size === 1 ? [...curSet][0] : null;
-    for (const [pk, labels] of presetEntries) {
-      const pb = button(labels[lang].short, () => {
-        setAllFiveMinPreset(pk);
-        renderDrawer();
-      });
-      pb.setAttribute('aria-pressed', String(uniform === pk));
-      flowSeg.append(pb);
-    }
-  }
-  const linkBtn = button(lang === 'zh' ? '联动' : '連動', () => {
-    prefs.linkage = !prefs.linkage;
-    savePrefs();
-    render();
-    renderDrawer();
-  });
-  linkBtn.setAttribute('aria-pressed', String(prefs.linkage));
-  const editBtn = button(lang === 'zh' ? '段落编辑' : '段落編集', () => {
-    prefs.editMode = !prefs.editMode;
-    savePrefs();
-    render();
-    renderDrawer();
-  });
-  editBtn.setAttribute('aria-pressed', String(prefs.editMode));
-  flowSeg.append(linkBtn, editBtn);
-  flowSec.append(flowSeg);
-
-  // 4. Logic Chains (inside secondary drawer — NOT cluttering main article!)
-  const chainSec = element('div', undefined, 'drawer-sec');
-  chainSec.append(element('div', lang === 'zh' ? '全篇与当前章逻辑链条' : '全体・章別論理鎖', 'drawer-label'));
-  const cSeg = element('div', undefined, 'seg');
-  const logicChains = payload.readingAids?.logicChains || {};
-  for (const tr of Object.values(logicChains)) {
-    const tb = button(tr.label[lang], () => {
-      prefs.logicTrack = tr.id;
-      savePrefs();
-      renderDrawer();
-    });
-    tb.setAttribute('aria-pressed', String(prefs.logicTrack === tr.id));
-    cSeg.append(tb);
-  }
-  chainSec.append(cSeg);
-  const activeTrack = logicChains[prefs.logicTrack];
-  if (activeTrack) {
-    const gRow = element('div', undefined, 'chain-list');
-    activeTrack.globalNodes.forEach((node, idx) => {
-      if (idx > 0) gRow.append(element('span', '→', 'chain-arrow'));
-      gRow.append(button(node[lang], () => {
-        view = 'thesis';
-        state.thesisVersion = 'full';
-        chapter = node.ch;
-        render();
-        closeDrawer();
-        window.scrollTo(0, 0);
-      }, 'chain-node' + (chapter === node.ch ? ' current' : '')));
-    });
-    chainSec.append(gRow);
-    const chKey = chapter === 'all' ? 'ch01' : chapter;
-    const chNodes = activeTrack.byChapter?.[chKey]?.[lang] || [];
-    if (chNodes.length) {
-      const cRow = element('div', undefined, 'chain-list');
-      cRow.append(element('span', chKey.toUpperCase() + ':', 'drawer-label'));
-      chNodes.forEach((step, idx) => {
-        if (idx > 0) cRow.append(element('span', '→', 'chain-arrow'));
-        cRow.append(element('span', step, 'chain-node'));
-      });
-      chainSec.append(cRow);
-    }
-  }
-
-  // 5. Chapter Navigation + Search + Lock
+  // 1. Search & Chapters
   const navSec = element('div', undefined, 'drawer-sec');
-  navSec.append(element('div', lang === 'zh' ? '章节跳转与搜索' : '章移動・検索', 'drawer-label'));
   const searchInput = document.createElement('input');
   searchInput.id = 'search';
   searchInput.type = 'search';
-  searchInput.placeholder = lang === 'zh' ? '全文关键词搜索…' : '検索…';
-  searchInput.setAttribute('aria-label', lang === 'zh' ? '全文搜索' : '全文検索');
+  searchInput.placeholder = isJa ? 'キーワード検索…' : '搜索关键词…';
+  searchInput.setAttribute('aria-label', isJa ? '全文検索' : '全文搜索');
   searchInput.value = searchQuery;
   searchInput.addEventListener('input', () => {
     searchQuery = searchInput.value;
@@ -2380,11 +2466,11 @@ function renderDrawer() {
   const chListWrap = element('div', undefined, 'drawer-chapters');
   const chList = activeChaptersFor(lang);
   const totalChChars = chList.reduce((acc, c) => acc + c.chars, 0);
-  const showTag = availableFullVersions().length > 1;
-  const allItem = {id: 'all', title: lang === 'zh' ? '全章通读' : '全章通し読み', chars: totalChChars};
+  const showTag = !isAdvisor() && prefs.showVersionDiff && availableFullVersions().length > 1;
+  const allItem = {id: 'all', title: isJa ? '全章通し読み' : '全章通读', chars: totalChChars};
   for (const item of [allItem, ...chList]) {
     const tag = (showTag && item.id !== 'all') ? ` [${activeFullVer(item.id)}]` : '';
-    const cb = button(`${item.title}${tag} (${item.chars.toLocaleString()})`, () => {
+    const cb = button(`${item.title}${tag}`, () => {
       view = 'thesis';
       state.thesisVersion = 'full';
       chapter = item.id;
@@ -2395,34 +2481,189 @@ function renderDrawer() {
     if (view === 'thesis' && version === 'full' && chapter === item.id) {
       cb.setAttribute('aria-current', 'true');
     }
-    if (item.id !== 'all') cb.append(ratingPill(item, lang));
+    if (item.id !== 'all') {
+      const hasScore = chapterPassages(item).some(({pid}) => ratings[pid] || (isSyncActive() && ratingsByRole[otherRole()]?.[pid]));
+      if (hasScore) cb.append(ratingPill(item, lang));
+    }
     chListWrap.append(cb);
   }
   navSec.append(chListWrap);
 
-  const footSeg = element('div', undefined, 'seg');
-  const quickExportArchiveBtn = button(lang === 'zh' ? '导出存档 (.json)' : 'アーカイブ保存 (.json)', () => {
-    downloadFile(exportArchiveJson(), 'thesis-archive.json', 'application/json;charset=utf-8');
-  }, 'btn');
-  quickExportArchiveBtn.id = 'quickExportArchiveBtn';
-  const lockBtn = button(lang === 'zh' ? '锁定退出' : 'ロック', () => {
+  // 2. Appearance (Font size + Dark mode in one clean row)
+  const readSec = element('div', undefined, 'drawer-sec');
+  readSec.append(element('div', isJa ? '表示' : '显示', 'drawer-label'));
+  const typoSeg = element('div', undefined, 'seg');
+  typoSeg.append(
+    button('A−', () => { applyFontSize(prefs.fontSize - 1); savePrefs(); renderDrawer(); }),
+    element('span', prefs.fontSize + 'px', 'metric-pill'),
+    button('A+', () => { applyFontSize(prefs.fontSize + 1); savePrefs(); renderDrawer(); }),
+    button(isDark ? (isJa ? '☀️ ライト' : '☀️ 浅色') : (isJa ? '🌙 ダーク' : '🌙 深色'), () => {
+      const next = isDark ? 'light' : 'dark';
+      try { localStorage.setItem(storeKeys.theme, next); } catch (_) {}
+      applyTheme(next);
+      renderDrawer();
+    })
+  );
+  readSec.append(typoSeg);
+
+  // 3. Collapsed Advanced / Author Options
+  const more = document.createElement('details');
+  more.className = 'drawer-more';
+  more.append(element('summary', isJa ? '詳細設定' : '更多选项'));
+  const moreBody = element('div', undefined, 'drawer-more-body');
+
+  const aidSec = element('div', undefined, 'drawer-sec');
+  aidSec.append(element('div', isJa ? '読解補助' : '阅读辅助', 'drawer-label'));
+  const aidRow = element('div', undefined, 'seg');
+  if (version === 'full') aidRow.append(backboneToggle(lang, prefs.backboneMode, toggleBackbone));
+  const adhdOpts = [
+    ['off', isJa ? '着色なし' : '关闭着色'],
+    ['struct', isJa ? '構造分色' : '结构分色'],
+    ['alt', isJa ? '交互行色' : '交替句底'],
+  ];
+  for (const [mKey, mLbl] of adhdOpts) {
+    const ab = button(mLbl, () => {
+      prefs.adhdMode = mKey;
+      savePrefs();
+      render();
+      renderDrawer();
+    }, 'btn sm');
+    ab.setAttribute('aria-pressed', String(prefs.adhdMode === mKey));
+    aidRow.append(ab);
+  }
+  aidSec.append(aidRow);
+  moreBody.append(aidSec);
+
+  if (!isAdvisor()) {
+    const authorSec = element('div', undefined, 'drawer-sec');
+    authorSec.append(element('div', isJa ? '著者オプション' : '作者选项', 'drawer-label'));
+    const authorRow = element('div', undefined, 'seg');
+    const editBtn = button(isJa ? '段落編集' : '段落编辑', () => {
+      prefs.editMode = !prefs.editMode;
+      savePrefs();
+      render();
+      renderDrawer();
+    }, 'btn sm');
+    editBtn.setAttribute('aria-pressed', String(prefs.editMode));
+    authorRow.append(editBtn);
+
+    if (availableFullVersions().length > 1) {
+      const diffBtn = button(isJa ? '草稿比較 (v1/v2)' : '草稿对比 (v1/v2)', () => {
+        prefs.showVersionDiff = !prefs.showVersionDiff;
+        savePrefs();
+        render();
+        renderDrawer();
+      }, 'btn sm');
+      diffBtn.setAttribute('aria-pressed', String(prefs.showVersionDiff));
+      authorRow.append(diffBtn);
+    }
+    authorSec.append(authorRow);
+
+    if (prefs.showVersionDiff && availableFullVersions().length > 1) {
+      const fvSeg = element('div', undefined, 'seg');
+      const uni = uniformFullVer();
+      const presets = payload.fullVersions.presets || {};
+      for (const fk of availableFullVersions()) {
+        const fLabel = presets[fk]?.[lang]?.short || fk;
+        const fb = button(fLabel, () => {
+          setAllFullPreset(fk);
+          view = 'thesis';
+          state.thesisVersion = 'full';
+          renderDrawer();
+        }, 'btn sm');
+        fb.id = 'drawer-full-' + fk;
+        fb.setAttribute('aria-pressed', String(uni === fk));
+        fvSeg.append(fb);
+      }
+      const linkBtn = button(isJa ? '連動' : '联动', () => {
+        prefs.linkage = !prefs.linkage;
+        savePrefs();
+        render();
+        renderDrawer();
+      }, 'btn sm');
+      linkBtn.setAttribute('aria-pressed', String(prefs.linkage));
+      fvSeg.append(linkBtn);
+      authorSec.append(fvSeg);
+    }
+    moreBody.append(authorSec);
+
+    const logicChains = payload.readingAids?.logicChains || {};
+    if (Object.keys(logicChains).length) {
+      const chainSec = element('div', undefined, 'drawer-sec');
+      chainSec.append(element('div', isJa ? '論理鎖' : '逻辑链条', 'drawer-label'));
+      const cSeg = element('div', undefined, 'seg');
+      for (const tr of Object.values(logicChains)) {
+        const tb = button(tr.label[lang], () => {
+          prefs.logicTrack = tr.id;
+          savePrefs();
+          more.open = true;
+          renderDrawer();
+        }, 'btn sm');
+        tb.setAttribute('aria-pressed', String(prefs.logicTrack === tr.id));
+        cSeg.append(tb);
+      }
+      chainSec.append(cSeg);
+      const activeTrack = logicChains[prefs.logicTrack];
+      if (activeTrack) {
+        const gRow = element('div', undefined, 'chain-list');
+        activeTrack.globalNodes.forEach((node, idx) => {
+          if (idx > 0) gRow.append(element('span', '→', 'chain-arrow'));
+          gRow.append(button(node[lang], () => {
+            view = 'thesis';
+            state.thesisVersion = 'full';
+            chapter = node.ch;
+            render();
+            closeDrawer();
+            window.scrollTo(0, 0);
+          }, 'chain-node' + (chapter === node.ch ? ' current' : '')));
+        });
+        chainSec.append(gRow);
+      }
+      moreBody.append(chainSec);
+    }
+  }
+
+  const dataSec = element('div', undefined, 'drawer-sec');
+  dataSec.append(element('div', isJa ? '保存・キャッシュ' : '备份与缓存', 'drawer-label'));
+  const dataRow = element('div', undefined, 'seg');
+  dataRow.append(
+    button(isJa ? 'Markdown 保存' : '导出 Markdown', () => downloadFile(exportMarkdown(), 'review-memos.md', 'text/markdown;charset=utf-8'), 'btn sm'),
+    button(isJa ? 'JSON 保存' : '导出存档 (.json)', () => downloadFile(exportArchiveJson(), 'thesis-archive.json', 'application/json;charset=utf-8'), 'btn sm')
+  );
+  dataRow.lastElementChild.id = 'quickExportArchiveBtn';
+  if (!isAdvisor()) {
+    dataRow.append(button(isJa ? 'JSON 復元' : '恢复存档', () => $('importInput').click(), 'btn sm'));
+  }
+  dataRow.append(button(isJa ? 'キャッシュ更新' : '更新离线缓存', () => warmOfflineCache(true), 'btn sm'));
+  dataSec.append(dataRow);
+  moreBody.append(dataSec);
+  more.append(moreBody);
+
+  // 4. Footer
+  const footSeg = element('div', undefined, 'drawer-foot');
+  const syncPill = element('span', syncStatusText(lang), 'metric-pill sync-pill');
+  syncPill.dataset.state = !isSyncActive() ? 'local' : (!navigator.onLine ? 'syncing' : syncState);
+  footSeg.append(syncPill);
+  if (isSyncActive()) footSeg.append(makeRoleBadge(myRole(), lang));
+  if (isAdvisor()) {
+    const guideBtn = button(isJa ? '? 使い方' : '? 使用指南', () => openAdvisorModal(0), 'btn sm');
+    guideBtn.id = 'advisorGuideBtn';
+    footSeg.append(guideBtn);
+  }
+  const lockBtn = button(isJa ? 'ロック' : '锁定退出', () => {
     sessionForget();
     resetReader();
     $('pwdInput').focus();
-  }, 'btn danger');
+  }, 'btn sm danger');
   lockBtn.id = 'lockBtn';
-  const syncPill = element('span', syncStatusText(lang), 'metric-pill sync-pill');
-  syncPill.dataset.state = !isSyncActive() ? 'local' : (!navigator.onLine ? 'syncing' : syncState);
-  const remPill = element('span', deviceRemembered() ? (lang === 'zh' ? '免密已记住' : '端末記憶済') : (lang === 'zh' ? '单次解锁' : '今回のみ'), 'metric-pill');
-  footSeg.append(quickExportArchiveBtn, lockBtn, syncPill);
-  if (isSyncActive()) footSeg.append(makeRoleBadge(myRole(), lang));
-  footSeg.append(remPill);
+  footSeg.append(lockBtn);
 
-  drawer.replaceChildren(top, vSec, readSec, flowSec, chainSec, navSec, footSeg);
+  drawer.replaceChildren(top, navSec, readSec, more, footSeg);
 }
 
 function render() {
   if (!payload) return;
+  renderTopBar();
   $('thesisPane').hidden = view !== 'thesis';
   $('memoPane').hidden = view !== 'memo';
   if (view === 'thesis') {
@@ -3133,10 +3374,12 @@ function renderThesis() {
           ctrls.append(vb);
         }
       }
-      const editBtn = button('✎', () => openFiveMinSectionEditor(box, seg, lang, ver, bodyWrap), 'btn sm');
-      editBtn.title = lang === 'zh' ? '直接编辑此段' : 'この節を直接編集';
-      ctrls.append(editBtn);
-      head.append(ctrls);
+      if (!isAdvisor()) {
+        const editBtn = button('✎', () => openFiveMinSectionEditor(box, seg, lang, ver, bodyWrap), 'btn sm');
+        editBtn.title = lang === 'zh' ? '直接编辑此段' : 'この節を直接編集';
+        ctrls.append(editBtn);
+      }
+      if (ctrls.children.length) head.append(ctrls);
       box.append(head);
 
       const bodyWrap = element('div', undefined, 'fm-body');
@@ -3152,11 +3395,12 @@ function renderThesis() {
     }
   } else {
     const availFull = availableFullVersions();
+    const showVerDiff = !isAdvisor() && prefs.showVersionDiff && availFull.length > 1;
     const chList = activeChaptersFor(lang);
     const items = chList.filter(c => chapter === 'all' || c.id === chapter);
-    const topBar = element('div', undefined, 'full-ver-bar');
-    const vCtrls = element('div', undefined, 'fm-controls');
-    if (availFull.length > 1) {
+    const topBar = element('div', undefined, 'full-util-bar');
+    if (showVerDiff) {
+      const vCtrls = element('div', undefined, 'fm-controls');
       const uni = uniformFullVer();
       const presets = payload.fullVersions.presets || {};
       for (const fk of availFull) {
@@ -3171,18 +3415,13 @@ function renderThesis() {
         render();
       }, 'btn sm');
       linkPill.setAttribute('aria-pressed', String(prefs.linkage));
-      const langPill = button(lang === 'zh' ? '日本語' : '中文', () => {
-        state.thesisLang = lang === 'zh' ? 'ja' : 'zh';
-        render();
-      }, 'btn sm');
-      vCtrls.append(linkPill, langPill);
+      vCtrls.append(linkPill);
       topBar.append(vCtrls);
     }
     const shownChars = items.filter(c => c.id !== 'ch99').reduce((a, c) => a + c.chars, 0)
       || items.reduce((a, c) => a + c.chars, 0);
     const readingControls = element('div', undefined, 'rating-controls');
-    readingControls.append(backboneToggle(lang, prefs.backboneMode, toggleBackbone),
-      buildRatingFilter(lang, paper));
+    readingControls.append(buildRatingFilter(lang, paper));
     if (isSyncActive()) readingControls.append(buildRoleFilter(lang));
     topBar.append(readingControls, element('span', shownChars.toLocaleString() + ' 字', 'metric-pill'));
     const empty = element('p', lang === 'zh' ? '没有符合条件的段落' : '該当する段落はありません', 'empty-state rating-empty');
@@ -3198,7 +3437,7 @@ function renderThesis() {
       readingByChapter.set(item.id, {phrases, references: chapterReferences(item.id, lang)});
       const anchorH1 = sec.querySelector('h1');
       const chBar = element('div', undefined, 'ch-ver-head');
-      if (availFull.length > 1) {
+      if (showVerDiff) {
         const chVer = activeFullVer(item.id);
         const chCtrls = element('div', undefined, 'fm-controls');
         for (const fk of availFull) {
@@ -3212,8 +3451,10 @@ function renderThesis() {
       chBar.append(ratingPill(item, lang));
       if (anchorH1) anchorH1.after(chBar);
       else sec.prepend(chBar);
-      const strip = backboneStrip(steps, lang);
-      if (strip) chBar.after(strip);
+      if (prefs.backboneMode) {
+        const strip = backboneStrip(steps, lang);
+        if (strip) chBar.after(strip);
+      }
       paper.append(sec);
     }
     headings = chapter === 'all'
@@ -3226,7 +3467,7 @@ function renderThesis() {
 
   layout.append(paper);
   addToc(layout, paper, headings, lang === 'zh' ? '目录' : '目次', !summary30);
-  decorateBlocks(paper, isFull && prefs.editMode, readingByChapter);
+  decorateBlocks(paper, isFull && prefs.editMode && !isAdvisor(), readingByChapter);
   if (isFull) applyRatingFilter(paper);
 
   for (const table of paper.querySelectorAll('.table-wrap')) {
@@ -3558,26 +3799,31 @@ function renderRatingMemo(pane, lang) {
 
 function renderMemo(focusTarget) {
   const pane = $('memoPane');
+  const lang = state.thesisLang;
+  const isJa = lang === 'ja';
+  const tabs = isJa ? memoTabsJa : memoTabs;
+  if (!(memoSubTab in tabs)) memoSubTab = 'notes';
+
   const tools = element('div', undefined, 'memo-tools');
-  const backBtn = button('← 本文へ', () => { view = 'thesis'; render(); });
+  const backBtn = button(isJa ? '← 本文へ' : '← 返回正文', () => { view = 'thesis'; render(); }, 'btn sm');
   const subSeg = element('div', undefined, 'seg');
-  for (const [key, label] of Object.entries(memoTabs)) {
-    const text = key === 'ratings' && state.thesisLang === 'ja' ? '評価' : label;
-    const b = button(text, () => { memoSubTab = key; renderMemo('memo-' + key); });
+  for (const [key, label] of Object.entries(tabs)) {
+    const b = button(label, () => { memoSubTab = key; renderMemo('memo-' + key); }, 'btn sm');
     b.id = 'memo-' + key;
     b.setAttribute('aria-pressed', String(memoSubTab === key));
     subSeg.append(b);
   }
   tools.append(backBtn, subSeg);
-  if (isSyncActive() && memoSubTab !== 'archive' && memoSubTab !== 'ratings') {
-    tools.append(buildRoleFilter(state.thesisLang));
+  if (isSyncActive() && memoSubTab !== 'ratings') {
+    tools.append(buildRoleFilter(lang));
   }
   pane.replaceChildren(tools);
 
   if (memoSubTab === 'notes') {
+    const filterMap = isJa ? filters : filtersZh;
     const filterSeg = element('div', undefined, 'seg');
-    for (const [name, label] of Object.entries(filters)) {
-      const control = button(label, () => { filter = name; renderMemo('filter-' + name); });
+    for (const [name, label] of Object.entries(filterMap)) {
+      const control = button(label, () => { filter = name; renderMemo('filter-' + name); }, 'btn sm');
       control.id = 'filter-' + name;
       control.setAttribute('aria-pressed', String(filter === name));
       filterSeg.append(control);
@@ -3588,25 +3834,25 @@ function renderMemo(focusTarget) {
       matchesRoleFilter(n.createdByRole) && (filter === 'all' || n.resolved === (filter === 'done')));
     const visibleHls = filter === 'done' ? [] : highlights.filter(h => matchesRoleFilter(h.createdByRole));
     if (!visibleNotes.length && !visibleHls.length) {
-      pane.append(element('p', '注釈・ハイライトはありません', 'empty-state'));
+      pane.append(element('p', isJa ? '注釈・ハイライトはありません' : '暂无批注或划线', 'empty-state'));
     }
     for (const hl of visibleHls) {
       const isAdv = hl.createdByRole === 'advisor';
       const card = element('article', undefined, 'memo-card' + (isAdv ? ' is-advisor' : ''));
       const loc = targetFor(hl.pid);
       const head = element('div', undefined, 'memo-loc');
-      if (isSyncActive()) head.append(makeRoleBadge(hl.createdByRole, state.thesisLang));
-      head.append('ハイライト · ' + loc.label);
+      if (isSyncActive()) head.append(makeRoleBadge(hl.createdByRole, lang));
+      head.append((isJa ? 'ハイライト · ' : '划线 · ') + loc.label);
       card.append(head);
       if (hl.quote) card.append(element('div', '「' + hl.quote + '」', 'memo-quote'));
       if (hl.text) card.append(element('p', '【' + hl.text + '】'));
       const actions = element('div', undefined, 'memo-actions');
-      actions.append(button('本文へ', () => jumpToPid(hl.pid)));
+      actions.append(button(isJa ? '本文へ' : '跳转', () => jumpToPid(hl.pid), 'btn sm'));
       if (canEditRecord(hl.createdByRole)) {
-        actions.append(button('削除', () => {
+        actions.append(button(isJa ? '削除' : '删除', () => {
           pendingDelete = {kind: 'hl', id: hl.id};
           $('deleteDialog').showModal();
-        }, 'btn danger'));
+        }, 'btn sm danger'));
       }
       card.append(actions);
       pane.append(card);
@@ -3616,182 +3862,189 @@ function renderMemo(focusTarget) {
       const card = element('article', undefined, 'memo-card' + (note.resolved ? ' resolved' : '') + (isAdv ? ' is-advisor' : ''));
       const loc = targetFor(note.pid);
       const head = element('div', undefined, 'memo-loc');
-      if (isSyncActive()) head.append(makeRoleBadge(note.createdByRole, state.thesisLang));
+      if (isSyncActive()) head.append(makeRoleBadge(note.createdByRole, lang));
       head.append(loc.label);
       card.append(head);
       if (note.quote) card.append(element('div', '「' + note.quote + '」', 'memo-quote'));
       card.append(element('p', '【' + note.text + '】'));
       const actions = element('div', undefined, 'memo-actions');
-      actions.append(button('本文へ', () => jumpToPid(note.pid)));
+      actions.append(button(isJa ? '本文へ' : '跳转', () => jumpToPid(note.pid), 'btn sm'));
       if (canResolveNote(note)) {
-        const status = button(note.resolved ? '再開' : '対応済にする', () => {
+        const status = button(note.resolved ? (isJa ? '再開' : '重开') : (isJa ? '対応済' : '标为已处理'), () => {
           if (commitNotes(cur => cur.map(it => it.id === note.id ? {...it, resolved: !it.resolved} : it))) {
             renderMemo(status.id);
           }
-        });
+        }, 'btn sm');
         status.id = 'status-' + note.id;
         actions.append(status);
       }
       if (canEditRecord(note.createdByRole)) {
-        actions.append(button('削除', () => {
+        actions.append(button(isJa ? '削除' : '删除', () => {
           pendingDelete = {kind: 'note', id: note.id};
           $('deleteDialog').showModal();
-        }, 'btn danger'));
-      }
-      card.append(actions);
-      pane.append(card);
-    }
-  } else if (memoSubTab === 'history') {
-    const visibleHist = history.filter(item => matchesRoleFilter(item.createdByRole));
-    if (!visibleHist.length) pane.append(element('p', '暂无修改与批注记录', 'empty-state'));
-    for (const item of visibleHist) {
-      const isAdv = item.createdByRole === 'advisor';
-      const card = element('article', undefined, 'memo-card' + (isAdv ? ' is-advisor' : ''));
-      card.dataset.hid = item.id;
-      const tag = HISTORY_KINDS[item.kind] || item.kind;
-      const head = element('div', undefined, 'memo-loc');
-      if (isSyncActive()) head.append(makeRoleBadge(item.createdByRole, state.thesisLang));
-      head.append(`${item.ts} · ${tag} · ${item.label}`);
-      card.append(head);
-      if (item.quote) card.append(element('div', '「' + item.quote + '」', 'memo-quote'));
-      const contentEl = element('p', item.content);
-      card.append(contentEl);
-      const actions = element('div', undefined, 'memo-actions');
-      if (item.targetId && item.targetId !== 'all') {
-        if (item.targetId.startsWith('fm:')) {
-          const [, segId, lang, ver] = item.targetId.split(':');
-          actions.append(button('跳转', () => {
-            state.thesisVersion = '5m';
-            state.thesisLang = lang;
-            prefs.fiveMin[segId] = ver;
-            savePrefs();
-            view = 'thesis';
-            render();
-            jump($('fm-' + segId));
-          }));
-        } else if (/^s[1-6]$/.test(item.targetId)) {
-          actions.append(button('跳转', () => {
-            state.thesisVersion = '5m';
-            view = 'thesis';
-            render();
-            jump($('fm-' + item.targetId));
-          }));
-        } else {
-          actions.append(button('跳转', () => jumpToPid(item.targetId)));
-        }
-      }
-      if (canEditRecord(item.createdByRole)) {
-        actions.append(
-          button('编辑', () => {
-            if (card.querySelector('.inline-edit-box')) return;
-            const box = element('div', undefined, 'inline-edit-box');
-            const ta = document.createElement('textarea');
-            ta.className = 'inline-textarea';
-            ta.rows = 4;
-            ta.value = item.content;
-            ta.setAttribute('aria-label', '编辑记录');
-            const editBtns = element('div', undefined, 'inline-edit-actions');
-            editBtns.append(
-              button('取消', () => { box.replaceWith(contentEl); flushPendingRender(); }, 'btn sm'),
-              button('保存', () => {
-                const val = ta.value.trim();
-                if (!val) return;
-                commitHistory(cur => cur.map(h => h.id === item.id ? {...h, content: val} : h));
-                if (item.refId) {
-                  if (item.kind === 'note_para') commitNotes(cur => cur.map(n => n.id === item.refId ? {...n, text: val} : n));
-                  else if (item.kind === 'note_hl') commitHighlights(cur => cur.map(h => h.id === item.refId ? {...h, text: val} : h));
-                  else if (item.kind === 'edit_para' || item.kind === 'edit_5m') commitEdits(cur => ({...cur, [item.refId]: val}));
-                }
-                remoteRenderPending = false;
-                renderMemo();
-              }, 'btn sm primary')
-            );
-            box.append(ta, editBtns);
-            contentEl.replaceWith(box);
-            ta.focus();
-          }),
-          button('删除', () => {
-            pendingDelete = {kind: 'history', id: item.id};
-            $('deleteDialog').showModal();
-          }, 'btn danger')
-        );
-      }
-      card.append(actions);
-      pane.append(card);
-    }
-  } else if (memoSubTab === 'edits') {
-    const entries = isSyncActive()
-      ? ROLES.filter(r => matchesRoleFilter(r))
-          .flatMap(r => Object.entries(editsByRole[r] || {}).map(([key, val]) => ({role: r, key, val})))
-      : Object.entries(edits).map(([key, val]) => ({role: null, key, val}));
-    if (!entries.length) pane.append(element('p', 'ローカル編集はありません', 'empty-state'));
-    for (const {role: eRole, key, val} of entries) {
-      const isAdv = eRole === 'advisor';
-      const card = element('article', undefined, 'memo-card' + (isAdv ? ' is-advisor' : ''));
-      const head = element('div', undefined, 'memo-loc');
-      if (isSyncActive()) head.append(makeRoleBadge(eRole, state.thesisLang));
-      head.append(key);
-      card.append(head);
-      card.append(element('p', val));
-      const actions = element('div', undefined, 'memo-actions');
-      if (key.startsWith('fm:')) {
-        const [, segId, lang, ver] = key.split(':');
-        actions.append(button('表示', () => {
-          state.thesisVersion = '5m';
-          state.thesisLang = lang;
-          prefs.fiveMin[segId] = ver;
-          savePrefs();
-          view = 'thesis';
-          render();
-          jump($('fm-' + segId));
-        }));
-      } else {
-        actions.append(button('本文へ', () => jumpToPid(key)));
-      }
-      if (canEditRecord(eRole)) {
-        actions.append(button('元に戻す', () => {
-          pendingDelete = {kind: 'edit', id: key};
-          $('deleteDialog').showModal();
-        }, 'btn danger'));
+        }, 'btn sm danger'));
       }
       card.append(actions);
       pane.append(card);
     }
   } else if (memoSubTab === 'ratings') {
-    renderRatingMemo(pane, state.thesisLang);
+    renderRatingMemo(pane, lang);
   } else {
+    // Unified 'records' tab: Sync & Archive + Edits + History
     const card = element('article', undefined, 'memo-card');
     const head = element('div', undefined, 'memo-loc');
-    if (isSyncActive()) head.append(makeRoleBadge(myRole(), state.thesisLang));
-    head.append(isSyncActive() ? '云端实时同步与离线状态' : '本地存档与离线状态 · 飞机模式可用');
+    if (isSyncActive()) head.append(makeRoleBadge(myRole(), lang));
+    head.append(isJa ? '同期・保存状態' : '同步与保存状态');
     card.append(head);
     const syncInfo = isSyncActive()
-      ? `\n同步状态: ${syncStatusText(state.thesisLang)}` + (outbox.length ? ` / 待发送队列: ${outbox.length}` : '')
+      ? `\n${isJa ? '同期' : '同步'}: ${syncStatusText(lang)}` + (outbox.length ? ` / ${isJa ? '送信待ち' : '待同步'}: ${outbox.length}` : '')
       : '';
     card.append(element('p',
-      `标注: ${notes.length} 条 / 划词: ${highlights.length} 条 / 编辑: ${Object.keys(edits).length} 处 / 评分: ${Object.keys(ratings).length} 处 / 修改记录: ${history.length} 条\n` +
-      `免密记忆: ${deviceRemembered() ? '已记住此设备（离线免密）' : '未记住（关闭标签页需重输密码）'} / 离线缓存: ${(swCached || offlineCipher) ? '已全部缓存到本地' : '在线同步中'}${syncInfo}`
+      (isJa
+        ? `注釈: ${notes.length} / ハイライト: ${highlights.length} / 編集: ${Object.keys(edits).length} / 評価: ${Object.keys(ratings).length} / 履歴: ${history.length}`
+        : `批注: ${notes.length} 条 / 划线: ${highlights.length} 条 / 编辑: ${Object.keys(edits).length} 处 / 评分: ${Object.keys(ratings).length} 处 / 记录: ${history.length} 条`) + syncInfo
     ));
     const actions = element('div', undefined, 'memo-actions');
     if (isSyncActive() && legacyLocalCount() > 0 && !legacyAlreadyMigrated()) {
-      actions.append(button(`将本地旧数据同步到云端 (${legacyLocalCount()})`, () => {
-        syncLegacyLocalToCloud();
-        renderMemo();
-      }, 'btn primary'));
+      actions.append(button(
+        isJa ? `旧ローカルデータを同期 (${legacyLocalCount()})` : `将本地旧数据同步到云端 (${legacyLocalCount()})`,
+        () => { syncLegacyLocalToCloud(); renderMemo(); }, 'btn sm primary'
+      ));
     }
     actions.append(
-      button('检查/更新离线缓存', () => warmOfflineCache(true)),
-      button('Markdown をコピー', copyMarkdown),
-      button('Markdown 保存 (.md)', () => downloadFile(exportMarkdown(), 'review-memos.md', 'text/markdown;charset=utf-8')),
-      button('存档备份 (.json)', () => downloadFile(exportArchiveJson(), 'thesis-archive.json', 'application/json;charset=utf-8')),
-      button('恢复存档 (.json)', () => $('importInput').click()),
-      button(isSyncActive() ? '清空我的记录' : '全ローカル消去', () => {
-        pendingDelete = {kind: 'clearAll', id: 'all'};
-        $('deleteDialog').showModal();
-      }, 'btn danger')
+      button(isJa ? 'キャッシュ更新' : '更新离线缓存', () => warmOfflineCache(true), 'btn sm'),
+      button(isJa ? 'Markdown コピー' : '复制 Markdown', copyMarkdown, 'btn sm'),
+      button(isJa ? 'Markdown 保存' : '导出 Markdown', () => downloadFile(exportMarkdown(), 'review-memos.md', 'text/markdown;charset=utf-8'), 'btn sm'),
+      button(isJa ? 'JSON 保存' : '导出存档 (.json)', () => downloadFile(exportArchiveJson(), 'thesis-archive.json', 'application/json;charset=utf-8'), 'btn sm')
     );
+    if (!isAdvisor()) {
+      actions.append(button(isJa ? 'JSON 復元' : '恢复存档', () => $('importInput').click(), 'btn sm'));
+    }
+    actions.append(button(
+      isSyncActive() ? (isJa ? '自分の記録を消去' : '清空我的记录') : (isJa ? '全ローカル消去' : '清空本地数据'),
+      () => { pendingDelete = {kind: 'clearAll', id: 'all'}; $('deleteDialog').showModal(); }, 'btn sm danger'
+    ));
     card.append(actions);
     pane.append(card);
+
+    const editEntries = isSyncActive()
+      ? ROLES.filter(r => matchesRoleFilter(r))
+          .flatMap(r => Object.entries(editsByRole[r] || {}).map(([key, val]) => ({role: r, key, val})))
+      : Object.entries(edits).map(([key, val]) => ({role: null, key, val}));
+    if (editEntries.length) {
+      pane.append(element('h3', isJa ? 'テキスト編集' : '文本编辑', 'memo-section-title'));
+      for (const {role: eRole, key, val} of editEntries) {
+        const isAdv = eRole === 'advisor';
+        const eCard = element('article', undefined, 'memo-card' + (isAdv ? ' is-advisor' : ''));
+        const eHead = element('div', undefined, 'memo-loc');
+        if (isSyncActive()) eHead.append(makeRoleBadge(eRole, lang));
+        eHead.append(key);
+        eCard.append(eHead, element('p', val));
+        const eActs = element('div', undefined, 'memo-actions');
+        if (key.startsWith('fm:')) {
+          const [, segId, elang, ever] = key.split(':');
+          eActs.append(button(isJa ? '本文へ' : '跳转', () => {
+            state.thesisVersion = '5m';
+            state.thesisLang = elang;
+            prefs.fiveMin[segId] = ever;
+            savePrefs();
+            view = 'thesis';
+            render();
+            jump($('fm-' + segId));
+          }, 'btn sm'));
+        } else {
+          eActs.append(button(isJa ? '本文へ' : '跳转', () => jumpToPid(key), 'btn sm'));
+        }
+        if (canEditRecord(eRole)) {
+          eActs.append(button(isJa ? '元に戻す' : '撤销', () => {
+            pendingDelete = {kind: 'edit', id: key};
+            $('deleteDialog').showModal();
+          }, 'btn sm danger'));
+        }
+        eCard.append(eActs);
+        pane.append(eCard);
+      }
+    }
+
+    const visibleHist = history.filter(item => matchesRoleFilter(item.createdByRole));
+    if (visibleHist.length) {
+      pane.append(element('h3', isJa ? '変更・添削履歴' : '修改与批注记录', 'memo-section-title'));
+      for (const item of visibleHist) {
+        const isAdv = item.createdByRole === 'advisor';
+        const hCard = element('article', undefined, 'memo-card' + (isAdv ? ' is-advisor' : ''));
+        hCard.dataset.hid = item.id;
+        const tag = HISTORY_KINDS[item.kind] || item.kind;
+        const hHead = element('div', undefined, 'memo-loc');
+        if (isSyncActive()) hHead.append(makeRoleBadge(item.createdByRole, lang));
+        hHead.append(`${item.ts} · ${tag} · ${item.label}`);
+        hCard.append(hHead);
+        if (item.quote) hCard.append(element('div', '「' + item.quote + '」', 'memo-quote'));
+        const contentEl = element('p', item.content);
+        hCard.append(contentEl);
+        const hActs = element('div', undefined, 'memo-actions');
+        if (item.targetId && item.targetId !== 'all') {
+          if (item.targetId.startsWith('fm:')) {
+            const [, segId, hlang, hver] = item.targetId.split(':');
+            hActs.append(button(isJa ? '本文へ' : '跳转', () => {
+              state.thesisVersion = '5m';
+              state.thesisLang = hlang;
+              prefs.fiveMin[segId] = hver;
+              savePrefs();
+              view = 'thesis';
+              render();
+              jump($('fm-' + segId));
+            }, 'btn sm'));
+          } else if (/^s[1-6]$/.test(item.targetId)) {
+            hActs.append(button(isJa ? '本文へ' : '跳转', () => {
+              state.thesisVersion = '5m';
+              view = 'thesis';
+              render();
+              jump($('fm-' + item.targetId));
+            }, 'btn sm'));
+          } else {
+            hActs.append(button(isJa ? '本文へ' : '跳转', () => jumpToPid(item.targetId), 'btn sm'));
+          }
+        }
+        if (canEditRecord(item.createdByRole)) {
+          hActs.append(
+            button(isJa ? '編集' : '编辑', () => {
+              if (hCard.querySelector('.inline-edit-box')) return;
+              const box = element('div', undefined, 'inline-edit-box');
+              const ta = document.createElement('textarea');
+              ta.className = 'inline-textarea';
+              ta.rows = 4;
+              ta.value = item.content;
+              ta.setAttribute('aria-label', isJa ? '履歴を編集' : '编辑记录');
+              const editBtns = element('div', undefined, 'inline-edit-actions');
+              editBtns.append(
+                button(isJa ? 'キャンセル' : '取消', () => { box.replaceWith(contentEl); flushPendingRender(); }, 'btn sm'),
+                button(isJa ? '保存' : '保存', () => {
+                  const val = ta.value.trim();
+                  if (!val) return;
+                  commitHistory(cur => cur.map(h => h.id === item.id ? {...h, content: val} : h));
+                  if (item.refId) {
+                    if (item.kind === 'note_para') commitNotes(cur => cur.map(n => n.id === item.refId ? {...n, text: val} : n));
+                    else if (item.kind === 'note_hl') commitHighlights(cur => cur.map(h => h.id === item.refId ? {...h, text: val} : h));
+                    else if (item.kind === 'edit_para' || item.kind === 'edit_5m') commitEdits(cur => ({...cur, [item.refId]: val}));
+                  }
+                  remoteRenderPending = false;
+                  renderMemo();
+                }, 'btn sm primary')
+              );
+              box.append(ta, editBtns);
+              contentEl.replaceWith(box);
+              ta.focus();
+            }, 'btn sm'),
+            button(isJa ? '削除' : '删除', () => {
+              pendingDelete = {kind: 'history', id: item.id};
+              $('deleteDialog').showModal();
+            }, 'btn sm danger')
+          );
+        }
+        hCard.append(hActs);
+        pane.append(hCard);
+      }
+    }
   }
   if (focusTarget && $(focusTarget)) $(focusTarget).focus({preventScroll: true});
 }
