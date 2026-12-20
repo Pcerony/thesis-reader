@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FAF9F6">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-IdHfv3R0WK9Uck2yC7jKSQvd7crpoSF7J3ssXnGUilo='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Y8sXxTA/fzLpp75Iwz7ST5lV3nAmZ6n3wtF1uipeyxw='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -191,6 +191,14 @@ a { color: var(--accent); }
 .paper code { font-size: .86em; }
 .paper hr { border: 0; border-top: 1px solid var(--line); margin: 30px 0; }
 .paper .caption-line { font: 13px/1.6 var(--ui); color: var(--secondary); }
+.thesis-abstract {
+  margin: 0 0 28px; padding: 18px 20px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--bg); font-size: 0.94em; line-height: 1.8;
+}
+.thesis-abstract h2 { margin: 18px 0 8px; font-size: 1.02em; letter-spacing: .02em; }
+.thesis-abstract h2:first-child { margin-top: 0; }
+.thesis-abstract p { margin: 0 0 10px; }
+.thesis-abstract p:last-child { margin-bottom: 0; }
 .todo-pill { background: #fdf2e1; color: #835015; padding: 1px 5px; border-radius: 4px; font-size: .85em; }
 :root[data-theme="dark"] .todo-pill { background: #3b2a12; color: #fbbf24; }
 .table-wrap { overflow-x: auto; margin: 12px 0 20px; -webkit-overflow-scrolling: touch; }
@@ -838,7 +846,7 @@ let flushTimer = null;
 let flushingOutbox = false;
 let ratingFilter = 'all';
 let prefs = {
-  fiveMin: {s1: 'A', s2: 'A', s3: 'A', s4: 'A', s5: 'A', s6: 'A'},
+  fiveMin: {s1: 'A', s2: 'A', s3: 'A', s4: 'A', s5: 'A'},
   fullChapters: {},
   linkage: true,
   logicTrack: 'trackA',
@@ -1513,7 +1521,7 @@ function formatNow() {
 
 function readPrefs() {
   const base = {
-    fiveMin: {s1: 'A', s2: 'A', s3: 'A', s4: 'A', s5: 'A', s6: 'A'},
+    fiveMin: {s1: 'A', s2: 'A', s3: 'A', s4: 'A', s5: 'A'},
     fullChapters: {},
     linkage: true,
     logicTrack: 'trackA',
@@ -1526,7 +1534,7 @@ function readPrefs() {
   const saved = safeJsonRead(storeKeys.prefs, null);
   if (!saved || typeof saved !== 'object') return base;
   if (saved.fiveMin && typeof saved.fiveMin === 'object') {
-    for (const s of ['s1', 's2', 's3', 's4', 's5', 's6']) {
+    for (const s of ['s1', 's2', 's3', 's4', 's5']) {
       if (saved.fiveMin[s] === 'A') base.fiveMin[s] = 'A';
     }
   }
@@ -3461,6 +3469,13 @@ function renderThesis() {
       ? items.filter(item => item.headings.length).map(item => ({...item.headings[0], text: item.title}))
       : items[0]?.headings.filter(h => h.level >= 2) || [];
     if (chapter === 'all' || chapter === 'ch01') {
+      const absHtml = activeFullVer('ch01') === 'v2' ? payload.abstractsByLang?.[lang]?.html : '';
+      if (absHtml) {
+        const absBox = element('section', undefined, 'thesis-abstract');
+        absBox.setAttribute('aria-label', lang === 'zh' ? '摘要与英文 Abstract' : '要旨・Abstract');
+        absBox.innerHTML = absHtml;
+        paper.prepend(absBox);
+      }
       paper.prepend(thesisMasthead(payload.meta[lang], lang, false));
     }
   }
