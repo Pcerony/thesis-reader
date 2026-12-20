@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FAF9F6">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-MqBK2uk6APipZ4pf/+WGNs9gS2BGZR/JW9xmmRliVT4='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-J/V6/xWznUZ2KE0iH7L/5nZSW2EMsfBq29LF7aL80S0='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -1452,7 +1452,7 @@ function readPrefs() {
   if (!saved || typeof saved !== 'object') return base;
   if (saved.fiveMin && typeof saved.fiveMin === 'object') {
     for (const s of ['s1', 's2', 's3', 's4', 's5', 's6']) {
-      if (['A', 'B', 'C'].includes(saved.fiveMin[s])) base.fiveMin[s] = saved.fiveMin[s];
+      if (saved.fiveMin[s] === 'A') base.fiveMin[s] = 'A';
     }
   }
   if (saved.fullChapters && typeof saved.fullChapters === 'object') {
@@ -2138,7 +2138,8 @@ function activeStatLabel() {
   if (version === '5m' && payload?.fiveMin) {
     let total = 0;
     for (const seg of payload.fiveMin.segments) {
-      const ver = prefs.fiveMin[seg.id] || 'A';
+      const availKeys = Object.keys(seg.variants[lang]);
+      const ver = seg.variants[lang][prefs.fiveMin[seg.id]] ? prefs.fiveMin[seg.id] : availKeys[0];
       const editKey = `fm:${seg.id}:${lang}:${ver}`;
       total += edits[editKey] ? edits[editKey].replace(/\s/g, '').length : seg.variants[lang][ver].chars;
     }
@@ -2276,19 +2277,22 @@ function renderDrawer() {
   readSec.append(adhdSeg);
   if (version === 'full') readSec.append(backboneToggle(lang, prefs.backboneMode, toggleBackbone));
 
-  // 3. 5-Minute Presets & Linkage + Edit Toggle
+  // 3. Edit & Linkage (only show 5-minute preset buttons when multiple presets exist)
   const flowSec = element('div', undefined, 'drawer-sec');
-  flowSec.append(element('div', lang === 'zh' ? '五分钟联动与编辑' : '5分連動・編集', 'drawer-label'));
+  flowSec.append(element('div', lang === 'zh' ? '编辑与联动' : '編集・連動', 'drawer-label'));
   const flowSeg = element('div', undefined, 'seg');
-  const curSet = new Set(Object.values(prefs.fiveMin));
-  const uniform = curSet.size === 1 ? [...curSet][0] : null;
-  for (const [pk, labels] of Object.entries(payload.fiveMin.presets)) {
-    const pb = button(labels[lang].short, () => {
-      setAllFiveMinPreset(pk);
-      renderDrawer();
-    });
-    pb.setAttribute('aria-pressed', String(uniform === pk));
-    flowSeg.append(pb);
+  const presetEntries = Object.entries(payload.fiveMin.presets || {});
+  if (presetEntries.length > 1) {
+    const curSet = new Set(Object.values(prefs.fiveMin));
+    const uniform = curSet.size === 1 ? [...curSet][0] : null;
+    for (const [pk, labels] of presetEntries) {
+      const pb = button(labels[lang].short, () => {
+        setAllFiveMinPreset(pk);
+        renderDrawer();
+      });
+      pb.setAttribute('aria-pressed', String(uniform === pk));
+      flowSeg.append(pb);
+    }
   }
   const linkBtn = button(lang === 'zh' ? '联动' : '連動', () => {
     prefs.linkage = !prefs.linkage;
@@ -3110,7 +3114,8 @@ function renderThesis() {
   } else if (is5m) {
     paper.append(thesisMasthead(payload.meta[lang], lang, false));
     for (const seg of payload.fiveMin.segments) {
-      const ver = prefs.fiveMin[seg.id] || 'A';
+      const availKeys = Object.keys(seg.variants[lang]);
+      const ver = seg.variants[lang][prefs.fiveMin[seg.id]] ? prefs.fiveMin[seg.id] : availKeys[0];
       const variant = seg.variants[lang][ver];
       const box = element('section', undefined, 'fm-sec' + (cascadedSegs.has(seg.id) ? ' cascaded' : ''));
       box.id = 'fm-' + seg.id;
@@ -3121,10 +3126,12 @@ function renderThesis() {
       head.append(h2);
 
       const ctrls = element('div', undefined, 'fm-controls');
-      for (const k of ['A', 'B', 'C']) {
-        const vb = button(k, () => setFiveMinVariant(seg.id, k), 'btn sm');
-        vb.setAttribute('aria-pressed', String(ver === k));
-        ctrls.append(vb);
+      if (availKeys.length > 1) {
+        for (const k of availKeys) {
+          const vb = button(k, () => setFiveMinVariant(seg.id, k), 'btn sm');
+          vb.setAttribute('aria-pressed', String(ver === k));
+          ctrls.append(vb);
+        }
       }
       const editBtn = button('✎', () => openFiveMinSectionEditor(box, seg, lang, ver, bodyWrap), 'btn sm');
       editBtn.title = lang === 'zh' ? '直接编辑此段' : 'この節を直接編集';
