@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FAF9F6">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-4y8CHoZS/8O2j0bg6psU75TRQTgoIi8ZFVQHUBIIX/g='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-yYLJWMkRGkIa92JnpJgNE2duvPr+59fEKJCxIqF3x8s='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -27,6 +27,7 @@
   --adhd-evidence: rgba(14, 165, 233, 0.075);
   --adhd-contrast: rgba(168, 85, 247, 0.085);
   --adhd-alt: rgba(120, 113, 108, 0.07);
+  --qa-bar-b: #b8c2cc;
   --font-size: 16.5px;
   --ui: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "PingFang SC", "Yu Gothic", sans-serif;
   --serif: "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
@@ -47,6 +48,7 @@
   --adhd-evidence: rgba(56, 189, 248, 0.095);
   --adhd-contrast: rgba(192, 132, 252, 0.11);
   --adhd-alt: rgba(255, 255, 255, 0.055);
+  --qa-bar-b: #3d4843;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -129,7 +131,19 @@ a { color: var(--accent); }
 :root[data-theme="dark"] .ver-btn[aria-pressed="true"] { color: #0f1511; }
 .fm-next-cta { display: block; margin: 24px auto 0; padding: 10px 22px; }
 .qa-record { margin: 20px 0; border-block: 1px solid var(--line); }
-.qa-record summary { cursor: pointer; padding: 12px 0; font-weight: 600; color: var(--accent); }
+.qa-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px;
+  background: var(--soft); color: var(--secondary); font: 13px/1.5 var(--ui); }
+.qa-exclusive-badge { color: var(--accent); font-weight: 600; }
+.qa-answer-body.is-clamped { display: -webkit-box; -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3; overflow: hidden; }
+.qa-expand-btn { background: none; border: none; color: var(--accent); padding: 8px 0; margin-bottom: 8px; }
+.qa-chart { margin-bottom: 16px; padding: 12px; border: 1px solid var(--line);
+  background: var(--paper); color: var(--ink); font: 13px/1.5 var(--ui); }
+.qa-chart-row { margin-top: 10px; display: grid; grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 10px; align-items: center; }
+.qa-chart-row svg { display: block; }
+.qa-chart-value { grid-column: 1 / -1; text-align: right; font-variant-numeric: tabular-nums; }
+.qa-chart-note { margin-top: 10px; color: var(--secondary); }
 .qa-item { padding: 16px 0; border-top: 1px solid var(--line); }
 .qa-tag { font: 600 13px var(--ui); color: var(--accent); }
 .qa-title { font-size: 1.06em; margin: 8px 0; }
@@ -471,6 +485,22 @@ dialog p { font-size: 14px; line-height: 1.65; }
   border: 1px solid currentColor; border-radius: 5px; background: transparent;
   color: inherit; padding: 2px 8px; font-size: 12px;
 }
+@media (min-width: 960px) {
+  body.split-open #app { width: 50%; overflow-anchor: none; }
+  body.split-open .top-bar { width: 50%; right: auto; }
+  body.split-open #app .shell { grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'article'; padding-left: 16px; padding-right: 16px; }
+  body.split-open #app .toc { display: none; }
+  .ref-split-pane { position: fixed; top: 0; right: 0; bottom: 0; width: 50%; z-index: 28;
+    display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--bg); }
+  .ref-split-head { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--paper); z-index: 2; }
+  .ref-split-title { font: 600 13.5px/1.35 var(--ui); color: var(--ink); min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ref-split-actions { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .ref-split-body { flex: 1; overflow-y: auto; padding: 16px 20px 64px; }
+  .ref-split-body .paper { padding: 22px 24px 40px; font-size: 0.94em; }
+}
 @media (max-width: 1040px) {
   .shell { grid-template-columns: minmax(0, 760px); grid-template-areas: "article"; }
   .toc { display: none; }
@@ -593,6 +623,7 @@ dialog.cite-dialog {
     <section id="thesisPane" tabindex="0"></section>
     <section id="memoPane" tabindex="0" hidden></section>
   </main>
+  <aside id="refSplitPane" class="ref-split-pane" aria-label="正文参照" hidden></aside>
   <button id="selAction" class="sel-pill" type="button" hidden>✎ 划线标注</button>
   <div id="notice" role="status" aria-live="polite"></div>
 </div>
@@ -933,6 +964,10 @@ let cascadedFullChs = new Set();
 let pendingDelete = null;
 let busy = false;
 let noticeTimer;
+let activeSplitTarget = null;
+let lastSplitTrigger = null;
+let mobileReturnState = null;
+const expandedQaKeys = new Set();
 let selTimer;
 let scrollTick = false;
 
@@ -961,7 +996,10 @@ function announce(message, actionLabel, onAction) {
       onAction();
     }, ''));
   }
-  noticeTimer = setTimeout(() => { box.replaceChildren(); }, actionLabel ? 4200 : 2400);
+  noticeTimer = setTimeout(() => {
+    box.replaceChildren();
+    if (mobileReturnState) showMobileReturn();
+  }, actionLabel ? 4200 : 2400);
 }
 
 /* Theme & font-size management */
@@ -1067,6 +1105,9 @@ function isSyncActive() {
 function myRole() {
   return sessionRole?.role || 'author';
 }
+
+function isSubReviewer() { return isSyncActive() && (myRole() === 'reviewer1' || myRole() === 'reviewer2'); }
+function shouldShowQa() { return Boolean(payload?.midtermQa?.length) && (!isSyncActive() || myRole() !== 'advisor'); }
 
 function isReviewerRole(role) {
   return REVIEWER_ROLES.includes(role);
@@ -2059,6 +2100,9 @@ async function importRawDek(b64Dek) {
 }
 
 function resetReader() {
+  closeRefSplit();
+  mobileReturnState = null;
+  expandedQaKeys.clear();
   stopSync();
   closeDrawer();
   payload = null;
@@ -2518,6 +2562,7 @@ function renderTopBar() {
   const langBtn = button(isJa ? '中文' : '日本語', () => {
     state.thesisLang = isJa ? 'zh' : 'ja';
     render();
+    if (activeSplitTarget && !$('refSplitPane').hidden) openRefSplit(activeSplitTarget);
   }, 'top-btn');
   langBtn.id = 'langToggle';
   langBtn.dataset.lang = isJa ? 'zh' : 'ja';
@@ -2796,6 +2841,11 @@ function render() {
     $('memoPane').replaceChildren();
     renderThesis();
   } else {
+    if (activeSplitTarget) closeRefSplit();
+    if (mobileReturnState) {
+      mobileReturnState = null;
+      $('notice').replaceChildren();
+    }
     $('selAction').hidden = true;
     $('thesisPane').replaceChildren();
     renderMemo();
@@ -3457,21 +3507,82 @@ function openFiveMinSectionEditor(container, seg, lang, ver, bodyWrap) {
   ta.focus();
 }
 
+function renderQaCharts(charts, lang) {
+  const group = element('div');
+  function svgNode(tag, attrs) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+    return node;
+  }
+  for (const chart of charts) {
+    const box = element('div', undefined, 'qa-chart');
+    box.append(element('strong', chart.title[lang]));
+    const stacked = chart.type === 'stacked';
+    for (const row of stacked ? chart.rows : chart.bars) {
+      const line = element('div', undefined, 'qa-chart-row');
+      const svg = svgNode('svg', {viewBox: '0 0 420 26', width: '100%',
+        preserveAspectRatio: 'xMidYMid meet', 'aria-hidden': 'true'});
+      const rect = (width, fill) => svgNode('rect', {width, height: 26, fill});
+      let value;
+      if (stacked) {
+        const splitX = 420 * row.a.pct / 100;
+        svg.append(rect(420, 'var(--qa-bar-b)'), rect(splitX, 'var(--accent)'));
+        if (row.a.pct > 0 && row.a.pct < 100) {
+          svg.append(svgNode('rect', {x: Math.max(0, splitX - 1), y: 0, width: 2, height: 26, fill: 'var(--paper)'}));
+        }
+        value = [row.a, row.b].map(part =>
+          part.label[lang] + ' ' + part.pct + '% (' + part.count + ')').join(' / ');
+      } else {
+        svg.append(rect(420, 'var(--soft)'), rect(420 * Math.abs(row.value) / chart.maxAbs,
+          row.value < 0 ? 'var(--accent)' : 'var(--secondary)'));
+        value = row.value + ' ' + row.unit;
+      }
+      line.append(element('span', row.label[lang]), svg, element('span', value, 'qa-chart-value'));
+      box.append(line);
+    }
+    if (chart.note?.[lang]) box.append(element('div', chart.note[lang], 'qa-chart-note'));
+    group.append(box);
+  }
+  return group;
+}
+
 function buildQaRecord(items, lang, compact) {
-  const record = element('details', undefined, 'qa-record');
-  if (compact) record.classList.add('qa-compact');
-  else record.open = true;
-  record.append(element('summary', lang === 'ja' ? '中間試問の質疑応答' : '中期答辩问答记录'));
+  const record = element('section', undefined, 'qa-record');
+  const ja = lang === 'ja';
+  const banner = element('div', undefined, 'qa-banner');
+  const badge = isSubReviewer()
+    ? (ja ? '副査専用ビュー · 動的表示' : '副审专属视角 · 动态视图')
+    : (ja ? '副査専用ビュー（著者プレビュー・指導教員には非表示）' : '副审专属动态视图（作者预览 · 导师视角不可见）');
+  banner.append(element('strong', ja ? '中間試問の質疑応答' : '中期答辩问答记录'),
+    element('span', badge, 'qa-exclusive-badge'));
+  if (isSubReviewer()) banner.append(element('span', ja
+    ? '副査の先生方の閲覧視点でのみ表示されます' : '仅在两位副审老师的审阅视角中动态显示'));
+  record.append(banner);
   for (const item of items) {
     const section = element('section', undefined, 'qa-item');
     section.append(element('span', item.tag[lang], 'qa-tag'),
       element('h3', item.title[lang], 'qa-title'),
       element('p', item.question[lang], 'qa-q'));
+    const qaKey = (compact ? '5m:' : 'full:') + (item.id || item.tag?.ja || item.title?.ja || '');
     const answer = (compact ? item.answer5m : item.answerFull)[lang];
-    for (const paragraph of answer.split('\n\n')) section.append(element('p', paragraph, 'qa-a'));
+    const isExpanded = expandedQaKeys.has(qaKey);
+    const body = element('div', undefined, isExpanded ? 'qa-answer-body' : 'qa-answer-body is-clamped');
+    for (const paragraph of compact ? [answer] : answer.split('\n\n')) body.append(element('p', paragraph, 'qa-a'));
+    const more = ja ? '回答をすべて読む' : '展开完整回答';
+    const less = ja ? '一部のみ表示' : '收起';
+    const toggle = button(isExpanded ? less : more, () => {
+      const clamped = body.classList.toggle('is-clamped');
+      if (clamped) expandedQaKeys.delete(qaKey); else expandedQaKeys.add(qaKey);
+      toggle.setAttribute('aria-expanded', String(!clamped));
+      toggle.textContent = clamped ? more : less;
+    }, 'qa-expand-btn');
+    toggle.setAttribute('aria-expanded', String(isExpanded));
+    section.append(body, toggle);
+    if (item.charts) section.append(renderQaCharts(item.charts, lang));
     const links = element('div', undefined, 'qa-jumps');
     for (const target of item.jumps) {
-      links.append(button(target.label[lang], () => jumpToThesisSection(target), 'qa-jump'));
+      const jumpBtn = button(target.label[lang], () => jumpToThesisSection(target, jumpBtn), 'qa-jump');
+      links.append(jumpBtn);
     }
     section.append(links);
     record.append(section);
@@ -3479,22 +3590,112 @@ function buildQaRecord(items, lang, compact) {
   return record;
 }
 
-function jumpToThesisSection(target) {
+function referenceHeading(section, target) {
+  const needle = target.headingMatch?.trim();
+  return section && needle && [...section.querySelectorAll('h1,h2,h3')]
+    .find(node => node.textContent.includes(needle));
+}
+
+function flashReference(heading) {
+  for (const node of [heading, heading.nextElementSibling].filter(Boolean)) {
+    node.classList.add('jump-highlight');
+    setTimeout(() => node.classList.remove('jump-highlight'), 2200);
+  }
+}
+
+function preserveAnchorScroll(anchor, mutate) {
+  const el = anchor?.isConnected ? anchor : document.querySelector('.qa-record');
+  const beforeTop = el ? el.getBoundingClientRect().top : null;
+  mutate();
+  if (el && beforeTop !== null && el.isConnected) {
+    const delta = el.getBoundingClientRect().top - beforeTop;
+    if (Math.abs(delta) > 1) window.scrollBy(0, delta);
+  }
+}
+
+function closeRefSplit(restoreFocus = false) {
+  const trigger = lastSplitTrigger;
+  preserveAnchorScroll(trigger, () => {
+    activeSplitTarget = null;
+    lastSplitTrigger = null;
+    document.body.classList.remove('split-open');
+    $('refSplitPane').hidden = true;
+    $('refSplitPane').replaceChildren();
+  });
+  if (restoreFocus && trigger?.isConnected) trigger.focus({preventScroll: true});
+}
+
+window.addEventListener('resize', () => {
+  if (activeSplitTarget && window.innerWidth < 960) closeRefSplit();
+});
+
+function openRefSplit(target, triggerEl = null) {
+  const lang = state.thesisLang;
+  const ja = lang === 'ja';
+  const item = chapterItemFor(target.chapter, lang, 'v2');
+  if (item?.id !== target.chapter) return announce(ja ? '該当節がありません' : '未找到对应章节');
+  const pane = $('refSplitPane');
+  const head = element('div', undefined, 'ref-split-head');
+  const actions = element('div', undefined, 'ref-split-actions');
+  const close = button('✕', () => closeRefSplit(true));
+  close.id = 'refSplitClose';
+  close.setAttribute('aria-label', ja ? '閉じる' : '关闭');
+  actions.append(button(ja ? '全文で開く' : '在正文打开', () => {
+    closeRefSplit(false);
+    jumpInPlace(target);
+  }), close);
+  head.append(element('span', item.title, 'ref-split-title'), actions);
+  const body = element('div', undefined, 'ref-split-body');
+  const paper = element('article', undefined, 'paper');
+  paper.innerHTML = item.html;
+  body.append(paper);
+  pane.replaceChildren(head, body);
+  if (triggerEl) lastSplitTrigger = triggerEl;
+  preserveAnchorScroll(lastSplitTrigger, () => {
+    activeSplitTarget = target;
+    document.body.classList.add('split-open');
+    pane.hidden = false;
+  });
+  if (triggerEl) close.focus({preventScroll: true});
+  const heading = referenceHeading(paper, target);
+  if (heading) {
+    body.scrollTo({top: heading.getBoundingClientRect().top - body.getBoundingClientRect().top - 16,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    flashReference(heading);
+  }
+}
+
+function showMobileReturn() {
+  clearTimeout(noticeTimer);
+  $('notice').replaceChildren(button(state.thesisLang === 'ja' ? '← Q&A へ戻る' : '← 返回问答', () => {
+    const previous = mobileReturnState;
+    mobileReturnState = null;
+    $('notice').replaceChildren();
+    state.thesisVersion = previous.version;
+    chapter = previous.chapter;
+    render();
+    window.scrollTo(0, previous.scrollY);
+  }));
+}
+
+function jumpToThesisSection(target, triggerEl = null) {
+  if (window.innerWidth >= 960) return openRefSplit(target, triggerEl);
+  mobileReturnState = {version: state.thesisVersion, scrollY: window.scrollY, chapter};
+  jumpInPlace(target);
+  showMobileReturn();
+}
+
+function jumpInPlace(target) {
   view = 'thesis';
   state.thesisVersion = 'full';
   if (chapter !== 'all' && chapter !== target.chapter) chapter = 'all';
   render();
   const section = [...document.querySelectorAll('.ch-sec[data-ch]')]
     .find(node => node.dataset.ch === target.chapter);
-  const needle = typeof target?.headingMatch === 'string' ? target.headingMatch.trim() : '';
-  const heading = section && needle && [...section.querySelectorAll('h1,h2,h3')]
-    .find(node => node.textContent.includes(needle));
+  const heading = referenceHeading(section, target);
   if (!heading) return announce(state.thesisLang === 'ja' ? '該当節がありません' : '未找到对应章节');
   heading.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
-  for (const node of [heading, heading.nextElementSibling].filter(Boolean)) {
-    node.classList.add('jump-highlight');
-    setTimeout(() => node.classList.remove('jump-highlight'), 2200);
-  }
+  flashReference(heading);
   announce(heading.textContent);
 }
 
@@ -3515,7 +3716,7 @@ function renderThesis() {
   let headings = [];
   if (is5m) {
     paper.append(thesisMasthead(payload.meta[lang], lang, false));
-    if (payload.midtermQa?.length) paper.append(buildQaRecord(payload.midtermQa, lang, true));
+    if (shouldShowQa()) paper.append(buildQaRecord(payload.midtermQa, lang, true));
     for (const seg of payload.fiveMin.segments) {
       const availKeys = Object.keys(seg.variants[lang]);
       const ver = seg.variants[lang][prefs.fiveMin[seg.id]] ? prefs.fiveMin[seg.id] : availKeys[0];
@@ -3636,7 +3837,7 @@ function renderThesis() {
         absBox.innerHTML = absHtml;
         paper.prepend(absBox);
       }
-      if (activeFullVer('ch01') === 'v2' && payload.midtermQa?.length) {
+      if (activeFullVer('ch01') === 'v2' && shouldShowQa()) {
         paper.prepend(buildQaRecord(payload.midtermQa, lang, false));
       }
       paper.prepend(thesisMasthead(payload.meta[lang], lang, false));
@@ -3750,7 +3951,10 @@ $('selAction').addEventListener('click', triggerSelectionAnnotate);
 
 document.addEventListener('keydown', event => {
   if (!payload || $('deleteDialog').open) return;
-  if (event.key === 'Escape') closeDrawer();
+  if (event.key === 'Escape' && !$('advisorModal').open) {
+    if (!$('menuDrawer').hidden) closeDrawer();
+    else if (activeSplitTarget) closeRefSplit(true);
+  }
   if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey &&
       !event.target.closest('input, textarea, select, [contenteditable]')) {
     event.preventDefault();
