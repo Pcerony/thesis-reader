@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FAF9F6">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-F0b5qnX0F6o9pz8v2A3+Af3Q5YL2FsyfsV+NWklzE4I='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-4y8CHoZS/8O2j0bg6psU75TRQTgoIi8ZFVQHUBIIX/g='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -123,6 +123,25 @@ a { color: var(--accent); }
 .top-btn .top-count { font-variant-numeric: tabular-nums; margin-left: 2px; opacity: 0.85; }
 .top-sep { width: 1px; height: 16px; background: var(--line); margin: 0 2px; flex-shrink: 0; }
 
+.ver-switch { background: var(--soft); border-radius: 99px; padding: 2px; }
+.ver-btn { min-height: 32px; font-weight: 600; }
+.ver-btn[aria-pressed="true"] { background: var(--accent); color: #fff; }
+:root[data-theme="dark"] .ver-btn[aria-pressed="true"] { color: #0f1511; }
+.fm-next-cta { display: block; margin: 24px auto 0; padding: 10px 22px; }
+.qa-record { margin: 20px 0; border-block: 1px solid var(--line); }
+.qa-record summary { cursor: pointer; padding: 12px 0; font-weight: 600; color: var(--accent); }
+.qa-item { padding: 16px 0; border-top: 1px solid var(--line); }
+.qa-tag { font: 600 13px var(--ui); color: var(--accent); }
+.qa-title { font-size: 1.06em; margin: 8px 0; }
+.qa-q { color: var(--secondary); border-inline-start: 2px solid var(--accent); padding-inline-start: 12px; }
+.qa-a { margin-block: .8em; }
+.qa-jumps { display: flex; flex-wrap: wrap; gap: 8px; }
+.qa-jump { background: var(--soft); border: 1px solid var(--line); border-radius: 6px;
+  color: var(--accent); padding: 8px 12px; font: 500 14px/1.5 var(--ui); text-align: start; }
+.jump-highlight { background: var(--selected); animation: jump-pulse 2.2s ease; }
+@keyframes jump-pulse { 0%, 100% { background: transparent; } 30% { background: var(--selected); } }
+@media (prefers-reduced-motion: reduce) { .jump-highlight { animation: none; } }
+
 /* Secondary slide-over menu drawer */
 .drawer-backdrop {
   position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,0.36);
@@ -172,7 +191,6 @@ a { color: var(--accent); }
   grid-template-columns: minmax(0, 760px) 200px; justify-content: center;
   align-items: start; grid-template-areas: "article toc";
 }
-.summary-30s { grid-template-columns: minmax(0, 720px); grid-template-areas: "article"; }
 .toc { position: sticky; top: 62px; max-height: calc(100vh - 82px); overflow: auto; grid-area: toc; padding-left: 14px; border-left: 1px solid var(--line); }
 .toc a { display: block; padding: 4px 0; font-size: 13px; text-decoration: none; overflow-wrap: anywhere; color: var(--secondary); }
 .toc a:hover { color: var(--accent); text-decoration: underline; }
@@ -900,6 +918,7 @@ let prefs = {
 };
 let view = 'thesis';
 let memoSubTab = 'notes';
+const READER_VERSIONS = ['5m', 'full'];
 const state = {thesisVersion: 'full', thesisLang: 'ja'};
 let lastScrollY = 0;
 let chapter = 'all';
@@ -1947,7 +1966,7 @@ function openAdvisorModal(step = 0) {
         ? 'まず「5分」で全体構成をつかみ、必要に応じて「全文」へお進みください。画面上部のバーでいつでも切り替えられます。'
         : '建议先看「5分」了解全篇脉络，再切到「全文」细阅。顶部栏可随时切换版本与中日语言。';
       const r1 = element('div', undefined, 'adv-demo-row');
-      r1.append(element('span', '30秒 | 5分 | 全文', 'adv-chip sel'), element('span', isJa ? '要約と全文をワンタップ切替' : '一键切换概要与全文'));
+      r1.append(element('span', isJa ? '5分要約 | 全文' : '5分钟版 | 正文', 'adv-chip sel'), element('span', isJa ? '要約と全文をワンタップ切替' : '一键切换概要与全文'));
       const r2 = element('div', undefined, 'adv-demo-row');
       r2.append(element('span', '日本語 / 中文', 'adv-chip'), element('span', isJa ? 'いつでも表示言語を変更可' : '随时切换日语与中文'));
       demo.append(r1, r2);
@@ -1994,6 +2013,24 @@ function openAdvisorModal(step = 0) {
     modal.replaceChildren(head, title, body, demo, dots, actions);
   }
   if (!modal.open) modal.showModal();
+}
+
+function buildUnlockCandidates(raw) {
+  if (typeof raw !== 'string' || !raw.trim()) return [];
+  const normalized = raw.normalize('NFKC').trim().toLowerCase();
+  const compact = text => text.replace(/[\s\u3000・\-_.]+/g, '');
+  let name = normalized.replace(/@.*$/, '').trim();
+  let previous;
+  do {
+    previous = name;
+    name = name
+      .replace(/^(?:(?:prof|dr|mr|ms)\.?|sensei)(?:[\s\u3000・\-_]+|$)/, '')
+      .replace(/(?:^|[\s\u3000・\-_]+)(?:(?:prof|dr|mr|ms)\.?|sensei)$/, '')
+      .replace(/^(?:先生|老师|様|さん)/, '')
+      .replace(/(?:先生|老师|様|さん)$/, '')
+      .trim();
+  } while (name !== previous);
+  return [...new Set([raw, compact(normalized), compact(name)].filter(s => s && s.trim()))];
 }
 
 async function unlockSlot(kek, envelope) {
@@ -2128,9 +2165,9 @@ $('unlockForm').addEventListener('submit', async event => {
   event.preventDefault();
   if (busy || payload) return;
   const input = $('pwdInput');
-  const secret = encoder.encode(input.value);
-  if (!secret.length) return;
+  const rawText = input.value;
   input.value = '';
+  if (!rawText) return;
   passwordVisible(false);
   $('unlockError').textContent = '';
   input.removeAttribute('aria-invalid');
@@ -2138,14 +2175,25 @@ $('unlockForm').addEventListener('submit', async event => {
   try {
     if (!globalThis.crypto?.subtle) throw new Error('Web Crypto');
     const envelope = await fetchEnvelope();
-    const material = await crypto.subtle.importKey('raw', secret, 'PBKDF2', false, ['deriveKey']);
-    secret.fill(0);
-    const derived = await crypto.subtle.deriveKey(
-      {name: 'PBKDF2', hash: 'SHA-256', salt: envelope.salt, iterations: envelope.iter},
-      material, {name: 'AES-GCM', length: 256}, envelope.v === 1, ['decrypt']);
-    let data, remembered, slot = null;
+    let data, remembered, slot = null, derived;
+    for (const candidate of buildUnlockCandidates(rawText)) {
+      const secret = encoder.encode(candidate);
+      try {
+        const material = await crypto.subtle.importKey('raw', secret, 'PBKDF2', false, ['deriveKey']);
+        derived = await crypto.subtle.deriveKey(
+          {name: 'PBKDF2', hash: 'SHA-256', salt: envelope.salt, iterations: envelope.iter},
+          material, {name: 'AES-GCM', length: 256}, envelope.v === 1, ['decrypt']);
+        if (envelope.v === 2) slot = await unlockSlot(derived, envelope);
+        else data = await decrypt(derived, envelope);
+        break;
+      } catch (error) {
+        if (!(error instanceof AuthenticationError)) throw error;
+      } finally {
+        secret.fill(0);
+      }
+    }
+    if (!slot && !data) throw new AuthenticationError();
     if (envelope.v === 2) {
-      slot = await unlockSlot(derived, envelope);
       const dekKey = await importRawDek(slot.dek);
       data = await decrypt(dekKey, envelope);
       remembered = JSON.stringify({
@@ -2155,7 +2203,6 @@ $('unlockForm').addEventListener('submit', async event => {
         syncUrl: slot.syncUrl, syncToken: slot.syncToken,
       });
     } else {
-      data = await decrypt(derived, envelope);
       remembered = JSON.stringify(await crypto.subtle.exportKey('jwk', derived));
     }
     openReader(data, slot);
@@ -2172,7 +2219,6 @@ $('unlockForm').addEventListener('submit', async event => {
     $('unlockError').textContent = incorrect ? 'パスワードが正しくありません' : '開けませんでした';
     if (incorrect) input.setAttribute('aria-invalid', 'true');
   } finally {
-    secret.fill(0);
     setBusy(false);
     if (!payload) input.focus();
   }
@@ -2439,10 +2485,6 @@ function activeStatLabel() {
     }
     return THESIS_VERSIONS['5m'][lang] + ' · ' + total.toLocaleString() + ' 字';
   }
-  if (version === '30s') {
-    const s = payload.summaries['30s']?.[lang];
-    return THESIS_VERSIONS['30s'][lang] + ' · ' + (s?.chars || 0).toLocaleString() + ' 字';
-  }
   const chList = activeChaptersFor(lang);
   const bodyCount = chList.filter(c => c.id !== 'ch99').reduce((acc, c) => acc + c.chars, 0);
   return bodyCount.toLocaleString() + ' 字';
@@ -2458,14 +2500,15 @@ function renderTopBar() {
   const memoCount = notes.filter(n => !n.resolved).length + highlights.length;
 
   const inner = element('div', undefined, 'top-bar-inner');
-  const verGroup = element('div', undefined, 'top-group');
-  for (const [k, obj] of Object.entries(THESIS_VERSIONS)) {
-    const b = button(obj.label, () => {
+  const verGroup = element('div', undefined, 'top-group ver-switch');
+  const labels = isJa ? {'5m': '5分要約', full: '全文'} : {'5m': '5分钟版', full: '正文'};
+  for (const k of READER_VERSIONS) {
+    const b = button(labels[k], () => {
       view = 'thesis';
       state.thesisVersion = k;
       render();
       window.scrollTo(0, 0);
-    }, 'top-btn');
+    }, 'top-btn ver-btn');
     b.id = 'version-' + k;
     b.setAttribute('aria-pressed', String(view === 'thesis' && version === k));
     verGroup.append(b);
@@ -2745,6 +2788,7 @@ function renderDrawer() {
 
 function render() {
   if (!payload) return;
+  if (!READER_VERSIONS.includes(state.thesisVersion)) state.thesisVersion = '5m';
   renderTopBar();
   $('thesisPane').hidden = view !== 'thesis';
   $('memoPane').hidden = view !== 'memo';
@@ -3413,14 +3457,54 @@ function openFiveMinSectionEditor(container, seg, lang, ver, bodyWrap) {
   ta.focus();
 }
 
+function buildQaRecord(items, lang, compact) {
+  const record = element('details', undefined, 'qa-record');
+  if (compact) record.classList.add('qa-compact');
+  else record.open = true;
+  record.append(element('summary', lang === 'ja' ? '中間試問の質疑応答' : '中期答辩问答记录'));
+  for (const item of items) {
+    const section = element('section', undefined, 'qa-item');
+    section.append(element('span', item.tag[lang], 'qa-tag'),
+      element('h3', item.title[lang], 'qa-title'),
+      element('p', item.question[lang], 'qa-q'));
+    const answer = (compact ? item.answer5m : item.answerFull)[lang];
+    for (const paragraph of answer.split('\n\n')) section.append(element('p', paragraph, 'qa-a'));
+    const links = element('div', undefined, 'qa-jumps');
+    for (const target of item.jumps) {
+      links.append(button(target.label[lang], () => jumpToThesisSection(target), 'qa-jump'));
+    }
+    section.append(links);
+    record.append(section);
+  }
+  return record;
+}
+
+function jumpToThesisSection(target) {
+  view = 'thesis';
+  state.thesisVersion = 'full';
+  if (chapter !== 'all' && chapter !== target.chapter) chapter = 'all';
+  render();
+  const section = [...document.querySelectorAll('.ch-sec[data-ch]')]
+    .find(node => node.dataset.ch === target.chapter);
+  const needle = typeof target?.headingMatch === 'string' ? target.headingMatch.trim() : '';
+  const heading = section && needle && [...section.querySelectorAll('h1,h2,h3')]
+    .find(node => node.textContent.includes(needle));
+  if (!heading) return announce(state.thesisLang === 'ja' ? '該当節がありません' : '未找到对应章节');
+  heading.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
+  for (const node of [heading, heading.nextElementSibling].filter(Boolean)) {
+    node.classList.add('jump-highlight');
+    setTimeout(() => node.classList.remove('jump-highlight'), 2200);
+  }
+  announce(heading.textContent);
+}
+
 function renderThesis() {
   const version = state.thesisVersion;
   const lang = state.thesisLang;
-  const summary30 = version === '30s' ? payload.summaries['30s']?.[lang] : null;
   const is5m = version === '5m';
   const isFull = version === 'full';
 
-  const layout = element('div', undefined, 'shell ' + (summary30 ? 'summary-30s' : 'full'));
+  const layout = element('div', undefined, 'shell full');
   layout.id = 'versionPanel';
   layout.tabIndex = 0;
 
@@ -3429,13 +3513,9 @@ function renderThesis() {
   const readingByChapter = isFull ? new Map() : null;
 
   let headings = [];
-  if (summary30) {
-    const sec = element('section');
-    sec.innerHTML = summary30.html;
-    paper.append(sec);
-    paper.prepend(thesisMasthead(payload.meta[lang], lang, true));
-  } else if (is5m) {
+  if (is5m) {
     paper.append(thesisMasthead(payload.meta[lang], lang, false));
+    if (payload.midtermQa?.length) paper.append(buildQaRecord(payload.midtermQa, lang, true));
     for (const seg of payload.fiveMin.segments) {
       const availKeys = Object.keys(seg.variants[lang]);
       const ver = seg.variants[lang][prefs.fiveMin[seg.id]] ? prefs.fiveMin[seg.id] : availKeys[0];
@@ -3475,6 +3555,12 @@ function renderThesis() {
       box.append(bodyWrap);
       paper.append(box);
     }
+    paper.append(button(lang === 'ja' ? '全文を読む →' : '继续阅读正文 →', () => {
+      state.thesisVersion = 'full';
+      chapter = 'all';
+      render();
+      window.scrollTo(0, 0);
+    }, 'btn primary fm-next-cta'));
   } else {
     const availFull = availableFullVersions();
     const showVerDiff = !isAdvisor() && prefs.showVersionDiff && availFull.length > 1;
@@ -3550,12 +3636,15 @@ function renderThesis() {
         absBox.innerHTML = absHtml;
         paper.prepend(absBox);
       }
+      if (activeFullVer('ch01') === 'v2' && payload.midtermQa?.length) {
+        paper.prepend(buildQaRecord(payload.midtermQa, lang, false));
+      }
       paper.prepend(thesisMasthead(payload.meta[lang], lang, false));
     }
   }
 
   layout.append(paper);
-  addToc(layout, paper, headings, lang === 'zh' ? '目录' : '目次', !summary30);
+  addToc(layout, paper, headings, lang === 'zh' ? '目录' : '目次', true);
   decorateBlocks(paper, isFull && prefs.editMode && !isAdvisor(), readingByChapter);
   if (isFull) applyRatingFilter(paper);
 
