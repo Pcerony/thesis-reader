@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FAF9F6">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-tQhyjynI0D5yA/kgYPwM2MQr0vXgiXXc2TuDyMY5O8I='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-VaZzkTiaTYOtmvgytTJUhpK25tVqkX3qtyi+nVBYS2M='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -277,6 +277,36 @@ a { color: var(--accent); }
 .fm-sec.cascaded { border-color: var(--accent); box-shadow: 0 0 0 2px var(--selected); }
 .fm-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .fm-head h2 { margin: 0; font-size: 17px; }
+.rev-dialog,.ai-edit-box {
+  color:var(--ink); background:var(--paper); border:1px solid var(--line);
+  border-radius:var(--radius,8px); padding:16px; font:14px/1.55 var(--ui);
+  box-sizing:border-box; overflow-wrap:anywhere;
+}
+.rev-dialog { width:min(760px,94vw); max-height:88dvh; overscroll-behavior:contain }
+.rev-dialog::backdrop { background:rgb(0 0 0 / .38) }
+.ai-edit-box { margin:12px 0; text-indent:0; clear:both }
+.rev-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:8px 0 }
+.rev-row > :first-child { margin-right:auto }
+.rev-entry { border-top:1px solid var(--line); padding:10px 0 }
+.rev-entry summary { cursor:pointer; color:var(--accent) }
+.rev-copy { white-space:pre-wrap; margin:6px 0 }
+.rev-before { color:var(--muted,var(--secondary)); border-left:2px solid var(--line); padding-left:10px }
+.rev-row > * { min-width:0; max-width:100% }
+.rev-row .btn { white-space:normal; overflow-wrap:anywhere }
+@media (max-width:480px) {
+  .rev-dialog,.ai-edit-box { padding:10px }
+  .rev-row { gap:5px }
+  .rev-row .btn,.full-util-bar .btn { min-height:36px }
+}
+.rev-chip,#versionPill { background:var(--soft); color:var(--ink); border-radius:24px; font:13px/1.6 var(--ui); padding:3px 9px }
+.rev-chip { display:inline-block; margin:2px; max-width:100%; box-sizing:border-box }
+.rev-field { display:block; width:100%; box-sizing:border-box; font:16px/1.55 var(--ui);
+  color:var(--ink); background:var(--paper); border:1px solid var(--line);
+  padding:8px; margin:8px 0; border-radius:6px; resize:vertical }
+select.rev-field { width:auto; max-width:100% }
+.rev-error { color:var(--ink); font-weight:600 }
+.rev-row input { accent-color:var(--accent) }
+.rev-row [aria-pressed=true],#versionPill .rev-chip { background:var(--accent); color:var(--paper) }
 .full-util-bar {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
   gap: 8px; margin: 0 0 18px; padding: 6px 0 10px; border-bottom: 1px solid var(--line);
@@ -1239,7 +1269,7 @@ function updateSyncPills() {
 
 function editorOpen() {
   if (activeEditNoteId || activeHlDraft) return true;
-  if (document.querySelector('.bracket-editor, .inline-edit-box')) return true;
+  if (document.querySelector('.bracket-editor, .inline-edit-box, .ai-edit-box, #revHistoryModal[open], #globalAiModal[open]')) return true;
   const focused = document.activeElement;
   if (focused && focused.matches?.('input, textarea') &&
       ($('thesisPane')?.contains(focused) || $('memoPane')?.contains(focused))) {
@@ -1495,7 +1525,18 @@ async function flushOutbox() {
   }
 }
 
+let revHead = null;
+let revHistory = [];
+let revProposals = [];
+let revUnsubscribe = null;
+
 function stopSync() {
+  try { revUnsubscribe?.(); } catch (_) {}
+  revUnsubscribe = null;
+  revHead = null;
+  revHistory = [];
+  revProposals = [];
+  document.querySelectorAll?.('.rev-dialog,.ai-edit-box').forEach(node => node.remove());
   clearTimeout(flushTimer);
   flushTimer = null;
   flushingOutbox = false;
@@ -1548,6 +1589,14 @@ function startSync() {
         updateSyncPills();
       }
     );
+    revUnsubscribe = client.onUpdate('revisions:getState', {token: syncToken}, snap => {
+      if (syncSession !== session || !snap) return;
+      revHead = snap.head || null;
+      revHistory = snap.revisions || snap.history || [];
+      revProposals = snap.proposals || [];
+      remoteRenderPending = true;
+      flushPendingRender();
+    }, () => {});
     if (outbox.length) scheduleFlush(200);
   } catch (_) {
     syncState = 'error';
@@ -2743,17 +2792,8 @@ function renderDrawer() {
     const authorSec = element('div', undefined, 'drawer-sec');
     authorSec.append(element('div', isJa ? '著者オプション' : '作者选项', 'drawer-label'));
     const authorRow = element('div', undefined, 'seg');
-    const editBtn = button(isJa ? '段落編集' : '段落编辑', () => {
-      prefs.editMode = !prefs.editMode;
-      savePrefs();
-      render();
-      renderDrawer();
-    }, 'btn sm');
-    editBtn.setAttribute('aria-pressed', String(prefs.editMode));
-    authorRow.append(editBtn);
-
     if (availableFullVersions().length > 1) {
-      const diffBtn = button(isJa ? '草稿比較 (v1/v2)' : '草稿对比 (v1/v2)', () => {
+      const diffBtn = button(isJa ? '草稿比較 (1.0/2.x)' : '草稿对比 (1.0/2.x)', () => {
         prefs.showVersionDiff = !prefs.showVersionDiff;
         savePrefs();
         render();
@@ -3253,9 +3293,17 @@ function decorateBlocks(rootEl, allowInlineEdit, readingByChapter = null) {
     const oldNotesDiv = block.querySelector('.inline-notes');
     if (oldNotesDiv) oldNotesDiv.remove();
 
-    const contentEl = block.firstElementChild;
-    if (edits[pid] && contentEl) {
-      renderPlainParagraphs(contentEl, edits[pid]);
+    const chId = block.closest('.ch-sec')?.dataset.ch;
+    const override = isEditableBodyBlock(chId, pid) ? getOverrideText(state.thesisLang, pid) : undefined;
+    let contentEl = block.firstElementChild;
+    if (override !== undefined && contentEl) {
+      const replacement = element('div');
+      contentEl.replaceWith(replacement);
+      contentEl = replacement;
+      if (override !== '') renderInlineMarkdownSafe(contentEl, override);
+      contentEl.append(element('span', override === '' ? revText('[已删除]', '[削除済]') : currentVersionLabel(), 'edited-tag'));
+    } else if ((edits[state.thesisLang + ':' + pid] || edits[pid]) && contentEl) {
+      renderPlainParagraphs(contentEl, edits[state.thesisLang + ':' + pid] || edits[pid]);
       contentEl.append(element('span', state.thesisLang === 'zh' ? '已编辑' : '編集済', 'edited-tag'));
     }
 
@@ -3290,10 +3338,10 @@ function decorateBlocks(rootEl, allowInlineEdit, readingByChapter = null) {
     trig.setAttribute('aria-label', '添加句内标注');
     tools.append(trig);
 
-    if (allowInlineEdit && !block.classList.contains('is-table')) {
+    if (allowInlineEdit && isEditableBodyBlock(chId, pid) && !block.classList.contains('is-table')) {
       const editBtn = button('✎', () => openInlineBlockEditor(block, pid), 'edit-trigger');
-      editBtn.title = '编辑此段';
-      editBtn.setAttribute('aria-label', '段落编辑');
+      editBtn.title = revText('编辑此段', '段落編集');
+      editBtn.setAttribute('aria-label', editBtn.title);
       tools.append(editBtn);
     }
     if (reading && rateableBlock(block)) {
@@ -3460,87 +3508,423 @@ function setAllFiveMinPreset(ver) {
   render();
 }
 
-function openInlineBlockEditor(block, pid) {
-  if (block.querySelector('.inline-edit-box')) return;
-  const contentEl = block.firstElementChild;
-  if (!contentEl) return;
-  const clone = contentEl.cloneNode(true);
-  clone.querySelectorAll('.annot-tools, .inline-bracket, .bracket-editor, .edited-tag').forEach(el => el.remove());
-  const origText = edits[pid] || clone.textContent.trim();
-  const box = element('div', undefined, 'inline-edit-box');
-  const ta = document.createElement('textarea');
-  ta.className = 'inline-textarea';
-  ta.value = origText;
-  ta.setAttribute('aria-label', '段落編集');
-  const actions = element('div', undefined, 'inline-edit-actions');
-  if (edits[pid]) {
-    actions.append(button('元に戻す', () => {
-      commitEdits(cur => { const next = {...cur}; delete next[pid]; return next; });
-      render();
-    }, 'btn sm'));
+function isAuthor() { return myRole() === 'author'; }
+function revText(zh, ja) { return state.thesisLang === 'ja' ? ja : zh; }
+function currentVersionLabel() { return revHead?.versionLabel || payload?.versionInfo?.label || '2.0'; }
+function revisionTime(ms) {
+  const d = new Date(ms);
+  const pad = n => String(n).padStart(2, '0');
+  return pad(d.getMonth()+1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function currentVersionTimeLabel() {
+  return revHead?.updatedAt > 0 ? revisionTime(revHead.updatedAt) : payload?.versionInfo?.updatedAt || '';
+}
+function nextMinorLabel() { return (revHead?.major ?? 2) + '.' + ((revHead?.minor ?? 0) + 1); }
+function isEditableBodyBlock(chId, pid) {
+  return /^ch0[1-8]$/.test(chId) && activeFullVer(chId) === 'v2' &&
+    /^v2_ch0[1-8]-b\d+$/.test(pid) && pid.startsWith('v2_' + chId + '-');
+}
+function getOverrideText(lang, pid) { return revHead?.activeOverrides?.[lang + ':' + pid]; }
+
+function renderInlineMarkdownSafe(contentEl, text) {
+  contentEl.replaceChildren();
+  for (const part of text.split(/\r?\n[ \t]*\r?\n+/)) {
+    const p = document.createElement('p');
+    let offset = 0;
+    for (const m of part.matchAll(/\*\*([^*]+)\*\*|\*([^*]+)\*|`([^`]+)`|\[(\d+)\]/g)) {
+      p.append(document.createTextNode(part.slice(offset, m.index)));
+      const span = document.createElement(m[1] ? 'strong' : m[2] ? 'em' : m[3] ? 'code' : 'sup');
+      span.append(document.createTextNode(m[1] || m[2] || m[3] || m[0]));
+      p.append(span);
+      offset = m.index + m[0].length;
+    }
+    p.append(document.createTextNode(part.slice(offset)));
+    contentEl.append(p);
   }
-  actions.append(
-    button('キャンセル', () => { box.remove(); flushPendingRender(); }, 'btn sm'),
-    button('保存', () => {
-      const val = ta.value.trim();
-      if (!val) return;
-      commitEdits(cur => ({...cur, [pid]: val}));
-      recordHistory({
-        kind: 'edit_para',
-        targetId: pid,
-        label: targetFor(pid).label,
-        quote: origText,
-        content: val,
-        refId: pid,
-      });
-      remoteRenderPending = false;
-      render();
-    }, 'btn sm primary')
-  );
-  box.append(ta, actions);
-  block.append(box);
-  ta.focus();
 }
 
-function openFiveMinSectionEditor(container, seg, lang, ver, bodyWrap) {
-  if (container.querySelector('.inline-edit-box')) return;
-  const editKey = `fm:${seg.id}:${lang}:${ver}`;
-  const currentText = edits[editKey] || seg.variants[lang][ver].raw;
-  const box = element('div', undefined, 'inline-edit-box');
-  const ta = document.createElement('textarea');
-  ta.className = 'inline-textarea';
-  ta.rows = 8;
-  ta.value = currentText;
-  ta.setAttribute('aria-label', seg.title[lang]);
-  const actions = element('div', undefined, 'inline-edit-actions');
-  if (edits[editKey]) {
-    actions.append(button('元に戻す', () => {
-      commitEdits(cur => { const next = {...cur}; delete next[editKey]; return next; });
-      render();
+function revRow(...nodes) {
+  const row = element('div', undefined, 'rev-row');
+  row.append(...nodes);
+  return row;
+}
+function revField(label, value = '', rows = 4) {
+  const input = element(rows ? 'textarea' : 'input', undefined, 'rev-field');
+  input.setAttribute('aria-label', label);
+  input.placeholder = label;
+  if (rows) input.rows = rows;
+  input.value = value;
+  return input;
+}
+function revDetails(title) {
+  const details = element('details');
+  details.append(element('summary', title));
+  return details;
+}
+function revDialog(id, title, trigger) {
+  const dialog = element('dialog', undefined, 'rev-dialog');
+  dialog.id = id;
+  dialog.setAttribute('role', 'dialog');
+  dialog.setAttribute('aria-label', title);
+  const close = button('✕', () => dialog.close(), 'btn sm');
+  close.setAttribute('aria-label', revText('关闭','閉じる'));
+  dialog.append(revRow(element('strong', title), close));
+  dialog.addEventListener('close', () => {
+    dialog.remove();
+    flushPendingRender();
+    $(trigger)?.focus({preventScroll:true});
+  });
+  document.body.append(dialog);
+  return dialog;
+}
+function revError(error) {
+  const messages = {
+    DEEPSEEK_NOT_CONFIGURED: ['DeepSeek 未配置','DeepSeek 未設定'],
+    RATE_LIMITED: ['请求过于频繁，请稍后重试','時間をおいて再試行してください'],
+    DAILY_LIMIT: ['已达今日上限','本日の上限に達しました'],
+    AI_RESPONSE_TRUNCATED: ['结果被截断，请缩小范围','出力が途切れました。範囲を絞ってください'],
+    STALE: ['版本已更新，请重新打开','更新されました。開き直してください']
+  };
+  const code = Object.keys(messages).find(key => String(error).includes(key));
+  return code ? revText(...messages[code]) : revText('操作失败，请重试','処理に失敗しました。再試行してください');
+}
+function revAction(label, run, primary = true) {
+  const error = element('span', '', 'rev-error');
+  error.setAttribute('role', 'alert');
+  const btn = button(label, async () => {
+    error.textContent = '';
+    btn.disabled = true;
+    btn.setAttribute('aria-busy','true');
+    try { await run(); }
+    catch (e) { error.textContent = revError(e); }
+    finally { btn.disabled = false; btn.removeAttribute('aria-busy'); }
+  }, primary ? 'btn sm primary' : 'btn sm');
+  return revRow(error, btn);
+}
+function revModes(initial) {
+  const row = revRow();
+  const select = mode => {
+    row.dataset.mode = mode;
+    for (const b of row.children) b.setAttribute('aria-pressed', String(b.value === mode));
+  };
+  for (const mode of ['fast','deep']) {
+    const b = button(mode === 'fast' ? revText('快速','高速') : '深度', () => select(mode), 'btn sm');
+    b.value = mode;
+    row.append(b);
+  }
+  select(initial);
+  return row;
+}
+function revInfo(host, result) {
+  for (const flag of result.riskFlags || []) host.append(element('span', flag, 'rev-chip'));
+  for (const ref of result.kbRefsUsed || result.kbRefs || []) {
+    host.append(element('span', '[KB: ' + ref.sourcePath + ' § ' + ref.sectionTitle + ']', 'rev-chip'));
+  }
+  const reasoning = [result.rationale, result.reasoningContent || result.reasoning].filter(Boolean);
+  if (reasoning.length) {
+    const d = revDetails(revText('改稿依据','改訂理由'));
+    d.append(element('div', reasoning.join('\n'), 'rev-copy'));
+    host.append(d);
+  }
+}
+async function revisionOp(block, afterText, op = 'replace') {
+  const {chapterId, pid, lang, text:beforeText} = block;
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(beforeText));
+  const beforeHash = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2,'0')).join('');
+  return {chapterId, pid, lang, op, beforeText, afterText, beforeHash};
+}
+function commitAi(result, instruction, lang, scope, ops, bumpMajor) {
+  if (!isAuthor() || !isSyncActive()) throw Error();
+  return syncClient.mutation('revisions:commitAiRevision', {
+    token:syncToken, source:scope === 'paragraph' ? 'ai_local' : 'ai_global', scope, lang,
+    summary:result.changeSummary || result.planSummary || result.summary || instruction,
+    instruction, model:result.model, reasoning:result.reasoningContent || result.rationale || '',
+    kbRefs:result.kbRefsUsed || [], ops, ...(bumpMajor ? {bumpMajor:true} : {})
+  });
+}
+
+function openInlineBlockEditor(block, pid) {
+  const chId = block.closest('.ch-sec')?.dataset.ch;
+  if (!isEditableBodyBlock(chId,pid) || block.classList.contains('is-table')) return;
+  if ($('inlineEditBox')) return $('inlineEditBox').querySelector('div:not([hidden]) > textarea')?.focus();
+  const lang = state.thesisLang;
+  const item = chapterItemFor(chId, lang);
+  const read = key => getOverrideText(lang,key) ?? item.blocks?.[key];
+  const beforeText = read(pid) ?? block.firstElementChild.innerText;
+  const original = {chapterId:chId, pid, lang, text:beforeText};
+  const version = currentVersionLabel();
+  const box = element('div', undefined, 'ai-edit-box');
+  box.id = 'inlineEditBox';
+  function close() {
+    box.remove();
+    flushPendingRender();
+    $(pid)?.querySelector('.edit-trigger')?.focus({preventScroll:true});
+  }
+  box.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.stopPropagation(); close(); }
+  });
+  const manual = element('div'), ai = element('div');
+  ai.hidden = true;
+  const raw = revField('Markdown', isSyncActive() ? beforeText : edits[pid] ?? beforeText, 6);
+  const summary = revField(revText('修改说明','変更概要'), '', 0);
+  summary.maxLength = 500;
+  if (isSyncActive()) raw.maxLength = 12000;
+  else {
+    summary.hidden = true;
+    const localEditKey = lang + ':' + pid;
+    if (edits[localEditKey] || edits[pid]) manual.append(button(revText('恢复原文','元に戻す'), () => {
+      if (!commitEdits(cur => { const next = {...cur}; delete next[localEditKey]; delete next[pid]; return next; })) return;
+      remoteRenderPending = true;
+      close();
     }, 'btn sm'));
   }
-  actions.append(
-    button('キャンセル', () => { box.remove(); flushPendingRender(); }, 'btn sm'),
-    button('保存', () => {
-      const val = ta.value.trim();
-      if (!val) return;
-      commitEdits(cur => ({...cur, [editKey]: val}));
-      recordHistory({
-        kind: 'edit_5m',
-        targetId: editKey,
-        label: `5分(${ver}) · ${seg.title[lang]}`,
-        quote: currentText,
-        content: val,
-        refId: editKey,
+  const save = !isSyncActive() ? '保存' : isAuthor()
+    ? revText('保存为 ','保存 ') + nextMinorLabel() : revText('提交修改建议','変更を提案');
+  manual.append(raw, summary, revAction(save, async () => {
+    const afterText = raw.value;
+    if (!afterText.trim() || afterText === beforeText && isSyncActive()) return raw.focus();
+    if (isSyncActive()) {
+      if (version !== currentVersionLabel()) throw Error('STALE');
+      await syncClient.mutation('revisions:commitManualEdit', {
+        token:syncToken, ops:[await revisionOp(original,afterText)], summary:summary.value.trim(), lang, scope:'paragraph'
       });
-      remoteRenderPending = false;
-      render();
-    }, 'btn sm primary')
-  );
-  box.append(ta, actions);
-  bodyWrap.prepend(box);
-  ta.focus();
+      if (!isAuthor()) announce(revText('建议已提交','提案を送信しました'));
+    } else {
+      const localEditKey = lang + ':' + pid;
+      if (!commitEdits(cur => ({...cur,[localEditKey]:afterText}))) throw Error();
+      recordHistory({kind:'edit_para',targetId:localEditKey,label:targetFor(pid).label,quote:beforeText,content:afterText,refId:localEditKey});
+      remoteRenderPending = true;
+    }
+    close();
+  }));
+  const instruction = revField(revText('改写要求','改訂指示'));
+  const tabs = revRow();
+  function switchTab(useAi) {
+    manual.hidden = useAi;
+    ai.hidden = !useAi;
+    manualTab.setAttribute('aria-pressed',String(!useAi));
+    aiTab.setAttribute('aria-pressed',String(useAi));
+    (useAi ? instruction : raw).focus();
+  }
+  const manualTab = button(revText('手动修改','手動編集'), () => switchTab(false), 'btn sm');
+  const aiTab = button(revText('DeepSeek 改写','DeepSeek 書き換え'), () => switchTab(true), 'btn sm');
+  tabs.append(manualTab);
+  if (isAuthor() && isSyncActive() && beforeText.trim() && beforeText.length <= 10000) {
+    tabs.append(aiTab);
+    instruction.maxLength = 3000;
+    const modes = revModes('fast'), output = element('div');
+    ai.append(instruction,modes,revAction('生成',async () => {
+      const prompt = instruction.value.trim();
+      if (!prompt) return instruction.focus();
+      const keys = Object.keys(item.blocks || {}), i = keys.indexOf(pid);
+      output.replaceChildren();
+      const result = await syncClient.action('deepseek:rewriteParagraph', {
+        token:syncToken, chapterId:chId, pid, lang, instruction:prompt, currentText:beforeText,
+        surroundingPrev:read(keys[i-1]) ?? '', surroundingNext:read(keys[i+1]) ?? '', mode:modes.dataset.mode
+      });
+      const revised = revField(revText('改写结果','改訂案'), result.revisedText, 6);
+      output.append(revised, element('div',result.changeSummary));
+      revInfo(output,result);
+      output.append(revRow(button(revText('舍弃','破棄'), () => {output.replaceChildren(); instruction.focus();},'btn sm'),
+        revAction(revText('采纳并保存 ','採用して保存 ') + nextMinorLabel(), async () => {
+          if (version !== currentVersionLabel()) throw Error('STALE');
+          if (!revised.value.trim()) return revised.focus();
+          await commitAi(result,prompt,lang,'paragraph',[await revisionOp(original,revised.value)]);
+          close();
+        })));
+      revised.focus();
+    }),output);
+  }
+  tabs.append(button(revText('取消','キャンセル'),close,'btn sm'));
+  box.append(tabs,manual,ai);
+  block.append(box);
+  switchTab(false);
 }
+
+function revDiff(host, op, editable) {
+  const entry = element('div', undefined, 'rev-entry');
+  const name = [op.chapterId,op.lang,op.pid.split('-').pop()].join(' · ');
+  const label = element('label');
+  const check = element('input');
+  check.type = 'checkbox';
+  check.checked = true;
+  if (editable) label.append(check);
+  label.append(name);
+  entry.append(revRow(label,element('span',op.op,'rev-chip')),
+    element('div',op.beforeText,'rev-copy rev-before'));
+  const after = revField(revText('修改后 ','変更後 ') + name,op.afterText);
+  if (op.op !== 'delete') entry.append(editable ? after : element('div',op.afterText,'rev-copy'));
+  if (op.reason) entry.append(element('div',op.reason));
+  host.append(entry);
+  return {check,after,op};
+}
+
+function structuralBlocks(lang, current, global) {
+  const groups = [];
+  for (const item of payload.fullVersions.byVersion.v2[lang]) {
+    if (!item.blocks || (!global && item.id !== current)) continue;
+    const group = [];
+    for (const [pid,raw] of Object.entries(item.blocks)) {
+      const meta = item.blockMeta[pid];
+      const text = getOverrideText(lang,pid) ?? raw;
+      if (!text || meta.kind === 'table' || !isEditableBodyBlock(item.id,pid)) continue;
+      group.push({chapterId:item.id,pid,lang,section:meta.section,text});
+    }
+    if (item.id === current) groups.unshift(group);
+    else groups.push(group);
+  }
+  // Interleave whole paragraphs so a long opening chapter cannot crowd out the rest.
+  const blocks = [];
+  let remaining = 60000, capped = false;
+  for (let i = 0; groups.some(g => i < g.length); i++) {
+    for (const group of groups) {
+      const b = group[i];
+      if (!b) continue;
+      const size = b.text.length + b.section.length;
+      if (size > remaining || b.text.length > 12000) { capped = true; continue; }
+      blocks.push(b);
+      remaining -= size;
+    }
+  }
+  return {blocks,capped};
+}
+
+function openStructuralEditor(current) {
+  if (!isAuthor() || !isSyncActive()) return;
+  const lang = state.thesisLang;
+  const d = revDialog('globalAiModal',revText('结构改稿','構造改訂'),'globalAiBtn');
+  const scope = element('select',undefined,'rev-field');
+  scope.setAttribute('aria-label',revText('范围','範囲'));
+  scope.append(new Option(revText('当前章 ','現在の章 ') + current,'chapter'),
+    new Option(revText('全篇正文','本文全体') + ' ch01–ch08','global'));
+  const modes = revModes('deep');
+  const major = element('input');
+  major.type = 'checkbox';
+  const next = ((revHead?.major ?? 2)+1) + '.0';
+  const majorLabel = element('label');
+  majorLabel.append(major,revText('升大版本','メジャー更新') + ' (' + next + ')');
+  const instruction = revField(revText('改稿要求','改訂指示'));
+  instruction.maxLength = 3000;
+  const output = element('div'), notice = element('div');
+  notice.setAttribute('role','status');
+  let request = 0;
+  function refresh() {
+    request++;
+    output.replaceChildren();
+    notice.textContent = structuralBlocks(lang,current,scope.value === 'global').capped
+      ? revText('已选取部分段落（上限 60,000 字）','一部の段落を抽出（上限60,000字）') : '';
+  }
+  scope.onchange = refresh;
+  refresh();
+  d.append(revRow(scope,modes,majorLabel),notice,instruction,revAction(revText('分析并生成方案','分析して改訂案を生成'),async () => {
+    const prompt = instruction.value.trim();
+    if (!prompt) return instruction.focus();
+    refresh();
+    const id = request, version = currentVersionLabel(), global = scope.value === 'global';
+    const {blocks} = structuralBlocks(lang,current,global);
+    if (!blocks.length) throw Error();
+    const result = await syncClient.action('deepseek:proposeStructuralEdit',{
+      token:syncToken,chapterId:global ? 'all' : current,scope:scope.value,mode:modes.dataset.mode,
+      instruction:prompt,lang,blocks
+    });
+    if (id !== request || !d.open) return;
+    output.append(element('strong',result.planSummary),element('div',result.analysis,'rev-copy'));
+    revInfo(output,result);
+    const rows = result.operations.map(op => revDiff(output,op,true));
+    if (!rows.length) return;
+    const action = revAction('', async () => {
+      if (version !== currentVersionLabel()) throw Error('STALE');
+      const selected = rows.filter(r => r.check.checked);
+      const ops = await Promise.all(selected.map(({op,after}) =>
+        revisionOp({...op,text:op.beforeText},after.value,op.op)));
+      if (id !== request || !d.open || version !== currentVersionLabel()) throw Error('STALE');
+      await commitAi(result,prompt,lang,scope.value,ops,major.checked);
+      d.close();
+    });
+    const update = () => {
+      const btn = action.querySelector('button');
+      btn.textContent = revText('应用所选并保存 ','選択項目を適用して保存 ') + (major.checked ? next : nextMinorLabel());
+      if (!btn.hasAttribute('aria-busy')) btn.disabled = !rows.some(r => r.check.checked);
+    };
+    major.onchange = update;
+    output.onchange = update;
+    update();
+    output.append(action);
+  }),output);
+  d.showModal();
+  instruction.focus();
+}
+
+function openRevisionHistory() {
+  const title = revText('版本历史','改訂履歴');
+  const d = revDialog('revHistoryModal', title,'versionPill');
+  const chip = text => element('span',text,'rev-chip');
+  d.append(chip(currentVersionLabel() + ' · ' + currentVersionTimeLabel()));
+  if (revHead?.kbVersion) d.append(chip(revHead.kbVersion));
+  const sources = {
+    manual:revText('手动','手動'),ai_local:revText('AI局部','AI部分'),ai_global:revText('AI结构','AI構造'),
+    rollback:revText('回退','復元'),accept_proposal:revText('采纳建议','提案採用')
+  };
+  function rollback(targetRevisionId, label) {
+    return revAction(revText('回退到此版本','この版に戻す'),async () => {
+      if (!confirm(revText('将创建新版本，正文恢复到 ' + label + '。可通过历史再次恢复。继续？',
+        '新しい版を作成し、本文を ' + label + ' に戻します。履歴から再度復元できます。続行しますか？'))) return;
+      await syncClient.mutation('revisions:rollbackToRevision',{token:syncToken,targetRevisionId});
+      d.close();
+    },false);
+  }
+  function entry(r,proposal) {
+    const revisionId = r.revisionId;
+    const card = element('div',undefined,'rev-entry');
+    const row = revRow(proposal ? makeRoleBadge(r.createdByRole,state.thesisLang) : element('strong',r.versionLabel),
+      revisionTime(r.createdAt), (r.chapterIds || []).join(', '));
+    if (!proposal) {
+      const synced = r.syncedToLocalAt ? revText('● 已同步本地','● ローカル同期済') : revText('○ 仅云端','○ クラウドのみ');
+      row.append(chip(sources[r.source] || r.source),chip(synced));
+    }
+    const details = revDetails(r.summary || revText('查看更改','変更内容'));
+    details.addEventListener('toggle', async () => {
+      if (!details.open || details.dataset.loaded) return;
+      details.dataset.loaded = '1';
+      const body = element('div','…');
+      details.append(body);
+      try {
+        const detail = await syncClient.query('revisions:getRevisionDetail',{token:syncToken,revisionId});
+        body.replaceChildren();
+        for (const op of detail.ops) revDiff(body,op,false);
+        revInfo(body,detail);
+      } catch (e) {
+        body.textContent = revError(e);
+        details.addEventListener('toggle', () => {body.remove(); delete details.dataset.loaded;}, {once:true});
+      }
+    });
+    card.append(row,details);
+    if (isAuthor() && isSyncActive()) {
+      if (proposal) {
+        const decide = async name => {
+          await syncClient.mutation(name,{token:syncToken,revisionId});
+          d.close();
+        };
+        card.append(revRow(revAction(revText('拒绝','却下'),()=>decide('revisions:rejectProposal'),false),
+          revAction(revText('采纳','採用'),()=>decide('revisions:acceptProposal'))));
+      } else if (revisionId !== revHead?.headRevisionId) card.append(rollback(revisionId,r.versionLabel));
+    }
+    d.append(card);
+  }
+  if (revProposals.length) {
+    d.append(element('h3',revText('待审建议','承認待ち提案')));
+    revProposals.forEach(p => entry(p,true));
+  }
+  if (revProposals.length) d.append(element('h3',title));
+  revHistory.forEach(r => entry(r,false));
+  if (revHead?.minor > 0 || revHead?.major > 2) {
+    const base = revRow(element('strong',revText('2.0 基线','2.0 初期状態')));
+    if (isAuthor() && isSyncActive()) base.append(rollback('baseline','2.0'));
+    d.append(base);
+  }
+  d.showModal();
+}
+
 
 function renderQaCharts(charts, lang) {
   const group = element('div');
@@ -3774,11 +4158,6 @@ function renderThesis() {
           ctrls.append(vb);
         }
       }
-      if (!isAdvisor()) {
-        const editBtn = button('✎', () => openFiveMinSectionEditor(box, seg, lang, ver, bodyWrap), 'btn sm');
-        editBtn.title = lang === 'zh' ? '直接编辑此段' : 'この節を直接編集';
-        ctrls.append(editBtn);
-      }
       if (ctrls.children.length) head.append(ctrls);
       box.append(head);
 
@@ -3805,6 +4184,29 @@ function renderThesis() {
     const chList = activeChaptersFor(lang);
     const items = chList.filter(c => chapter === 'all' || c.id === chapter);
     const topBar = element('div', undefined, 'full-util-bar');
+    const pill = button(currentVersionLabel() + ' · ' + currentVersionTimeLabel(), openRevisionHistory, 'btn sm');
+    pill.id = 'versionPill';
+    pill.setAttribute('aria-haspopup', 'dialog');
+    if (isAuthor() && revProposals.length) pill.append(element('span', revProposals.length, 'rev-chip'));
+    topBar.append(pill);
+    const editable = items.find(c => /^ch0[1-8]$/.test(c.id) && activeFullVer(c.id) === 'v2');
+    if (editable && (isSyncActive() || !isAdvisor())) {
+      const toggle = button(revText('改稿', '改訂'), () => {
+        prefs.editMode = !prefs.editMode;
+        savePrefs();
+        render();
+        $('revisionToggle')?.focus({preventScroll:true});
+      }, 'btn sm');
+      toggle.id = 'revisionToggle';
+      toggle.setAttribute('aria-pressed', String(prefs.editMode));
+      topBar.append(toggle);
+      if (isAuthor() && isSyncActive()) {
+        const ai = button(revText('结构改稿', '構造改訂'), () => openStructuralEditor(editable.id), 'btn sm');
+        ai.id = 'globalAiBtn';
+        ai.setAttribute('aria-haspopup', 'dialog');
+        topBar.append(ai);
+      }
+    }
     if (showVerDiff) {
       const vCtrls = element('div', undefined, 'fm-controls');
       const uni = uniformFullVer();
@@ -3883,7 +4285,7 @@ function renderThesis() {
 
   layout.append(paper);
   addToc(layout, paper, headings, lang === 'zh' ? '目录' : '目次', true);
-  decorateBlocks(paper, isFull && prefs.editMode && !isAdvisor(), readingByChapter);
+  decorateBlocks(paper, isFull && prefs.editMode && (isSyncActive() || !isAdvisor()), readingByChapter);
   if (isFull) applyRatingFilter(paper);
 
   for (const table of paper.querySelectorAll('.table-wrap')) {
@@ -3987,7 +4389,7 @@ $('selAction').addEventListener('pointerdown', e => e.preventDefault());
 $('selAction').addEventListener('click', triggerSelectionAnnotate);
 
 document.addEventListener('keydown', event => {
-  if (!payload || $('deleteDialog').open) return;
+  if (!payload || $('deleteDialog').open || event.target.closest?.('.rev-dialog,.ai-edit-box')) return;
   if (event.key === 'Escape' && !$('advisorModal').open) {
     if (!$('menuDrawer').hidden) closeDrawer();
     else if (activeSplitTarget) closeRefSplit(true);
@@ -4440,7 +4842,6 @@ function renderMemo(focusTarget) {
                   if (item.refId) {
                     if (item.kind === 'note_para') commitNotes(cur => cur.map(n => n.id === item.refId ? {...n, text: val} : n));
                     else if (item.kind === 'note_hl') commitHighlights(cur => cur.map(h => h.id === item.refId ? {...h, text: val} : h));
-                    else if (item.kind === 'edit_para' || item.kind === 'edit_5m') commitEdits(cur => ({...cur, [item.refId]: val}));
                   }
                   remoteRenderPending = false;
                   renderMemo();
