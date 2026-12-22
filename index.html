@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FAF9F6">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-VaZzkTiaTYOtmvgytTJUhpK25tVqkX3qtyi+nVBYS2M='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-UoKI328JyWXXMhlwncUfP9c4xg4hhaDJHTCx1aM2C9M='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -126,6 +126,17 @@ a { color: var(--accent); }
   color: var(--accent); font-weight: 600;
 }
 .top-btn.icon { min-width: 32px; padding: 0 7px; font-size: 15px; color: var(--ink); }
+.top-ai-btn {
+  color: var(--accent); border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  background: var(--selected); font-weight: 600;
+}
+.top-ai-btn:hover { background: var(--accent); color: #fff; }
+:root[data-theme="dark"] .top-ai-btn:hover { color: #0f1511; }
+@media (max-width: 520px) {
+  .top-bar-inner { gap: 3px; padding: 3px 4px; }
+  .top-btn { padding: 0 6px; font-size: 11.5px; }
+  .top-btn.icon { min-width: 28px; padding: 0 5px; }
+}
 .top-btn .top-count { font-variant-numeric: tabular-nums; margin-left: 2px; opacity: 0.85; }
 .top-sep { width: 1px; height: 16px; background: var(--line); margin: 0 2px; flex-shrink: 0; }
 
@@ -444,7 +455,7 @@ select.rev-field { width:auto; max-width:100% }
   opacity: 0.65;
 }
 .annot-block:hover .annot-trigger, .annot-block:focus-within .annot-trigger, .has-notes .annot-trigger { opacity: 1; }
-@media (hover: none) { .annot-trigger { opacity: 0.85; min-width: 32px; min-height: 28px; } }
+@media (hover: none) { .annot-trigger, .edit-trigger { opacity: 0.85; min-width: 32px; min-height: 28px; } }
 
 .inline-edit-box { margin: 8px 0 12px; font-family: var(--ui); }
 .inline-textarea { width: 100%; min-height: 92px; line-height: 1.6; resize: vertical; }
@@ -2643,6 +2654,15 @@ function renderTopBar() {
   }
 
   const utilGroup = element('div', undefined, 'top-group');
+  if (isAuthor() && isSyncActive()) {
+    const topAiBtn = button(isJa ? 'AI 改訂' : 'AI 改稿', () => {
+      const hasCh = view === 'thesis' && version === 'full' && /^ch0[1-8]$/.test(chapter);
+      openStructuralEditor(hasCh ? chapter : 'ch01', 'topAiBtn', !hasCh);
+    }, 'top-btn top-ai-btn');
+    topAiBtn.id = 'topAiBtn';
+    topAiBtn.setAttribute('aria-haspopup', 'dialog');
+    utilGroup.append(topAiBtn);
+  }
   const langBtn = button(isJa ? '中文' : '日本語', () => {
     state.thesisLang = isJa ? 'zh' : 'ja';
     render();
@@ -3339,8 +3359,8 @@ function decorateBlocks(rootEl, allowInlineEdit, readingByChapter = null) {
     tools.append(trig);
 
     if (allowInlineEdit && isEditableBodyBlock(chId, pid) && !block.classList.contains('is-table')) {
-      const editBtn = button('✎', () => openInlineBlockEditor(block, pid), 'edit-trigger');
-      editBtn.title = revText('编辑此段', '段落編集');
+      const editBtn = button((isAuthor() && isSyncActive()) ? '✎ AI' : '✎', () => openInlineBlockEditor(block, pid), 'edit-trigger');
+      editBtn.title = (isAuthor() && isSyncActive()) ? revText('DeepSeek 改写 / 手动编辑', 'DeepSeek 書き換え / 手動編集') : revText('编辑此段', '段落編集');
       editBtn.setAttribute('aria-label', editBtn.title);
       tools.append(editBtn);
     }
@@ -3709,7 +3729,8 @@ function openInlineBlockEditor(block, pid) {
   const manualTab = button(revText('手动修改','手動編集'), () => switchTab(false), 'btn sm');
   const aiTab = button(revText('DeepSeek 改写','DeepSeek 書き換え'), () => switchTab(true), 'btn sm');
   tabs.append(manualTab);
-  if (isAuthor() && isSyncActive() && beforeText.trim() && beforeText.length <= 10000) {
+  const canUseAi = Boolean(isAuthor() && isSyncActive() && beforeText.trim() && beforeText.length <= 10000);
+  if (canUseAi) {
     tabs.append(aiTab);
     instruction.maxLength = 3000;
     const modes = revModes('fast'), output = element('div');
@@ -3738,7 +3759,7 @@ function openInlineBlockEditor(block, pid) {
   tabs.append(button(revText('取消','キャンセル'),close,'btn sm'));
   box.append(tabs,manual,ai);
   block.append(box);
-  switchTab(false);
+  switchTab(canUseAi);
 }
 
 function revDiff(host, op, editable) {
@@ -3789,14 +3810,15 @@ function structuralBlocks(lang, current, global) {
   return {blocks,capped};
 }
 
-function openStructuralEditor(current) {
+function openStructuralEditor(current, triggerId = 'globalAiBtn', preferGlobal = false) {
   if (!isAuthor() || !isSyncActive()) return;
   const lang = state.thesisLang;
-  const d = revDialog('globalAiModal',revText('结构改稿','構造改訂'),'globalAiBtn');
+  const d = revDialog('globalAiModal',revText('DeepSeek 结构改稿','DeepSeek 構造改訂'),triggerId);
   const scope = element('select',undefined,'rev-field');
   scope.setAttribute('aria-label',revText('范围','範囲'));
   scope.append(new Option(revText('当前章 ','現在の章 ') + current,'chapter'),
     new Option(revText('全篇正文','本文全体') + ' ch01–ch08','global'));
+  if (preferGlobal) scope.value = 'global';
   const modes = revModes('deep');
   const major = element('input');
   major.type = 'checkbox';
@@ -4191,7 +4213,7 @@ function renderThesis() {
     topBar.append(pill);
     const editable = items.find(c => /^ch0[1-8]$/.test(c.id) && activeFullVer(c.id) === 'v2');
     if (editable && (isSyncActive() || !isAdvisor())) {
-      const toggle = button(revText('改稿', '改訂'), () => {
+      const toggle = button(revText('段落改稿', '段落改訂'), () => {
         prefs.editMode = !prefs.editMode;
         savePrefs();
         render();
@@ -4201,7 +4223,7 @@ function renderThesis() {
       toggle.setAttribute('aria-pressed', String(prefs.editMode));
       topBar.append(toggle);
       if (isAuthor() && isSyncActive()) {
-        const ai = button(revText('结构改稿', '構造改訂'), () => openStructuralEditor(editable.id), 'btn sm');
+        const ai = button(revText('AI 结构改稿', 'AI 構造改訂'), () => openStructuralEditor(editable.id), 'btn sm');
         ai.id = 'globalAiBtn';
         ai.setAttribute('aria-haspopup', 'dialog');
         topBar.append(ai);
@@ -4279,6 +4301,8 @@ function renderThesis() {
       if (activeFullVer('ch01') === 'v2' && shouldShowQa()) {
         paper.prepend(buildQaRecord(payload.midtermQa, lang, false));
       }
+      paper.prepend(empty);
+      paper.prepend(topBar);
       paper.prepend(thesisMasthead(payload.meta[lang], lang, false));
     }
   }
