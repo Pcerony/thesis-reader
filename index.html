@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FAF9F6">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-UoKI328JyWXXMhlwncUfP9c4xg4hhaDJHTCx1aM2C9M='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-m6843CWLBRU3xyoFfcrx7GkroW2HNuXSjCJQC1D8/58='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -466,14 +466,16 @@ select.rev-field { width:auto; max-width:100% }
 }
 
 /* TOP-positioned single-tap selection button (always above Android Google Touch-to-Search bar) */
-.sel-pill {
+.sel-pill-group {
   position: fixed; z-index: 60; left: 50%; transform: translateX(-50%);
-  top: calc(12px + env(safe-area-inset-top));
-  min-height: 44px; padding: 0 22px; border-radius: 999px;
-  border: 1px solid var(--accent); background: var(--accent); color: #fff;
-  font: 700 14px/1 var(--ui); box-shadow: 0 8px 28px rgba(0,0,0,0.30);
+  bottom: calc(20px + env(safe-area-inset-bottom)); display:flex; overflow:hidden;
+  border-radius:999px; background:var(--paper); box-shadow:0 5px 24px #0003; border:1px solid var(--line);
 }
-:root[data-theme="dark"] .sel-pill { color: #0f1511; }
+.sel-pill-btn { padding:0 17px; min-height:44px; background:none; color:var(--ink); border:none; font:600 14px var(--ui); white-space:nowrap }
+.sel-ai-btn { background:var(--accent); color:var(--paper); border-left:1px solid var(--line) }
+.sel-pill-btn:focus-visible { outline-offset:-4px }
+.ai-quote-trigger { color:var(--accent); background:none; border:none; min-width:28px; min-height:28px; border-radius:6px }
+.ai-quote-trigger:hover { background:var(--soft) }
 
 mark { background: #fce8a6; color: #18181b; }
 #memoPane { max-width: 820px; margin: auto; padding: calc(60px + env(safe-area-inset-top)) 16px 80px; }
@@ -561,6 +563,78 @@ dialog p { font-size: 14px; line-height: 1.65; }
   .ref-split-body { flex: 1; overflow-y: auto; padding: 16px 20px 64px; }
   .ref-split-body .paper { padding: 22px 24px 40px; font-size: 0.94em; }
 }
+.ai-sidebar {
+  position:fixed; inset:0; z-index:56; display:flex; flex-direction:column; background:var(--paper);
+  font:14px/1.65 var(--ui); overflow-wrap:anywhere; color:var(--ink);
+}
+.ai-sidebar * { min-width:0 }
+.ai-resize-handle { display:none }
+@media (min-width:960px) {
+  body.ai-open { --ai-w:420px }
+  body.ai-open #app { width:calc(100% - var(--ai-w)); overflow-anchor:none }
+  body.ai-open .top-bar { width:calc(100% - var(--ai-w)); right:auto }
+  body.ai-open #app .shell { grid-template-columns:minmax(0,1fr); grid-template-areas:"article"; padding-left:16px; padding-right:16px }
+  body.ai-open #app .toc { display:none }
+  body.ai-open .top-bar-inner { overflow-x:auto; scrollbar-width:none }
+  body.ai-open .top-group { flex-shrink:0 }
+  body.ai-open .sel-pill-group { left:calc((100% - var(--ai-w))/2) }
+  .ai-sidebar { left:auto; width:var(--ai-w); z-index:32; border-left:1px solid var(--line); box-shadow:-4px 0 24px rgba(0,0,0,.04) }
+  .ai-resize-handle { display:block; position:absolute; top:0; bottom:0; left:-3px; width:6px; cursor:col-resize; z-index:4; touch-action:none }
+  .ai-resize-handle:is(:hover,:active)::after { content:""; position:absolute; inset:0 2px; background:var(--accent) }
+}
+@media (width < 960px) {
+  #aiSidebar { height:100dvh; max-height:100dvh }
+  body.ai-open { overflow:hidden }
+  #aiBackdrop { z-index:55 }
+  .ai-sidebar .ai-btn { min-height:40px }
+}
+.ai-head,.ai-toolbar,.ai-thread { display:flex; align-items:center; gap:4px }
+.ai-head { position:sticky; top:0; padding:calc(9px + env(safe-area-inset-top)) 12px 9px; border-bottom:1px solid var(--line); z-index:2; background:var(--paper) }
+.ai-btn { border:0; padding:4px 8px; border-radius:6px; background:none; font:500 13px/1.45 var(--ui); min-height:32px; min-width:32px; color:inherit }
+.ai-btn:hover,.ai-btn[aria-pressed=true] { background:var(--soft); color:var(--accent) }
+#aiNew { margin-left:auto; font-size:20px }
+#aiSwitch,.ai-title span,.ai-chip .ai-btn:first-child { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+#aiSwitch { font-size:15px; font-weight:650; min-width:0 }
+.ai-thread-popover { position:absolute; top:100%; inset-inline:10px; max-height:min(55dvh,430px); overflow:auto;
+  overscroll-behavior:contain; padding:6px; border:1px solid var(--line); border-radius:8px; background:var(--paper); box-shadow:0 8px 24px #0002 }
+.ai-thread { padding:3px 0 }
+.ai-thread .ai-title { flex:1; text-align:left }
+.ai-thread small { display:block; color:var(--muted); font-variant-numeric:tabular-nums }
+.ai-thread .rev-field { flex:1 }
+.ai-messages { flex:1; min-height:0; padding:20px; overflow:auto; overscroll-behavior:contain }
+.ai-messages > * + * { margin-top:22px }
+.ai-user { width:fit-content; max-width:90%; margin-left:auto; background:var(--soft); padding:9px 14px; border-radius:16px 16px 4px 16px; white-space:pre-wrap }
+.ai-answer p { white-space:pre-wrap; margin:.65em 0 }
+.ai-answer :is(h1,h2,h3) { line-height:1.4; margin:1em 0 .45em; font-size:16px }
+.ai-answer h1 { font-size:18px }
+.ai-answer :is(ul,ol) { padding-left:1.5em }
+.ai-answer :is(code,sup) { background:var(--soft); color:var(--accent); border-radius:4px; padding:1px 4px }
+.ai-answer summary { cursor:pointer; color:var(--accent); font-weight:600; font-size:13px }
+.ai-answer details { margin-top:10px }
+.ai-answer .rev-chip { font-size:12px; overflow-wrap:anywhere }
+.ai-diff-card { margin-top:14px; padding:12px; border:1px solid var(--line); border-radius:8px; font-size:13px }
+.ai-diff-card .rev-entry:first-child { border:0; padding-top:0 }
+.ai-diff-card .rev-before { max-height:8em; overflow:auto }
+.ai-diff-card input { accent-color:var(--accent); vertical-align:middle }
+.ai-diff-card .rev-row > input { margin-right:0 }
+.ai-composer { position:sticky; bottom:0; margin:0 12px calc(12px + env(safe-area-inset-bottom));
+  padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--paper); max-height:50%; overflow:auto }
+.ai-composer:focus-within { border-color:var(--accent) }
+#aiQuoteTray { display:flex; flex-wrap:wrap; gap:4px; max-height:12dvh; overflow:auto }
+.ai-chip { display:inline-flex; align-items:center; max-width:100%; border-radius:6px; background:var(--soft); color:var(--accent); vertical-align:middle; border:1px solid var(--line) }
+.ai-chip .ai-btn { min-width:0; min-height:26px; padding:2px 6px; font-size:12px }
+.ai-chip .ai-btn + button { flex:none; width:28px }
+.ai-user .ai-chip { background:var(--paper); margin-bottom:4px }
+#aiComposerInput { display:block; width:100%; padding:5px; margin:4px 0 10px; border:none; outline:none; resize:none; max-height:20dvh; font:16px/1.5 var(--ui); background:none }
+.ai-toolbar { flex-wrap:wrap }
+#aiModes { display:flex; padding:2px; border-radius:7px; background:var(--soft) }
+#aiModes [aria-pressed=true] { background:var(--paper); box-shadow:0 1px 3px #0001 }
+#aiSendBtn { margin-left:auto; min-height:36px }
+.ai-loading { display:block; color:var(--accent) }
+.ai-loading::before,#aiSendBtn[aria-busy=true]::before { content:""; display:inline-block; width:10px; height:10px; margin-right:5px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:ai-spin .8s linear infinite }
+@keyframes ai-spin { to { transform:rotate(1turn) } }
+@media (prefers-reduced-motion:reduce) { .ai-loading::before,#aiSendBtn[aria-busy=true]::before { animation:none } }
+
 @media (max-width: 1040px) {
   .shell { grid-template-columns: minmax(0, 760px); grid-template-areas: "article"; }
   .toc { display: none; }
@@ -684,7 +758,12 @@ dialog.cite-dialog {
     <section id="memoPane" tabindex="0" hidden></section>
   </main>
   <aside id="refSplitPane" class="ref-split-pane" aria-label="正文参照" hidden></aside>
-  <button id="selAction" class="sel-pill" type="button" hidden>✎ 划线标注</button>
+  <div id="aiBackdrop" class="drawer-backdrop" hidden></div>
+  <aside id="aiSidebar" class="ai-sidebar" role="complementary" aria-label="AI 助手" hidden></aside>
+  <div id="selAction" class="sel-pill-group" hidden>
+    <button id="selAnnotBtn" class="sel-pill-btn" type="button">✎ 划线标注</button>
+    <button id="selAiBtn" class="sel-pill-btn sel-ai-btn" type="button" hidden>✦ 引用给 AI</button>
+  </div>
   <div id="notice" role="status" aria-live="polite"></div>
 </div>
 <input id="importInput" type="file" accept="application/json,.json" hidden>
@@ -1280,7 +1359,7 @@ function updateSyncPills() {
 
 function editorOpen() {
   if (activeEditNoteId || activeHlDraft) return true;
-  if (document.querySelector('.bracket-editor, .inline-edit-box, .ai-edit-box, #revHistoryModal[open], #globalAiModal[open]')) return true;
+  if (document.querySelector('.bracket-editor, .inline-edit-box, .ai-edit-box, #revHistoryModal[open]')) return true;
   const focused = document.activeElement;
   if (focused && focused.matches?.('input, textarea') &&
       ($('thesisPane')?.contains(focused) || $('memoPane')?.contains(focused))) {
@@ -1542,6 +1621,18 @@ let revProposals = [];
 let revUnsubscribe = null;
 
 function stopSync() {
+  for (const off of [aiThreadsUnsub,aiMessagesUnsub]) {
+    try { off?.(); } catch (_) {}
+  }
+  closeAiSidebar(false);
+  aiThreadsUnsub = aiMessagesUnsub = aiMessagesThreadId = activeAiThreadId = null;
+  aiRenamingThreadId = pendingSelection = pendingAiMultiSelection = aiLastFocus = aiPending = null;
+  $('selAction').hidden = true;
+  aiThreads = []; aiMessages = []; aiDraftQuotes = [];
+  aiSending = aiIncludeChapterScope = false;
+  aiMode = 'fast'; aiError = '';
+  aiCommits.clear();
+  $('aiSidebar').replaceChildren?.();
   try { revUnsubscribe?.(); } catch (_) {}
   revUnsubscribe = null;
   revHead = null;
@@ -1608,6 +1699,13 @@ function startSync() {
       remoteRenderPending = true;
       flushPendingRender();
     }, () => {});
+    if (myRole() === 'author') {
+      aiThreadsUnsub = client.onUpdate('aiChat:listThreads', {token:syncToken}, list => {
+        if (syncSession !== session) return;
+        aiThreads = list;
+        if (aiOpen) renderAiThreads();
+      }, () => {});
+    }
     if (outbox.length) scheduleFlush(200);
   } catch (_) {
     syncState = 'error';
@@ -2655,12 +2753,11 @@ function renderTopBar() {
 
   const utilGroup = element('div', undefined, 'top-group');
   if (isAuthor() && isSyncActive()) {
-    const topAiBtn = button(isJa ? 'AI 改訂' : 'AI 改稿', () => {
-      const hasCh = view === 'thesis' && version === 'full' && /^ch0[1-8]$/.test(chapter);
-      openStructuralEditor(hasCh ? chapter : 'ch01', 'topAiBtn', !hasCh);
-    }, 'top-btn top-ai-btn');
+    const topAiBtn = button('✦ AI', toggleAiSidebar, 'top-btn top-ai-btn');
     topAiBtn.id = 'topAiBtn';
-    topAiBtn.setAttribute('aria-haspopup', 'dialog');
+    topAiBtn.setAttribute('aria-pressed',String(aiOpen));
+    topAiBtn.setAttribute('aria-controls','aiSidebar');
+    topAiBtn.setAttribute('aria-keyshortcuts','Meta+J Control+J');
     utilGroup.append(topAiBtn);
   }
   const langBtn = button(isJa ? '中文' : '日本語', () => {
@@ -2945,6 +3042,7 @@ function render() {
     $('thesisPane').replaceChildren();
     renderMemo();
   }
+  if (aiOpen) updateAiControls();
   if (!$('menuDrawer').hidden) renderDrawer();
 }
 
@@ -3003,7 +3101,7 @@ function blockTextNodes(block) {
   const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
   let node;
   while ((node = walker.nextNode())) {
-    if (node.parentElement?.closest('.annot-tools, .inline-bracket, .bracket-editor, .inline-edit-box, .edited-tag')) continue;
+    if (node.parentElement?.closest('.annot-tools, .inline-bracket, .bracket-editor, .inline-edit-box, .ai-edit-box, .edited-tag')) continue;
     if (node.data.length) out.push(node);
   }
   return out;
@@ -3358,9 +3456,12 @@ function decorateBlocks(rootEl, allowInlineEdit, readingByChapter = null) {
     trig.setAttribute('aria-label', '添加句内标注');
     tools.append(trig);
 
+    if (isAuthor() && isSyncActive() && !block.classList.contains('is-table')) {
+      tools.append(aiButton('✦','引用此段给 AI', () => addAiQuotes([buildAiQuoteFromBlock(block)]),'ai-quote-trigger'));
+    }
     if (allowInlineEdit && isEditableBodyBlock(chId, pid) && !block.classList.contains('is-table')) {
-      const editBtn = button((isAuthor() && isSyncActive()) ? '✎ AI' : '✎', () => openInlineBlockEditor(block, pid), 'edit-trigger');
-      editBtn.title = (isAuthor() && isSyncActive()) ? revText('DeepSeek 改写 / 手动编辑', 'DeepSeek 書き換え / 手動編集') : revText('编辑此段', '段落編集');
+      const editBtn = button('✎', () => openInlineBlockEditor(block, pid), 'edit-trigger');
+      editBtn.title = revText('编辑此段', '段落編集');
       editBtn.setAttribute('aria-label', editBtn.title);
       tools.append(editBtn);
     }
@@ -3386,6 +3487,8 @@ function decorateBlocks(rootEl, allowInlineEdit, readingByChapter = null) {
       hostPara.append(tools);
     } else if (oldTrig) {
       oldTrig.replaceWith(tools);
+    } else if (!block.classList.contains('is-table')) {
+      block.append(tools);
     }
 
     // 4. Insert saved highlight brackets RIGHT AFTER the highlighted phrase inside the sentence!
@@ -3550,6 +3653,11 @@ function renderInlineMarkdownSafe(contentEl, text) {
   contentEl.replaceChildren();
   for (const part of text.split(/\r?\n[ \t]*\r?\n+/)) {
     const p = document.createElement('p');
+    appendInlineMarkdown(p,part);
+    contentEl.append(p);
+  }
+}
+function appendInlineMarkdown(p,part) {
     let offset = 0;
     for (const m of part.matchAll(/\*\*([^*]+)\*\*|\*([^*]+)\*|`([^`]+)`|\[(\d+)\]/g)) {
       p.append(document.createTextNode(part.slice(offset, m.index)));
@@ -3559,8 +3667,6 @@ function renderInlineMarkdownSafe(contentEl, text) {
       offset = m.index + m[0].length;
     }
     p.append(document.createTextNode(part.slice(offset)));
-    contentEl.append(p);
-  }
 }
 
 function revRow(...nodes) {
@@ -3602,6 +3708,7 @@ function revError(error) {
     DEEPSEEK_NOT_CONFIGURED: ['DeepSeek 未配置','DeepSeek 未設定'],
     RATE_LIMITED: ['请求过于频繁，请稍后重试','時間をおいて再試行してください'],
     DAILY_LIMIT: ['已达今日上限','本日の上限に達しました'],
+    DEEPSEEK_REQUEST_FAILED: ['请求失败，请重试','リクエストに失敗しました'],
     AI_RESPONSE_TRUNCATED: ['结果被截断，请缩小范围','出力が途切れました。範囲を絞ってください'],
     STALE: ['版本已更新，请重新打开','更新されました。開き直してください']
   };
@@ -3621,24 +3728,11 @@ function revAction(label, run, primary = true) {
   }, primary ? 'btn sm primary' : 'btn sm');
   return revRow(error, btn);
 }
-function revModes(initial) {
-  const row = revRow();
-  const select = mode => {
-    row.dataset.mode = mode;
-    for (const b of row.children) b.setAttribute('aria-pressed', String(b.value === mode));
-  };
-  for (const mode of ['fast','deep']) {
-    const b = button(mode === 'fast' ? revText('快速','高速') : '深度', () => select(mode), 'btn sm');
-    b.value = mode;
-    row.append(b);
-  }
-  select(initial);
-  return row;
-}
 function revInfo(host, result) {
   for (const flag of result.riskFlags || []) host.append(element('span', flag, 'rev-chip'));
   for (const ref of result.kbRefsUsed || result.kbRefs || []) {
-    host.append(element('span', '[KB: ' + ref.sourcePath + ' § ' + ref.sectionTitle + ']', 'rev-chip'));
+    const title = typeof ref === 'string' ? ref : [ref.sourcePath,ref.sectionTitle].filter(Boolean).join(' § ');
+    host.append(element('span', '[KB: ' + title + ']', 'rev-chip'));
   }
   const reasoning = [result.rationale, result.reasoningContent || result.reasoning].filter(Boolean);
   if (reasoning.length) {
@@ -3647,21 +3741,6 @@ function revInfo(host, result) {
     host.append(d);
   }
 }
-async function revisionOp(block, afterText, op = 'replace') {
-  const {chapterId, pid, lang, text:beforeText} = block;
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(beforeText));
-  const beforeHash = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2,'0')).join('');
-  return {chapterId, pid, lang, op, beforeText, afterText, beforeHash};
-}
-function commitAi(result, instruction, lang, scope, ops, bumpMajor) {
-  if (!isAuthor() || !isSyncActive()) throw Error();
-  return syncClient.mutation('revisions:commitAiRevision', {
-    token:syncToken, source:scope === 'paragraph' ? 'ai_local' : 'ai_global', scope, lang,
-    summary:result.changeSummary || result.planSummary || result.summary || instruction,
-    instruction, model:result.model, reasoning:result.reasoningContent || result.rationale || '',
-    kbRefs:result.kbRefsUsed || [], ops, ...(bumpMajor ? {bumpMajor:true} : {})
-  });
-}
 
 function openInlineBlockEditor(block, pid) {
   const chId = block.closest('.ch-sec')?.dataset.ch;
@@ -3669,9 +3748,7 @@ function openInlineBlockEditor(block, pid) {
   if ($('inlineEditBox')) return $('inlineEditBox').querySelector('div:not([hidden]) > textarea')?.focus();
   const lang = state.thesisLang;
   const item = chapterItemFor(chId, lang);
-  const read = key => getOverrideText(lang,key) ?? item.blocks?.[key];
-  const beforeText = read(pid) ?? block.firstElementChild.innerText;
-  const original = {chapterId:chId, pid, lang, text:beforeText};
+  const beforeText = getOverrideText(lang,pid) ?? item.blocks?.[pid] ?? block.firstElementChild.innerText;
   const version = currentVersionLabel();
   const box = element('div', undefined, 'ai-edit-box');
   box.id = 'inlineEditBox';
@@ -3683,8 +3760,7 @@ function openInlineBlockEditor(block, pid) {
   box.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.stopPropagation(); close(); }
   });
-  const manual = element('div'), ai = element('div');
-  ai.hidden = true;
+  const manual = element('div');
   const raw = revField('Markdown', isSyncActive() ? beforeText : edits[pid] ?? beforeText, 6);
   const summary = revField(revText('修改说明','変更概要'), '', 0);
   summary.maxLength = 500;
@@ -3717,49 +3793,18 @@ function openInlineBlockEditor(block, pid) {
     }
     close();
   }));
-  const instruction = revField(revText('改写要求','改訂指示'));
   const tabs = revRow();
-  function switchTab(useAi) {
-    manual.hidden = useAi;
-    ai.hidden = !useAi;
-    manualTab.setAttribute('aria-pressed',String(!useAi));
-    aiTab.setAttribute('aria-pressed',String(useAi));
-    (useAi ? instruction : raw).focus();
-  }
-  const manualTab = button(revText('手动修改','手動編集'), () => switchTab(false), 'btn sm');
-  const aiTab = button(revText('DeepSeek 改写','DeepSeek 書き換え'), () => switchTab(true), 'btn sm');
-  tabs.append(manualTab);
-  const canUseAi = Boolean(isAuthor() && isSyncActive() && beforeText.trim() && beforeText.length <= 10000);
-  if (canUseAi) {
-    tabs.append(aiTab);
-    instruction.maxLength = 3000;
-    const modes = revModes('fast'), output = element('div');
-    ai.append(instruction,modes,revAction('生成',async () => {
-      const prompt = instruction.value.trim();
-      if (!prompt) return instruction.focus();
-      const keys = Object.keys(item.blocks || {}), i = keys.indexOf(pid);
-      output.replaceChildren();
-      const result = await syncClient.action('deepseek:rewriteParagraph', {
-        token:syncToken, chapterId:chId, pid, lang, instruction:prompt, currentText:beforeText,
-        surroundingPrev:read(keys[i-1]) ?? '', surroundingNext:read(keys[i+1]) ?? '', mode:modes.dataset.mode
-      });
-      const revised = revField(revText('改写结果','改訂案'), result.revisedText, 6);
-      output.append(revised, element('div',result.changeSummary));
-      revInfo(output,result);
-      output.append(revRow(button(revText('舍弃','破棄'), () => {output.replaceChildren(); instruction.focus();},'btn sm'),
-        revAction(revText('采纳并保存 ','採用して保存 ') + nextMinorLabel(), async () => {
-          if (version !== currentVersionLabel()) throw Error('STALE');
-          if (!revised.value.trim()) return revised.focus();
-          await commitAi(result,prompt,lang,'paragraph',[await revisionOp(original,revised.value)]);
-          close();
-        })));
-      revised.focus();
-    }),output);
+  if (isAuthor() && isSyncActive() && beforeText.trim()) {
+    tabs.append(button('✦ 转到 AI 侧边栏', () => {
+      const quote = buildAiQuoteFromBlock(block);
+      close();
+      addAiQuotes([quote]);
+    }, 'btn sm'));
   }
   tabs.append(button(revText('取消','キャンセル'),close,'btn sm'));
-  box.append(tabs,manual,ai);
+  box.append(tabs,manual);
   block.append(box);
-  switchTab(canUseAi);
+  raw.focus();
 }
 
 function revDiff(host, op, editable) {
@@ -3780,102 +3825,6 @@ function revDiff(host, op, editable) {
   return {check,after,op};
 }
 
-function structuralBlocks(lang, current, global) {
-  const groups = [];
-  for (const item of payload.fullVersions.byVersion.v2[lang]) {
-    if (!item.blocks || (!global && item.id !== current)) continue;
-    const group = [];
-    for (const [pid,raw] of Object.entries(item.blocks)) {
-      const meta = item.blockMeta[pid];
-      const text = getOverrideText(lang,pid) ?? raw;
-      if (!text || meta.kind === 'table' || !isEditableBodyBlock(item.id,pid)) continue;
-      group.push({chapterId:item.id,pid,lang,section:meta.section,text});
-    }
-    if (item.id === current) groups.unshift(group);
-    else groups.push(group);
-  }
-  // Interleave whole paragraphs so a long opening chapter cannot crowd out the rest.
-  const blocks = [];
-  let remaining = 60000, capped = false;
-  for (let i = 0; groups.some(g => i < g.length); i++) {
-    for (const group of groups) {
-      const b = group[i];
-      if (!b) continue;
-      const size = b.text.length + b.section.length;
-      if (size > remaining || b.text.length > 12000) { capped = true; continue; }
-      blocks.push(b);
-      remaining -= size;
-    }
-  }
-  return {blocks,capped};
-}
-
-function openStructuralEditor(current, triggerId = 'globalAiBtn', preferGlobal = false) {
-  if (!isAuthor() || !isSyncActive()) return;
-  const lang = state.thesisLang;
-  const d = revDialog('globalAiModal',revText('DeepSeek 结构改稿','DeepSeek 構造改訂'),triggerId);
-  const scope = element('select',undefined,'rev-field');
-  scope.setAttribute('aria-label',revText('范围','範囲'));
-  scope.append(new Option(revText('当前章 ','現在の章 ') + current,'chapter'),
-    new Option(revText('全篇正文','本文全体') + ' ch01–ch08','global'));
-  if (preferGlobal) scope.value = 'global';
-  const modes = revModes('deep');
-  const major = element('input');
-  major.type = 'checkbox';
-  const next = ((revHead?.major ?? 2)+1) + '.0';
-  const majorLabel = element('label');
-  majorLabel.append(major,revText('升大版本','メジャー更新') + ' (' + next + ')');
-  const instruction = revField(revText('改稿要求','改訂指示'));
-  instruction.maxLength = 3000;
-  const output = element('div'), notice = element('div');
-  notice.setAttribute('role','status');
-  let request = 0;
-  function refresh() {
-    request++;
-    output.replaceChildren();
-    notice.textContent = structuralBlocks(lang,current,scope.value === 'global').capped
-      ? revText('已选取部分段落（上限 60,000 字）','一部の段落を抽出（上限60,000字）') : '';
-  }
-  scope.onchange = refresh;
-  refresh();
-  d.append(revRow(scope,modes,majorLabel),notice,instruction,revAction(revText('分析并生成方案','分析して改訂案を生成'),async () => {
-    const prompt = instruction.value.trim();
-    if (!prompt) return instruction.focus();
-    refresh();
-    const id = request, version = currentVersionLabel(), global = scope.value === 'global';
-    const {blocks} = structuralBlocks(lang,current,global);
-    if (!blocks.length) throw Error();
-    const result = await syncClient.action('deepseek:proposeStructuralEdit',{
-      token:syncToken,chapterId:global ? 'all' : current,scope:scope.value,mode:modes.dataset.mode,
-      instruction:prompt,lang,blocks
-    });
-    if (id !== request || !d.open) return;
-    output.append(element('strong',result.planSummary),element('div',result.analysis,'rev-copy'));
-    revInfo(output,result);
-    const rows = result.operations.map(op => revDiff(output,op,true));
-    if (!rows.length) return;
-    const action = revAction('', async () => {
-      if (version !== currentVersionLabel()) throw Error('STALE');
-      const selected = rows.filter(r => r.check.checked);
-      const ops = await Promise.all(selected.map(({op,after}) =>
-        revisionOp({...op,text:op.beforeText},after.value,op.op)));
-      if (id !== request || !d.open || version !== currentVersionLabel()) throw Error('STALE');
-      await commitAi(result,prompt,lang,scope.value,ops,major.checked);
-      d.close();
-    });
-    const update = () => {
-      const btn = action.querySelector('button');
-      btn.textContent = revText('应用所选并保存 ','選択項目を適用して保存 ') + (major.checked ? next : nextMinorLabel());
-      if (!btn.hasAttribute('aria-busy')) btn.disabled = !rows.some(r => r.check.checked);
-    };
-    major.onchange = update;
-    output.onchange = update;
-    update();
-    output.append(action);
-  }),output);
-  d.showModal();
-  instruction.focus();
-}
 
 function openRevisionHistory() {
   const title = revText('版本历史','改訂履歴');
@@ -4073,6 +4022,7 @@ window.addEventListener('resize', () => {
 });
 
 function openRefSplit(target, triggerEl = null) {
+  if (aiOpen && window.innerWidth >= 960) closeAiSidebar(false);
   const lang = state.thesisLang;
   const ja = lang === 'ja';
   const item = chapterItemFor(target.chapter, lang, 'v2');
@@ -4222,12 +4172,6 @@ function renderThesis() {
       toggle.id = 'revisionToggle';
       toggle.setAttribute('aria-pressed', String(prefs.editMode));
       topBar.append(toggle);
-      if (isAuthor() && isSyncActive()) {
-        const ai = button(revText('AI 结构改稿', 'AI 構造改訂'), () => openStructuralEditor(editable.id), 'btn sm');
-        ai.id = 'globalAiBtn';
-        ai.setAttribute('aria-haspopup', 'dialog');
-        topBar.append(ai);
-      }
     }
     if (showVerDiff) {
       const vCtrls = element('div', undefined, 'fm-controls');
@@ -4343,40 +4287,552 @@ function highlightSearch() {
   }
 }
 
-/* Selection handling for top floating single-tap button */
+let aiOpen = false, aiThreadPopoverOpen = false, aiThreads = [], aiMessages = [];
+let activeAiThreadId = null, aiDraftQuotes = [], aiMode = 'fast', aiIncludeChapterScope = false;
+let aiSending = false, aiError = '', aiPending = null;
+let aiThreadsUnsub = null, aiMessagesUnsub = null, aiMessagesThreadId = null;
+let aiRenamingThreadId = null, pendingAiMultiSelection = null, aiLastFocus = null;
+const aiCommits = new Map();
+const clampAiWidth = w => Math.min(640,Math.max(340,w));
+let aiSidebarWidth = 420;
+try { aiSidebarWidth = clampAiWidth(Number(localStorage.getItem('aiSidebarWidth')) || 420); } catch (_) {}
+
+function aiButton(text,label,action,cls = 'ai-btn') {
+  const b = button(text,action,cls);
+  b.title = label;
+  b.setAttribute('aria-label',label);
+  return b;
+}
+function aiNode(tag,id,cls) {
+  const el = element(tag,undefined,cls);
+  el.id = id;
+  return el;
+}
+function layoutAiSidebar() {
+  if (!aiOpen) return;
+  const mobile = window.innerWidth < 960;
+  $('aiBackdrop').hidden = !mobile;
+  $('app').inert = $('topBar').inert = mobile;
+  document.body.style.setProperty('--ai-w',aiSidebarWidth + 'px');
+  const vv = window.visualViewport;
+  const pane = $('aiSidebar');
+  pane.style.height = mobile && vv ? vv.height + 'px' : '';
+  pane.style.top = mobile && vv ? vv.offsetTop + 'px' : '';
+}
+window.addEventListener('resize',layoutAiSidebar);
+window.visualViewport?.addEventListener('resize',layoutAiSidebar);
+window.visualViewport?.addEventListener('scroll',layoutAiSidebar);
+$('aiBackdrop').addEventListener('click', () => closeAiSidebar());
+function toggleAiSidebar() { aiOpen ? closeAiSidebar() : openAiSidebar(); }
+function openAiSidebar() {
+  if (!isAuthor() || !isSyncActive()) return;
+  if (!aiOpen) aiLastFocus = document.activeElement;
+  aiThreadPopoverOpen = false;
+  aiRenamingThreadId = null;
+  if (activeSplitTarget) closeRefSplit(false);
+  if (!$('menuDrawer').hidden) closeDrawer();
+  aiOpen = true;
+  document.body.classList.add('ai-open');
+  $('aiSidebar').hidden = false;
+  $('topAiBtn')?.setAttribute('aria-pressed','true');
+  layoutAiSidebar();
+  renderAiSidebar();
+  $('aiComposerInput').focus({preventScroll:true});
+}
+function closeAiSidebar(restoreFocus = true) {
+  aiThreadPopoverOpen = false;
+  aiRenamingThreadId = null;
+  if (!aiOpen) return;
+  aiOpen = false;
+  document.body.classList.remove('ai-open');
+  document.body.style.removeProperty('--ai-w');
+  $('app').inert = $('topBar').inert = false;
+  $('aiSidebar').hidden = $('aiBackdrop').hidden = true;
+  $('topAiBtn')?.setAttribute('aria-pressed','false');
+  if (restoreFocus) (aiLastFocus?.isConnected && aiLastFocus.getClientRects().length && aiLastFocus !== document.body
+    && !aiLastFocus.closest('#selAction')
+    ? aiLastFocus : $('topAiBtn'))?.focus({preventScroll:true});
+  aiLastFocus = null;
+}
+function aiResizeHandle() {
+  const handle = aiNode('div','aiResizeHandle','ai-resize-handle');
+  handle.tabIndex = 0;
+  for (const [key,value] of Object.entries({role:'separator','aria-orientation':'vertical',
+    'aria-label':'调整侧栏宽度','aria-valuemin':340,'aria-valuemax':640,'aria-valuenow':aiSidebarWidth})) {
+    handle.setAttribute(key,value);
+  }
+  function resize(width) {
+    aiSidebarWidth = clampAiWidth(width);
+    handle.setAttribute('aria-valuenow',aiSidebarWidth);
+    layoutAiSidebar();
+  }
+  function persist() {
+    try { localStorage.setItem('aiSidebarWidth',aiSidebarWidth); } catch (_) {}
+  }
+  handle.onpointerdown = e => handle.setPointerCapture(e.pointerId);
+  handle.onpointermove = e => {
+    if (handle.hasPointerCapture(e.pointerId)) resize(window.innerWidth - e.clientX);
+  };
+  handle.onpointerup = persist;
+  handle.onpointercancel = persist;
+  handle.onlostpointercapture = persist;
+  handle.onkeydown = e => {
+    if (!['ArrowLeft','ArrowRight'].includes(e.key)) return;
+    e.preventDefault();
+    resize(aiSidebarWidth + (e.key === 'ArrowLeft' ? 16 : -16));
+    persist();
+  };
+  return handle;
+}
+
+function subscribeAiMessages(threadId) {
+  if (threadId && aiMessagesThreadId === threadId && aiMessagesUnsub) return;
+  aiMessagesUnsub?.();
+  aiMessagesUnsub = null;
+  aiMessagesThreadId = threadId;
+  if (!threadId || !isAuthor() || !isSyncActive()) return;
+  const session = syncSession;
+  aiMessagesUnsub = syncClient.onUpdate('aiChat:getThreadMessages',{token:syncToken,threadId}, list => {
+    if (session !== syncSession || threadId !== aiMessagesThreadId) return;
+    aiMessages = list;
+    if (aiOpen) renderAiMessages();
+  }, () => {
+    if (session === syncSession && threadId === aiMessagesThreadId) announce(revText('消息加载失败','読み込みに失敗しました'));
+  });
+}
+function switchAiThread(id) {
+  if (aiSending) return;
+  if (id !== null && id === activeAiThreadId && aiMessagesThreadId === id && aiMessagesUnsub) {
+    showAiThreads(false);
+    $('aiComposerInput').focus();
+    return;
+  }
+  activeAiThreadId = id;
+  aiMessages = [];
+  aiError = '';
+  subscribeAiMessages(id);
+  showAiThreads(false);
+  $('aiMessagesEl').replaceChildren();
+  renderAiMessages();
+  updateAiControls();
+  $('aiComposerInput').focus();
+}
+function showAiThreads(open) {
+  aiThreadPopoverOpen = open;
+  aiRenamingThreadId = null;
+  renderAiThreads();
+  (open ? $('aiThreadPopover').querySelector('button') : $('aiSwitch')).focus();
+}
+document.addEventListener('pointerdown', e => {
+  if (aiThreadPopoverOpen && !e.target.closest('#aiThreadPopover,#aiSwitch')) showAiThreads(false);
+});
+async function mutateAiThread(action,threadId,extra = {}) {
+  if (!isAuthor() || !isSyncActive() || !syncClient) return;
+  const session = syncSession;
+  try {
+    await syncClient.mutation(action,{token:syncToken,threadId,...extra});
+    if (session !== syncSession) return;
+    if (action === 'aiChat:deleteThread' && threadId === activeAiThreadId) switchAiThread(null);
+    if (action === 'aiChat:renameThread') {
+      aiRenamingThreadId = null;
+      renderAiThreads();
+      $('aiSwitch').focus();
+    }
+  } catch (e) { if (session === syncSession) announce(revError(e)); }
+}
+function renderAiThreads() {
+  const pop = $('aiThreadPopover'), trigger = $('aiSwitch');
+  trigger.textContent = (aiThreads.find(t => t.threadId === activeAiThreadId)?.title || '新对话') + ' ▾';
+  trigger.setAttribute('aria-expanded',String(aiThreadPopoverOpen));
+  pop.hidden = !aiThreadPopoverOpen;
+  if (pop.hidden || (aiRenamingThreadId && pop.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) return;
+  pop.replaceChildren(button('+ 新建对话',() => switchAiThread(null),'ai-btn'));
+  for (const t of aiThreads) {
+    const id = t.threadId, row = element('div',undefined,'ai-thread');
+    if (aiRenamingThreadId === id) {
+      const input = revField('对话名称',t.title,0);
+      const save = () => input.value.trim() && mutateAiThread('aiChat:renameThread',id,{title:input.value.trim()});
+      input.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) save(); };
+      row.append(input,button('保存',save,'ai-btn'));
+      pop.append(row);
+      input.select();
+      continue;
+    }
+    const open = button('',() => switchAiThread(id),'ai-btn ai-title');
+    open.setAttribute('aria-pressed',String(id === activeAiThreadId));
+    const d = new Date(t.updatedAt ?? t.createdAt);
+    const [month,day,hour,min] = [d.getMonth()+1,d.getDate(),d.getHours(),d.getMinutes()].map(v => String(v).padStart(2,'0'));
+    open.append(element('span',(t.pinned ? '★ ' : '') + t.title),
+      element('small',t.messageCount + ' 条 · ' + month + '-' + day + ' ' + hour + ':' + min));
+    const pin = aiButton(t.pinned ? '★' : '☆',t.pinned ? '取消置顶' : '置顶',() => mutateAiThread('aiChat:togglePinThread',id));
+    pin.setAttribute('aria-pressed',String(!!t.pinned));
+    row.append(open,aiButton('✎','重命名',() => { aiRenamingThreadId = id; renderAiThreads(); }),pin,
+      aiButton('🗑','删除对话',() => {
+        pendingDelete = {kind:'aiThread',id};
+        $('deleteTitle').textContent = '删除对话？';
+        $('deleteConsequence').textContent = '此对话及其全部历史消息将被移除。';
+        $('deleteDialog').showModal();
+      }));
+    pop.append(row);
+  }
+}
+
+// Keep Markdown data out of the HTML parser, including inline citations.
+function renderChatMarkdownSafe(container,text) {
+  container.replaceChildren();
+  let list, paragraph;
+  for (const line of text.split(/\r?\n/)) {
+    const match = /^(#{1,3}|-|\d+\.)\s+(.+)$/.exec(line);
+    if (!line.trim()) { list = paragraph = null; continue; }
+    const marker = match?.[1];
+    if (marker && !marker.startsWith('#')) {
+      paragraph = null;
+      const tag = marker === '-' ? 'ul' : 'ol';
+      if (list?.localName !== tag) {
+        list = element(tag);
+        container.append(list);
+      }
+      const li = element('li');
+      appendInlineMarkdown(li,match[2]);
+      list.append(li);
+    } else {
+      list = null;
+      if (marker) {
+        const heading = element('h' + marker.length);
+        appendInlineMarkdown(heading,match[2]);
+        container.append(heading);
+        paragraph = null;
+      } else {
+        if (!paragraph) { paragraph = element('p'); container.append(paragraph); }
+        else paragraph.append(document.createTextNode('\n'));
+        appendInlineMarkdown(paragraph,line);
+      }
+    }
+  }
+}
+function aiQuoteChip(q, removable = false) {
+  const chip = element('span',undefined,'ai-chip');
+  const label = [q.chapterId,q.pid.split('-').pop()].filter(Boolean).join(' · ');
+  const text = q.excerpt ? q.excerpt.slice(0,60) : label;
+  chip.append(aiButton(text,label + (q.excerpt ? ' · ' + q.excerpt : ''),() => jumpToQuoteSource(q)));
+  if (removable) chip.append(aiButton('×','移除引用',() => {
+    aiDraftQuotes = aiDraftQuotes.filter(other => other !== q);
+    renderAiQuotes();
+    $('aiComposerInput').focus();
+  }));
+  return chip;
+}
+function renderAiQuotes() {
+  $('aiQuoteTray').replaceChildren(...aiDraftQuotes.map(q => aiQuoteChip(q,true)));
+}
+
+function aiDiffCard(msg) {
+  const applied = msg.appliedVersionLabel;
+  const card = applied ? revDetails('✓ 已采纳 · ' + applied) : element('div');
+  card.className = 'ai-diff-card';
+  const rows = msg.proposedOps.map(op => {
+    const entry = element('div',undefined,'rev-entry');
+    const check = element('input');
+    check.type = 'checkbox';
+    check.checked = true;
+    check.setAttribute('aria-label','采纳 ' + op.pid);
+    const badge = op.op === 'delete' ? '删除' : op.op === 'replace' ? '替换' : '插入';
+    entry.append(revRow(...(applied ? [] : [check]),aiQuoteChip(op),element('span',badge,'rev-chip')));
+    if (op.reason) entry.append(element('small',op.reason));
+    entry.append(element('div',op.beforeText,'rev-copy rev-before'));
+    const after = revField('修改后 ' + op.pid,op.afterText,4);
+    after.maxLength = 12000;
+    if (op.op !== 'delete') entry.append(applied ? element('div',op.afterText,'rev-copy') : after);
+    card.append(entry);
+    return {op,check,after};
+  });
+  if (applied) return card;
+  const major = element('input'), label = element('label'), caption = element('span');
+  major.type = 'checkbox';
+  label.append(major,caption);
+  const apply = revAction('',async () => {
+    const session = syncSession;
+    const checkedOps = rows.filter(r => r.check.checked).map(({op,after}) =>
+      ({...op,afterText:op.op === 'delete' ? op.afterText : after.value}));
+    if (!checkedOps.length || !isAuthor() || !isSyncActive()) return;
+    // A failed acknowledgement must never cause a second revision on retry.
+    let revRes = aiCommits.get(msg.messageId);
+    if (!revRes) {
+      revRes = await syncClient.mutation('revisions:commitAiRevision',{
+        token:syncToken,source:checkedOps.length > 1 ? 'ai_global' : 'ai_local',
+        scope:checkedOps.length > 1 ? (new Set(checkedOps.map(o => o.chapterId)).size > 1 ? 'global' : 'chapter') : 'paragraph',
+        lang:checkedOps.every(o => o.lang === checkedOps[0].lang) ? checkedOps[0].lang : 'both',
+        summary:msg.content.trim().slice(0,40) || 'AI 侧边栏改稿',model:msg.model,
+        reasoning:msg.reasoning,kbRefs:msg.kbRefs,
+        ops:checkedOps.map(({reason,...rest}) => rest),bumpMajor:major.checked
+      });
+      if (session !== syncSession) return;
+      aiCommits.set(msg.messageId,revRes);
+      announce('已保存 ' + revRes.versionLabel);
+      card.refresh();
+    }
+    await syncClient.mutation('aiChat:markMessageApplied',{token:syncToken,messageId:msg.messageId,
+      revisionId:revRes.revisionId,versionLabel:revRes.versionLabel});
+    if (session === syncSession && card.isConnected) card.replaceWith(aiDiffCard({...msg,appliedVersionLabel:revRes.versionLabel}));
+  });
+  const btn = apply.querySelector('button');
+  card.refresh = () => {
+    const next = ((revHead?.major ?? 2) + 1) + '.0';
+    caption.textContent = '升大版本 (' + next + ')';
+    const saved = aiCommits.has(msg.messageId);
+    btn.textContent = saved ? '同步采纳记录' : '采纳并保存 ' + (major.checked ? next : nextMinorLabel());
+    if (saved) card.querySelectorAll('input,textarea').forEach(el => el.disabled = true);
+    if (!btn.hasAttribute('aria-busy')) btn.disabled = !rows.some(r => r.check.checked);
+  };
+  card.onchange = card.refresh;
+  card.append(label,apply);
+  card.refresh();
+  return card;
+}
+function aiMessageNode(msg) {
+  const user = msg.role === 'user';
+  const node = element('article',undefined,user ? 'ai-user' : 'ai-answer');
+  if (user) {
+    for (const q of msg.quotes || []) node.append(aiQuoteChip(q));
+    node.append(element('div',msg.content));
+  } else {
+    const body = element('div');
+    renderChatMarkdownSafe(body,msg.content || '');
+    node.append(body);
+    revInfo(node,msg);
+    if (msg.proposedOps?.length) node.append(aiDiffCard(msg));
+  }
+  return node;
+}
+function renderAiMessages() {
+  const host = $('aiMessagesEl');
+  const nearBottom = !host.childElementCount || host.scrollHeight - host.scrollTop - host.clientHeight < 88;
+  const messages = [...aiMessages];
+  if (aiPending) {
+    if (!messages.slice(aiPending.start).some(m => m.role === 'user' && m.content === aiPending.content)) messages.push(aiPending);
+    messages.push({messageId:'spinner',loading:true});
+  }
+  // Reconcile in place so an arriving turn does not discard edited proposals.
+  messages.forEach((msg,i) => {
+    const old = host.children[i];
+    const key = JSON.stringify(msg);
+    if (old?.aiKey === key) return;
+    const el = msg.loading ? element('span','生成中…','ai-loading') : aiMessageNode(msg);
+    el.aiKey = key;
+    if (old) old.replaceWith(el);
+    else host.append(el);
+  });
+  while (host.children.length > messages.length) host.lastChild.remove();
+  if (nearBottom) host.scrollTop = host.scrollHeight;
+}
+function aiScopeAvailable() {
+  return view === 'thesis' && state.thesisVersion === 'full' && /^ch0[1-8]$/.test(chapter) && activeFullVer(chapter) === 'v2';
+}
+function collectActiveChapterScopeBlocks() {
+  if (!aiIncludeChapterScope || !aiScopeAvailable()) return [];
+  const lang = state.thesisLang, item = chapterItemFor(chapter,lang,'v2');
+  const blocks = [];
+  let remaining = 48000;
+  for (const [pid,raw] of Object.entries(item?.blocks || {})) {
+    const meta = item.blockMeta?.[pid];
+    const text = getOverrideText(lang,pid) ?? raw;
+    if (!text || meta?.kind === 'table' || !isEditableBodyBlock(chapter,pid)) continue;
+    if (text.length > remaining) break;
+    blocks.push({chapterId:chapter,pid,lang,section:meta?.section || '',text});
+    remaining -= text.length;
+  }
+  return blocks;
+}
+async function sendAiChatMessage() {
+  const input = $('aiComposerInput'), draft = input.value, message = draft.trim();
+  if (!message || aiSending || !isAuthor() || !isSyncActive()) return;
+  const session = syncSession, quotes = aiDraftQuotes, scopeBlocks = collectActiveChapterScopeBlocks();
+  if (aiThreadPopoverOpen) showAiThreads(false);
+  const start = aiMessages.length;
+  aiSending = true;
+  aiPending = {role:'user',content:message,quotes,start};
+  aiError = input.value = '';
+  aiDraftQuotes = [];
+  renderAiSidebar();
+  input.oninput();
+  $('aiMessagesEl').scrollTop = $('aiMessagesEl').scrollHeight;
+  try {
+    const res = await syncClient.action('deepseek:sendChatTurn',{
+      token:syncToken,...(activeAiThreadId ? {threadId:activeAiThreadId} : {}),
+      message,lang:state.thesisLang,activeChapterId:/^ch0[1-8]$/.test(chapter) ? chapter : undefined,
+      mode:aiMode,quotes,...(scopeBlocks.length ? {scopeBlocks} : {})
+    });
+    if (session !== syncSession) return;
+    activeAiThreadId = res.threadId;
+    subscribeAiMessages(res.threadId);
+    const reply = res.assistantMessage || res.assistant || res.message || res;
+    if (aiMessages.length === start) aiMessages.push(res.userMessage || {role:'user',content:message,quotes});
+    if (aiMessages.length === start + 1 && reply?.content != null) aiMessages.push({...reply,role:'assistant'});
+  } catch (e) {
+    if (session !== syncSession) return;
+    aiError = revError(e);
+    input.value = draft + (input.value ? '\n' + input.value : '');
+    aiDraftQuotes = [...quotes,...aiDraftQuotes];
+    input.oninput();
+  } finally {
+    if (session === syncSession) {
+      aiSending = false;
+      aiPending = null;
+      renderAiSidebar();
+    }
+  }
+}
+
+function updateAiControls() {
+  const scope = $('aiScopeRow');
+  scope.hidden = !aiScopeAvailable();
+  if (scope.hidden) aiIncludeChapterScope = false;
+  scope.setAttribute('aria-pressed',String(aiIncludeChapterScope));
+  scope.textContent = (aiIncludeChapterScope ? '✓ ' : '+ ') + '当前章';
+  for (const b of $('aiModes').children) b.setAttribute('aria-pressed',String(b.value === aiMode));
+  const send = $('aiSendBtn');
+  send.disabled = aiSending || !$('aiComposerInput').value.trim();
+  send.textContent = aiSending ? '生成中…' : '发送';
+  send.setAttribute('aria-busy',String(aiSending));
+  $('aiError').textContent = aiError;
+  $('aiSwitch').disabled = $('aiNew').disabled = aiSending;
+  $('aiMessagesEl').querySelectorAll('.ai-diff-card').forEach(card => card.refresh?.());
+}
+function renderAiSidebar() {
+  if (!$('aiComposerInput')) {
+    const head = aiNode('header','aiHeadBar','ai-head');
+    const trigger = button('',() => showAiThreads(!aiThreadPopoverOpen),'ai-btn');
+    trigger.id = 'aiSwitch';
+    trigger.setAttribute('aria-controls','aiThreadPopover');
+    const create = aiButton('+','新建对话',() => switchAiThread(null));
+    create.id = 'aiNew';
+    head.append(trigger,create,aiButton('✕','关闭 AI 助手',() => closeAiSidebar()));
+    const pop = aiNode('div','aiThreadPopover','ai-thread-popover');
+    head.append(pop);
+    const messages = aiNode('div','aiMessagesEl','ai-messages');
+    messages.setAttribute('role','log');
+    messages.setAttribute('aria-label','对话消息');
+    messages.tabIndex = 0;
+    const composer = element('div',undefined,'ai-composer');
+    const input = aiNode('textarea','aiComposerInput');
+    input.placeholder = '询问 AI…';
+    input.setAttribute('aria-label','消息');
+    input.rows = 1;
+    input.oninput = () => {
+      input.style.height = 'auto';
+      input.style.height = input.scrollHeight + 'px';
+      $('aiSendBtn').disabled = aiSending || !input.value.trim();
+    };
+    input.onkeydown = e => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+        e.preventDefault();
+        sendAiChatMessage();
+      }
+    };
+    const modes = aiNode('div','aiModes');
+    for (const mode of ['fast','deep']) {
+      const b = button(mode === 'fast' ? '快速' : '深度',() => { aiMode = mode; updateAiControls(); },'ai-btn');
+      b.value = mode;
+      modes.append(b);
+    }
+    const scope = button('',() => { aiIncludeChapterScope = !aiIncludeChapterScope; updateAiControls(); },'ai-btn');
+    scope.id = 'aiScopeRow';
+    const send = button('发送',sendAiChatMessage,'btn sm primary');
+    send.id = 'aiSendBtn';
+    const error = aiNode('div','aiError','rev-error');
+    error.setAttribute('role','alert');
+    const toolbar = element('div',undefined,'ai-toolbar');
+    toolbar.append(modes,scope,send);
+    composer.append(error,aiNode('div','aiQuoteTray'),input,toolbar);
+    $('aiSidebar').append(aiResizeHandle(),head,messages,composer);
+  }
+  renderAiThreads();
+  renderAiQuotes();
+  renderAiMessages();
+  updateAiControls();
+}
+
+function buildAiQuoteFromBlock(blockEl, excerptText) {
+  const pid = blockEl.dataset.pid, chapterId = blockEl.closest('.ch-sec')?.dataset.ch || '';
+  const lang = state.thesisLang, editable = isEditableBodyBlock(chapterId,pid);
+  const item = chapterId && chapterItemFor(chapterId,lang,'v2');
+  const raw = (editable ? getOverrideText(lang,pid) ?? item?.blocks?.[pid] : undefined)
+    ?? (blockTextNodes(blockEl).map(n => n.data).join('') || blockEl.innerText);
+  return {quoteId:crypto.randomUUID(),pid,chapterId,lang,editable,
+    section:String(blockEl.dataset.section || item?.blockMeta?.[pid]?.section || '').slice(0,200),
+    excerpt:String(excerptText || raw || '').trim().slice(0,4000),
+    rawBlock:editable ? String(raw || '').slice(0,12000) : undefined};
+}
+
+function addAiQuotes(quotes) {
+  if (!isAuthor() || !isSyncActive()) return;
+  const key = q => [q.lang,q.pid,q.excerpt.slice(0,40)].join(':');
+  for (const q of quotes) {
+    if (!q.excerpt || aiDraftQuotes.some(other => key(q) === key(other))) continue;
+    if (aiDraftQuotes.length + (aiPending?.quotes.length || 0) >= 8) {
+      announce(revText('最多引用 8 段','引用は8件まで'));
+      break;
+    }
+    aiDraftQuotes.push(q);
+  }
+  openAiSidebar();
+}
+
+function jumpToQuoteSource(quote) {
+  if (window.innerWidth < 960) closeAiSidebar(false);
+  state.thesisLang = quote.lang;
+  const target = targetFor(quote.pid);
+  view = 'thesis';
+  state.thesisVersion = quote.pid.startsWith('fm_') ? '5m' : 'full';
+  if (target.segId) prefs.fiveMin[target.segId] = target.ver;
+  if (target.fullVer && target.chapter) prefs.fullChapters[target.chapter] = target.fullVer;
+  if (chapter !== 'all' && quote.chapterId) chapter = quote.chapterId;
+  if (!matchesRatingFilter(ratings[quote.pid])) ratingFilter = 'all';
+  savePrefs();
+  render();
+  const node = $('thesisPane').querySelector('[data-pid="' + CSS.escape(quote.pid) + '"]');
+  if (!node) return announce(revText('未找到原文','原文が見つかりません'));
+  node.tabIndex = -1;
+  node.focus({preventScroll:true});
+  node.scrollIntoView({behavior:'smooth',block:'center'});
+  node.classList.add('jump-highlight');
+  setTimeout(() => node.classList.remove('jump-highlight'),2200);
+}
+
 function checkTextSelection() {
-  if (!payload || view !== 'thesis') {
-    $('selAction').hidden = true;
-    pendingSelection = null;
-    return;
-  }
+  $('selAction').hidden = true;
+  pendingSelection = pendingAiMultiSelection = null;
   const sel = globalThis.getSelection?.();
-  if (!sel || sel.isCollapsed || !sel.rangeCount) {
-    $('selAction').hidden = true;
-    pendingSelection = null;
-    return;
-  }
+  if (!payload || view !== 'thesis' || !sel?.rangeCount || sel.isCollapsed) return;
   const range = sel.getRangeAt(0);
-  const paper = $('thesisPane').querySelector('.paper');
-  if (!paper || !paper.contains(range.startContainer) || !paper.contains(range.endContainer)) {
-    $('selAction').hidden = true;
-    pendingSelection = null;
-    return;
+  const findBlock = node => (node.nodeType === 3 ? node.parentElement : node)?.closest?.('.annot-block');
+  const startBlk = findBlock(range.startContainer), endBlk = findBlock(range.endContainer);
+  const paper = startBlk?.closest('.paper');
+  if (!paper || !$('thesisPane').contains(paper) || !endBlk || !paper.contains(endBlk)
+      || startBlk.matches('.is-table') || endBlk.matches('.is-table')) return;
+  const canQuote = isAuthor() && isSyncActive();
+  if (startBlk === endBlk) {
+    const offsets = selectionOffsetsForBlock(range,startBlk);
+    if (!offsets) return;
+    const excerpt = blockTextNodes(startBlk).map(n => n.data).join('').slice(offsets.start,offsets.end);
+    pendingSelection = {pid:startBlk.dataset.pid,...offsets,blockEl:startBlk,excerpt};
+  } else {
+    if (!canQuote) return;
+    const parts = [];
+    for (const blockEl of paper.querySelectorAll('.annot-block:not(.is-table)')) {
+      if (!range.intersectsNode(blockEl) || !blockEl.getClientRects().length) continue;
+      const excerpt = blockTextNodes(blockEl).filter(n => range.intersectsNode(n)).map(n =>
+        n.data.slice(n === range.startContainer ? range.startOffset : 0,
+          n === range.endContainer ? range.endOffset : undefined)).join('').trim();
+      if (excerpt) parts.push({pid:blockEl.dataset.pid,blockEl,excerpt});
+      if (parts.length === 6) break;
+    }
+    if (!parts.length) return;
+    pendingAiMultiSelection = parts;
   }
-  const startBlk = (range.startContainer.nodeType === 3 ? range.startContainer.parentElement : range.startContainer)?.closest?.('.annot-block');
-  const endBlk = (range.endContainer.nodeType === 3 ? range.endContainer.parentElement : range.endContainer)?.closest?.('.annot-block');
-  if (!startBlk || startBlk !== endBlk || startBlk.classList.contains('is-table') || startBlk.offsetParent === null) {
-    $('selAction').hidden = true;
-    pendingSelection = null;
-    return;
-  }
-  const offsets = selectionOffsetsForBlock(range, startBlk);
-  if (!offsets) {
-    $('selAction').hidden = true;
-    pendingSelection = null;
-    return;
-  }
-  pendingSelection = {pid: startBlk.dataset.pid, ...offsets};
+  $('selAnnotBtn').hidden = !pendingSelection;
+  $('selAiBtn').hidden = !canQuote;
+  $('selAiBtn').textContent = '✦ 引用给 AI' + (pendingAiMultiSelection ? ' (' + pendingAiMultiSelection.length + '段)' : '');
   $('selAction').hidden = false;
 }
 
@@ -4409,11 +4865,29 @@ function triggerSelectionAnnotate(e) {
   const hlSpan = block?.querySelector(`.user-hl[data-hl-id="${CSS.escape(hl.id)}"]`) || block?.querySelector('.annot-tools');
   if (hlSpan) buildBracketEditor(hlSpan, hl.pid, null, hl);
 }
-$('selAction').addEventListener('pointerdown', e => e.preventDefault());
-$('selAction').addEventListener('click', triggerSelectionAnnotate);
+for (const id of ['selAction','selAnnotBtn','selAiBtn']) {
+  $(id).addEventListener('pointerdown', e => e.preventDefault());
+}
+$('selAnnotBtn').addEventListener('click', triggerSelectionAnnotate);
+$('selAiBtn').addEventListener('click', () => {
+  const parts = pendingAiMultiSelection || (pendingSelection ? [pendingSelection] : []);
+  if (!parts.length) return;
+  const quotes = parts.map(p => buildAiQuoteFromBlock(p.blockEl,p.excerpt));
+  pendingSelection = pendingAiMultiSelection = null;
+  globalThis.getSelection()?.removeAllRanges();
+  $('selAction').hidden = true;
+  addAiQuotes(quotes);
+});
 
 document.addEventListener('keydown', event => {
-  if (!payload || $('deleteDialog').open || event.target.closest?.('.rev-dialog,.ai-edit-box')) return;
+  if (!payload || event.isComposing || $('deleteDialog').open || $('advisorModal').open || event.target.closest?.('.rev-dialog')) return;
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'j' && isAuthor() && isSyncActive()) {
+    event.preventDefault();
+    return toggleAiSidebar();
+  }
+  if (event.key === 'Escape' && aiThreadPopoverOpen) return showAiThreads(false);
+  if (event.key === 'Escape' && aiOpen && window.innerWidth < 960) return closeAiSidebar();
+  if (event.target.closest?.('.ai-edit-box')) return;
   if (event.key === 'Escape' && !$('advisorModal').open) {
     if (!$('menuDrawer').hidden) closeDrawer();
     else if (activeSplitTarget) closeRefSplit(true);
@@ -4892,6 +5366,11 @@ function renderMemo(focusTarget) {
 $('deleteDialog').querySelector('form').addEventListener('submit', event => {
   if (event.submitter?.value !== 'delete' || !pendingDelete || !payload) return;
   event.preventDefault();
+  if (pendingDelete.kind === 'aiThread') {
+    mutateAiThread('aiChat:deleteThread',pendingDelete.id);
+    $('deleteDialog').close();
+    return;
+  }
   if (pendingDelete.kind === 'note') {
     commitNotes(cur => cur.filter(n => n.id !== pendingDelete.id));
   } else if (pendingDelete.kind === 'hl') {
@@ -4920,6 +5399,8 @@ $('deleteDialog').querySelector('form').addEventListener('submit', event => {
   renderMemo();
 });
 $('deleteDialog').addEventListener('close', () => {
+  $('deleteTitle').textContent = '削除しますか？';
+  $('deleteConsequence').textContent = 'この操作は元に戻せません。';
   if (!$('deleteDialog').open) pendingDelete = null;
 });
 window.addEventListener('storage', event => {
