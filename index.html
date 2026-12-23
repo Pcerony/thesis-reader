@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FAF9F6">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ChjRE3LHy+H0JOR/lOF+WNfbhgHTBelHnMlfyrsHfd8='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-V9zYuTbFh3QdbwO/x/fcZpzrrlA47UYWm4cUfBLtGRY='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -25,10 +25,10 @@
   --mem1-hl-bg: rgba(2, 132, 199, 0.18); --mem1-hl-line: #0284c7;
   --mem1-bracket-bg: #f0f9ff; --mem1-bracket-line: #7dd3fc; --mem1-bracket-ink: #075985;
   --edit-bg: rgba(245, 158, 11, 0.08);
-  --adhd-topic: rgba(16, 185, 129, 0.095);
-  --adhd-evidence: rgba(14, 165, 233, 0.075);
-  --adhd-contrast: rgba(168, 85, 247, 0.085);
-  --adhd-alt: rgba(120, 113, 108, 0.07);
+  --adhd-topic: rgba(16, 185, 129, 0.13);
+  --adhd-evidence: rgba(14, 165, 233, 0.11);
+  --adhd-contrast: rgba(168, 85, 247, 0.11);
+  --adhd-alt: rgba(120, 113, 108, 0.09);
   --qa-bar-b: #b8c2cc;
   --font-size: 16.5px;
   --ui: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "PingFang SC", "Yu Gothic", sans-serif;
@@ -48,10 +48,10 @@
   --mem1-hl-bg: rgba(56, 189, 248, 0.24); --mem1-hl-line: #38bdf8;
   --mem1-bracket-bg: #0c2638; --mem1-bracket-line: #0284c7; --mem1-bracket-ink: #bae6fd;
   --edit-bg: rgba(251, 191, 36, 0.09);
-  --adhd-topic: rgba(52, 211, 153, 0.11);
-  --adhd-evidence: rgba(56, 189, 248, 0.095);
-  --adhd-contrast: rgba(192, 132, 252, 0.11);
-  --adhd-alt: rgba(255, 255, 255, 0.055);
+  --adhd-topic: rgba(52, 211, 153, 0.15);
+  --adhd-evidence: rgba(56, 189, 248, 0.13);
+  --adhd-contrast: rgba(192, 132, 252, 0.14);
+  --adhd-alt: rgba(255, 255, 255, 0.08);
   --qa-bar-b: #3d4843;
 }
 * { box-sizing: border-box; }
@@ -154,28 +154,70 @@ a { color: var(--accent); }
 .ver-btn[aria-pressed="true"] { background: var(--accent); color: #fff; }
 :root[data-theme="dark"] .ver-btn[aria-pressed="true"] { color: #0f1511; }
 .fm-next-cta { display: block; margin: 24px auto 0; padding: 10px 22px; }
-.qa-record { margin: 20px 0; border-block: 1px solid var(--line); }
-.qa-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px;
-  background: var(--soft); color: var(--secondary); font: 13px/1.5 var(--ui); }
-.qa-exclusive-badge { color: var(--accent); font-weight: 600; }
+.qa-record {
+  margin: 0; border: 1.5px solid color-mix(in srgb, var(--adv-hl-line) 34%, var(--line));
+  border-radius: 12px; overflow: hidden;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--adv-bracket-bg) 52%, var(--paper)), var(--paper));
+  box-shadow: 0 4px 16px rgba(79, 70, 229, 0.08);
+  font: 13px/1.56 var(--ui); color: var(--ink);
+}
+.qa-banner {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px;
+  background: color-mix(in srgb, var(--adv-bracket-bg) 78%, var(--paper));
+  border-bottom: 1px solid color-mix(in srgb, var(--adv-hl-line) 22%, var(--line));
+  color: var(--secondary); font: 12px/1.4 var(--ui);
+}
+.qa-exclusive-badge {
+  padding: 1px 7px; border-radius: 999px;
+  background: color-mix(in srgb, var(--adv-hl-line) 14%, transparent);
+  color: var(--adv-hl-line); font-weight: 650; font-size: 11.5px;
+}
+.qa-5m-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 12px; background: color-mix(in srgb, var(--soft) 50%, var(--paper));
+  border-bottom: 1px solid var(--line); font-size: 12px; color: var(--secondary);
+}
+.qa-collapse-btn {
+  border: 1px solid color-mix(in srgb, var(--adv-hl-line) 35%, var(--line));
+  background: var(--paper); color: var(--adv-hl-line); border-radius: 999px;
+  padding: 2px 10px; font: 600 11.5px/1.4 var(--ui); min-height: 26px;
+}
+.qa-tabs {
+  display: flex; flex-wrap: wrap; gap: 5px; padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--soft) 50%, var(--paper));
+}
+.qa-tab {
+  min-height: 26px; padding: 2px 9px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--paper);
+  font: 550 12px/1.3 var(--ui); color: var(--secondary);
+  transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+.qa-tab:hover { border-color: var(--adv-hl-line); color: var(--adv-hl-line); }
+.qa-tab[aria-pressed="true"] {
+  background: var(--adv-hl-line); border-color: var(--adv-hl-line); color: #fff; font-weight: 650;
+}
+:root[data-theme="dark"] .qa-tab[aria-pressed="true"] { color: #0f1120; }
 .qa-answer-body.is-clamped { display: -webkit-box; -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3; overflow: hidden; }
-.qa-expand-btn { background: none; border: none; color: var(--accent); padding: 8px 0; margin-bottom: 8px; }
-.qa-chart { margin-bottom: 16px; padding: 12px; border: 1px solid var(--line);
-  background: var(--paper); color: var(--ink); font: 13px/1.5 var(--ui); }
-.qa-chart-row { margin-top: 10px; display: grid; grid-template-columns: auto minmax(0, 1fr);
-  gap: 3px 10px; align-items: center; }
-.qa-chart-row svg { display: block; }
-.qa-chart-value { grid-column: 1 / -1; text-align: right; font-variant-numeric: tabular-nums; }
-.qa-chart-note { margin-top: 10px; color: var(--secondary); }
-.qa-item { padding: 16px 0; border-top: 1px solid var(--line); }
-.qa-tag { font: 600 13px var(--ui); color: var(--accent); }
-.qa-title { font-size: 1.06em; margin: 8px 0; }
-.qa-q { color: var(--secondary); border-inline-start: 2px solid var(--accent); padding-inline-start: 12px; }
-.qa-a { margin-block: .8em; }
-.qa-jumps { display: flex; flex-wrap: wrap; gap: 8px; }
-.qa-jump { background: var(--soft); border: 1px solid var(--line); border-radius: 6px;
-  color: var(--accent); padding: 8px 12px; font: 500 14px/1.5 var(--ui); text-align: start; }
+  -webkit-line-clamp: 2; overflow: hidden; }
+.qa-expand-btn { background: none; border: none; color: var(--adv-hl-line); font: 600 12px var(--ui); padding: 4px 0; margin-bottom: 6px; }
+.qa-chart { margin: 8px 0 10px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--paper); color: var(--ink); font: 12px/1.45 var(--ui); }
+.qa-chart-row { margin-top: 7px; display: grid; grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 8px; align-items: center; }
+.qa-chart-row svg { display: block; height: 20px; }
+.qa-chart-value { grid-column: 1 / -1; text-align: right; font-variant-numeric: tabular-nums; font-size: 11.5px; color: var(--secondary); }
+.qa-chart-note { margin-top: 7px; font-size: 11.5px; color: var(--secondary); }
+.qa-item { padding: 12px 14px; border-top: 1px solid var(--line); }
+.qa-body .qa-item:first-of-type { border-top: 0; }
+.qa-tag { font: 650 11.5px var(--ui); color: var(--adv-hl-line); }
+.qa-title { font: 650 13.5px/1.4 var(--ui); margin: 4px 0 6px; color: var(--ink); }
+.qa-q { margin: 0 0 6px; font-size: 12.5px; color: var(--secondary); border-inline-start: 2px solid var(--adv-hl-line); padding-inline-start: 9px; }
+.qa-a { margin: 0.45em 0; font-size: 13px; line-height: 1.58; }
+.qa-jumps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.qa-jump { background: var(--soft); border: 1px solid var(--line); border-radius: 7px;
+  color: var(--accent); padding: 5px 10px; font: 550 12px/1.35 var(--ui); text-align: start; }
+.qa-jump:hover { border-color: var(--accent); background: var(--selected); }
 .jump-highlight { background: var(--selected); animation: jump-pulse 2.2s ease; }
 @keyframes jump-pulse { 0%, 100% { background: transparent; } 30% { background: var(--selected); } }
 @media (prefers-reduced-motion: reduce) { .jump-highlight { animation: none; } }
@@ -235,8 +277,11 @@ a { color: var(--accent); }
 .toc .subheading { padding-left: 12px; }
 .toc-picker { display: none; width: 100%; max-width: 100%; font-size: 13px; min-height: 38px; margin-bottom: 14px; }
 
+.article-stack {
+  grid-area: article; min-width: 0; display: flex; flex-direction: column; gap: 16px;
+}
 .paper {
-  grid-area: article; min-width: 0; padding: 36px 46px 64px; overflow-wrap: anywhere;
+  min-width: 0; padding: 36px 46px 64px; overflow-wrap: anywhere;
   background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
   font: var(--font-size)/1.92 var(--serif);
 }
@@ -1182,6 +1227,7 @@ let prefs = {
   linkage: true,
   logicTrack: 'trackA',
   adhdMode: 'struct',
+  adhdTouched: false,
   backboneMode: true,
   editMode: false,
   showVersionDiff: false,
@@ -1940,6 +1986,7 @@ function readPrefs() {
     linkage: true,
     logicTrack: 'trackA',
     adhdMode: 'struct',
+    adhdTouched: false,
     backboneMode: true,
     editMode: false,
     showVersionDiff: false,
@@ -1959,7 +2006,10 @@ function readPrefs() {
   }
   if (typeof saved.linkage === 'boolean') base.linkage = saved.linkage;
   if (['trackA', 'trackB', 'trackC'].includes(saved.logicTrack)) base.logicTrack = saved.logicTrack;
-  if (['off', 'struct', 'alt'].includes(saved.adhdMode)) base.adhdMode = saved.adhdMode;
+  if (typeof saved.adhdTouched === 'boolean') base.adhdTouched = saved.adhdTouched;
+  if (['off', 'struct', 'alt'].includes(saved.adhdMode)) {
+    base.adhdMode = (saved.adhdMode === 'off' && !base.adhdTouched) ? 'struct' : saved.adhdMode;
+  }
   if (typeof saved.backboneMode === 'boolean') base.backboneMode = saved.backboneMode;
   if (typeof saved.editMode === 'boolean') base.editMode = saved.editMode;
   if (typeof saved.showVersionDiff === 'boolean') base.showVersionDiff = saved.showVersionDiff;
@@ -2614,6 +2664,8 @@ function resetReader() {
   closeRefSplit();
   mobileReturnState = null;
   expandedQaKeys.clear();
+  activeQaTab = 'qa1';
+  qa5mOpen = false;
   stopSync();
   closeDrawer();
   payload = null;
@@ -2695,7 +2747,6 @@ function openReader(data, slot = null) {
   if (isAdvisor()) {
     state.thesisVersion = '5m';
     if (!hasSavedPrefs) {
-      prefs.adhdMode = 'off';
       prefs.backboneMode = false;
       prefs.editMode = false;
       prefs.showVersionDiff = false;
@@ -3074,6 +3125,19 @@ function renderTopBar() {
   }
 
   const utilGroup = element('div', undefined, 'top-group');
+  if (shouldShowQa()) {
+    const qaBtn = button('QA ' + payload.midtermQa.length, () => {
+      if (view !== 'thesis') { view = 'thesis'; render(); }
+      if (state.thesisVersion === '5m' && !qa5mOpen) { qa5mOpen = true; render(); }
+      setTimeout(() => {
+        const el = document.querySelector('.qa-record');
+        if (el) el.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
+      }, 20);
+    }, 'top-btn');
+    qaBtn.id = 'topQaBtn';
+    qaBtn.setAttribute('aria-label', isJa ? '中間試問の質疑応答へ' : '跳转到中期答辩问答');
+    utilGroup.append(qaBtn);
+  }
   if (canUseAi()) {
     const topAiBtn = button('✦ Lele', toggleAiSidebar, 'top-btn top-ai-btn');
     topAiBtn.id = 'topAiBtn';
@@ -3217,6 +3281,7 @@ function renderDrawer() {
   for (const [mKey, mLbl] of adhdOpts) {
     const ab = button(mLbl, () => {
       prefs.adhdMode = mKey;
+      prefs.adhdTouched = true;
       savePrefs();
       render();
       renderDrawer();
@@ -4264,6 +4329,9 @@ function renderQaCharts(charts, lang) {
   return group;
 }
 
+let activeQaTab = 'qa1';
+let qa5mOpen = false;
+
 function buildQaRecord(items, lang, compact) {
   const record = element('section', undefined, 'qa-record');
   const ja = lang === 'ja';
@@ -4278,8 +4346,54 @@ function buildQaRecord(items, lang, compact) {
   if (isSubReviewer()) banner.append(element('span', ja
     ? '指導教員ビューには表示されません' : '导师视角不显示此模块'));
   record.append(banner);
+
+  const qaBody = element('div', undefined, 'qa-body');
+  if (compact) {
+    const bar = element('div', undefined, 'qa-5m-bar');
+    bar.append(element('span', ja ? `全 ${items.length} 問の回答（本文と独立表示）` : `共 ${items.length} 题独立回应（可随时展开对照正文）`));
+    const cBtn = button(qa5mOpen ? (ja ? '折りたたむ' : '收起') : (ja ? '回答を表示' : '展开问答'), () => {
+      qa5mOpen = !qa5mOpen;
+      qaBody.hidden = !qa5mOpen;
+      cBtn.setAttribute('aria-expanded', String(qa5mOpen));
+      cBtn.textContent = qa5mOpen ? (ja ? '折りたたむ' : '收起') : (ja ? '回答を表示' : '展开问答');
+    }, 'qa-collapse-btn');
+    cBtn.id = 'qaCollapseBtn';
+    cBtn.setAttribute('aria-expanded', String(qa5mOpen));
+    bar.append(cBtn);
+    record.append(bar);
+    qaBody.hidden = !qa5mOpen;
+  }
+
+  const validTab = activeQaTab === 'all' || items.some(it => it.id === activeQaTab) ? activeQaTab : (items[0]?.id || 'all');
+  const itemEls = [];
+  const tabEls = [];
+  function applyQaTab(nextTab) {
+    activeQaTab = nextTab;
+    for (const [tid, tb] of tabEls) tb.setAttribute('aria-pressed', String(tid === nextTab));
+    for (const [iid, sec] of itemEls) sec.hidden = nextTab !== 'all' && nextTab !== iid;
+  }
+  if (items.length > 1) {
+    const tabs = element('div', undefined, 'qa-tabs');
+    for (const it of items) {
+      const lbl = it.shortLabel?.[lang] || it.tag?.[lang] || it.id;
+      const tb = button(lbl, () => applyQaTab(it.id), 'qa-tab');
+      tb.dataset.qaTab = it.id;
+      tb.setAttribute('aria-pressed', String(validTab === it.id));
+      tabs.append(tb);
+      tabEls.push([it.id, tb]);
+    }
+    const allBtn = button(ja ? 'すべて' : '全部', () => applyQaTab('all'), 'qa-tab');
+    allBtn.dataset.qaTab = 'all';
+    allBtn.setAttribute('aria-pressed', String(validTab === 'all'));
+    tabs.append(allBtn);
+    tabEls.push(['all', allBtn]);
+    qaBody.append(tabs);
+  }
+
   for (const item of items) {
     const section = element('section', undefined, 'qa-item');
+    section.dataset.qaId = item.id || '';
+    section.hidden = items.length > 1 && validTab !== 'all' && validTab !== item.id;
     section.append(element('span', item.tag[lang], 'qa-tag'),
       element('h3', item.title[lang], 'qa-title'),
       element('p', item.question[lang], 'qa-q'));
@@ -4305,8 +4419,10 @@ function buildQaRecord(items, lang, compact) {
       links.append(jumpBtn);
     }
     section.append(links);
-    record.append(section);
+    qaBody.append(section);
+    itemEls.push([item.id, section]);
   }
+  record.append(qaBody);
   return record;
 }
 
@@ -4350,7 +4466,7 @@ window.addEventListener('resize', () => {
 });
 
 function openRefSplit(target, triggerEl = null) {
-  if (aiOpen && window.innerWidth >= 960) closeAiSidebar(false);
+  if (aiOpen && window.innerWidth >= 960) closeAiSidebar(false, false);
   const lang = state.thesisLang;
   const ja = lang === 'ja';
   const item = chapterItemFor(target.chapter, lang, 'v2');
@@ -4430,14 +4546,15 @@ function renderThesis() {
   layout.id = 'versionPanel';
   layout.tabIndex = 0;
 
+  const stack = element('div', undefined, 'article-stack');
   const paper = element('article', undefined, 'paper');
   paper.lang = THESIS_LANGUAGES[lang].tag;
   const readingByChapter = isFull ? new Map() : null;
 
   let headings = [];
   if (is5m) {
+    if (shouldShowQa()) stack.append(buildQaRecord(payload.midtermQa, lang, true));
     paper.append(thesisMasthead(payload.meta[lang], lang, false));
-    if (shouldShowQa()) paper.append(buildQaRecord(payload.midtermQa, lang, true));
     for (const seg of payload.fiveMin.segments) {
       const availKeys = Object.keys(seg.variants[lang]);
       const ver = seg.variants[lang][prefs.fiveMin[seg.id]] ? prefs.fiveMin[seg.id] : availKeys[0];
@@ -4578,7 +4695,7 @@ function renderThesis() {
         paper.prepend(absBox);
       }
       if (activeFullVer('ch01') === 'v2' && shouldShowQa()) {
-        paper.prepend(buildQaRecord(payload.midtermQa, lang, false));
+        stack.prepend(buildQaRecord(payload.midtermQa, lang, false));
       }
       paper.prepend(empty);
       paper.prepend(topBar);
@@ -4586,7 +4703,8 @@ function renderThesis() {
     }
   }
 
-  layout.append(paper);
+  stack.append(paper);
+  layout.append(stack);
   addToc(layout, paper, headings, lang === 'zh' ? '目录' : '目次', true);
   decorateBlocks(paper, isFull && prefs.editMode && (isSyncActive() || !isAdvisor()), readingByChapter);
   if (isFull) applyRatingFilter(paper);
