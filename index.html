@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FAF9F6">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-m6843CWLBRU3xyoFfcrx7GkroW2HNuXSjCJQC1D8/58='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-kgw9gFw++2Bfd5IxmbbSWgciwjWKrZFThRZjWO8R8uY='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -1191,7 +1191,21 @@ async function warmOfflineCache(announceResult = false) {
 }
 
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-  navigator.serviceWorker.register('sw.js').then(() => {
+  let hadController = Boolean(navigator.serviceWorker.controller);
+  let updateNoticeShown = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) { hadController = true; return; }
+    if (updateNoticeShown) return;
+    updateNoticeShown = true;
+    const ja = state.thesisLang === 'ja';
+    clearTimeout(noticeTimer);
+    $('notice')?.replaceChildren(
+      document.createTextNode(ja ? '最新版があります' : '新版已就绪'),
+      button(ja ? '再読み込み' : '刷新', () => location.reload())
+    );
+  });
+  navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((reg) => {
+    reg.update?.().catch(() => {});
     setTimeout(() => { warmOfflineCache(false); }, 600);
   }).catch(() => {});
 }
@@ -4172,6 +4186,13 @@ function renderThesis() {
       toggle.id = 'revisionToggle';
       toggle.setAttribute('aria-pressed', String(prefs.editMode));
       topBar.append(toggle);
+      if (isAuthor() && isSyncActive()) {
+        const aiBtn = button(revText('✦ AI 助手', '✦ AI アシスタント'), toggleAiSidebar, 'btn sm');
+        aiBtn.id = 'fullAiBtn';
+        aiBtn.setAttribute('aria-controls', 'aiSidebar');
+        aiBtn.setAttribute('aria-pressed', String(aiOpen));
+        topBar.append(aiBtn);
+      }
     }
     if (showVerDiff) {
       const vCtrls = element('div', undefined, 'fm-controls');
@@ -4335,6 +4356,7 @@ function openAiSidebar() {
   document.body.classList.add('ai-open');
   $('aiSidebar').hidden = false;
   $('topAiBtn')?.setAttribute('aria-pressed','true');
+  $('fullAiBtn')?.setAttribute('aria-pressed','true');
   layoutAiSidebar();
   renderAiSidebar();
   $('aiComposerInput').focus({preventScroll:true});
@@ -4349,6 +4371,7 @@ function closeAiSidebar(restoreFocus = true) {
   $('app').inert = $('topBar').inert = false;
   $('aiSidebar').hidden = $('aiBackdrop').hidden = true;
   $('topAiBtn')?.setAttribute('aria-pressed','false');
+  $('fullAiBtn')?.setAttribute('aria-pressed','false');
   if (restoreFocus) (aiLastFocus?.isConnected && aiLastFocus.getClientRects().length && aiLastFocus !== document.body
     && !aiLastFocus.closest('#selAction')
     ? aiLastFocus : $('topAiBtn'))?.focus({preventScroll:true});
