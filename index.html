@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f7f7f1">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-JpnPrAJDK2e8d4P2XqGUJ58S8friCMMv+LmhgWP4trU='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-YQl+UCyARCgUll5QMWlAc4O3yyl23/kUo282QCJqJdk='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -349,19 +349,25 @@ a { color: var(--accent); }
 .badge { display: inline-block; min-width: 18px; text-align: center; }
 #search { width: 100%; height: 38px; font-size: 13.5px; }
 
-/* Seamless edge-to-edge Swiss-grid reading shell */
+/* Seamless edge-to-edge Swiss-grid reading shell (persistent left TOC + content) */
 .shell {
-  max-width: 1240px; margin: 0 auto; display: grid; gap: 0;
+  max-width: none; margin: 0; display: grid; gap: 0;
   padding: calc(48px + env(safe-area-inset-top)) 0 0;
-  grid-template-columns: minmax(0, 1fr) 236px;
-  align-items: stretch; grid-template-areas: "article toc";
-  border-inline: 1px solid var(--line); background: var(--paper); min-height: 100dvh;
+  grid-template-columns: 212px minmax(0, 1fr);
+  align-items: stretch; grid-template-areas: "toc article";
+  border-inline: 0; background: var(--paper); min-height: 100dvh;
 }
 .toc {
   position: sticky; top: calc(48px + env(safe-area-inset-top));
-  max-height: calc(100vh - 48px); overflow: auto; grid-area: toc;
-  padding: 24px 18px 40px; border-left: 1px solid var(--line); background: var(--surface-muted);
+  height: calc(100dvh - 48px - env(safe-area-inset-top)); overflow-y: auto; grid-area: toc;
+  padding: 20px 14px 40px; border-left: 0; border-right: 1px solid var(--line);
+  background: var(--surface-muted);
 }
+.toc-group-label {
+  font: 700 11px/1.3 var(--mono); color: var(--accent);
+  padding: 10px 0 4px 8px; border-top: 1px solid var(--line); margin-top: 8px;
+}
+.toc-group-label:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
 .toc a {
   display: block; padding: 5px 0 5px 8px; font-size: 12.5px; line-height: 1.45;
   text-decoration: none; overflow-wrap: anywhere; color: var(--secondary);
@@ -370,6 +376,37 @@ a { color: var(--accent); }
 .toc a:hover { color: var(--ink); border-left-color: var(--brand-olive); background: var(--botanical-wash); }
 .toc .subheading { padding-left: 18px; font-size: 12px; }
 .toc-picker { display: none; width: 100%; max-width: 100%; font-size: 13px; min-height: 38px; margin-bottom: 14px; }
+
+/* Dual simultaneous 5m + full side-by-side workspace */
+.ver-dual-btn { display: none; }
+@media (min-width: 1040px) {
+  .ver-dual-btn { display: inline-flex; }
+  .dual-grid {
+    display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 58%);
+    height: calc(100dvh - 48px - env(safe-area-inset-top)); overflow: hidden;
+  }
+  .dual-col { height: 100%; overflow-y: auto; min-width: 0; }
+  .dual-col-5m { border-right: 1px solid var(--line); background: var(--surface-muted); }
+  .dual-col-5m .paper { background: transparent; padding: 24px 24px 72px; }
+  .dual-col-full .paper { padding: 24px 28px 72px; }
+  .dual-col-head {
+    position: sticky; top: 0; z-index: 3; padding: 8px 24px;
+    border-bottom: 1px solid var(--line); background: var(--bg);
+    font: 700 11.5px/1.3 var(--mono); color: var(--accent);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+}
+@media (max-width: 1039px) {
+  .dual-grid { display: flex; flex-direction: column; }
+  .dual-col-5m { border-bottom: 1px solid var(--line); background: var(--surface-muted); }
+  .dual-col-head {
+    padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--bg);
+    font: 700 11.5px/1.3 var(--mono); color: var(--accent);
+  }
+}
+.qa-tab-pane .qa-record { min-height: calc(100dvh - 48px - env(safe-area-inset-top)); border-bottom: 0; }
+.qa-tab-pane .qa-item { padding: 20px 28px; }
+.qa-tab-pane .qa-a { font-size: 13.5px; line-height: 1.72; }
 
 .article-stack { grid-area: article; min-width: 0; display: flex; flex-direction: column; gap: 0; }
 .paper {
@@ -724,11 +761,13 @@ dialog[open] { animation: modalPopIn .2s cubic-bezier(.22,1,.36,1); }
 .ai-resize-handle { display: none; }
 @media (min-width: 960px) {
   #app { transition: width .24s cubic-bezier(.22,1,.36,1); }
-  body.ai-open { --ai-w: 420px; }
+  body.ai-open { --ai-w: 380px; }
   body.ai-open #app { width: calc(100% - var(--ai-w)); overflow-anchor: none; }
   body.ai-open .top-bar { width: calc(100% - var(--ai-w)); right: auto; }
   body.ai-open #app .shell { max-width: none; border-inline: 0; grid-template-columns: minmax(0, 1fr); grid-template-areas: "article"; }
   body.ai-open #app .toc { display: none; }
+  body.ai-open #app .toc-picker { display: block; }
+  body.ai-open #app .paper { padding: 30px 32px 72px; }
   body.ai-open .top-bar-inner { overflow-x: auto; scrollbar-width: none; }
   body.ai-open .top-group { flex-shrink: 0; }
   body.ai-open .sel-pill-group { left: calc((100% - var(--ai-w))/2); }
@@ -739,6 +778,11 @@ dialog[open] { animation: modalPopIn .2s cubic-bezier(.22,1,.36,1); }
   }
   .ai-resize-handle { display: block; position: absolute; top: 0; bottom: 0; left: -3px; width: 6px; cursor: col-resize; z-index: 4; touch-action: none; }
   .ai-resize-handle:is(:hover,:active)::after { content: ""; position: absolute; inset: 0 2px; background: var(--brand-olive); }
+}
+@media (min-width: 1080px) {
+  body.ai-open #app .shell { grid-template-columns: 192px minmax(0, 1fr); grid-template-areas: "toc article"; }
+  body.ai-open #app .toc { display: block; }
+  body.ai-open #app .toc-picker { display: none; }
 }
 @media (width < 960px) {
   #aiSidebar { height: 100dvh; max-height: 100dvh; }
@@ -2728,10 +2772,10 @@ function openAdvisorModal(step = 0) {
     if (step === 1) {
       title.textContent = isJa ? '1. バージョンと言語を切り替える' : '1. 切换阅读版本与语言';
       body.textContent = isJa
-        ? 'まず「5分」で全体構成をつかみ、必要に応じて「全文」へお進みください。画面上部のバーでいつでも切り替えられます。'
-        : '建议先看「5分」了解全篇脉络，再切到「全文」细阅。顶部栏可随时切换版本与中日语言。';
+        ? '上部のタブから「5分要約」「全文」「5分+全文（並排）」「中間試問」を切り替えられ、PC では左の目次・本文・右の AI 助手 Lele を同時に表示できます。'
+        : '顶部栏可平行切换「5分钟版」「正文」「双栏对照」「中期问答」；电脑端左侧目录、正文与右侧 AI 助手 Lele 可同时并排存在。';
       const r1 = element('div', undefined, 'adv-demo-row');
-      r1.append(element('span', isJa ? '5分要約 | 全文' : '5分钟版 | 正文', 'adv-chip sel'), element('span', isJa ? '要約と全文をワンタップ切替' : '一键切换概要与全文'));
+      r1.append(element('span', isJa ? '5分要約 | 全文 | 双欄' : '5分钟 | 正文 | 双栏', 'adv-chip sel'), element('span', isJa ? 'ワンクリックで表示を切替' : '一键切换或并排对照'));
       const r2 = element('div', undefined, 'adv-demo-row');
       r2.append(element('span', '日本語 / 中文', 'adv-chip'), element('span', isJa ? 'いつでも表示言語を変更可' : '随时切换日语与中文'));
       demo.append(r1, r2);
@@ -3290,6 +3334,9 @@ function activeStatLabel() {
 }
 
 /* Compact primary top bar: frequent actions one tap away, zero clutter */
+function validThesisVersions() {
+  return shouldShowQa() ? ['5m', 'full', 'dual', 'qa'] : ['5m', 'full', 'dual'];
+}
 function renderTopBar() {
   const bar = $('topBar');
   if (!bar || !payload) return;
@@ -3300,41 +3347,27 @@ function renderTopBar() {
 
   const inner = element('div', undefined, 'top-bar-inner');
   const verGroup = element('div', undefined, 'top-group ver-switch');
-  const labels = isJa ? {'5m': '5分要約', full: '全文'} : {'5m': '5分钟版', full: '正文'};
-  for (const k of READER_VERSIONS) {
-    const b = button(labels[k], () => {
+  const tabDefs = [
+    ['5m', isJa ? '5分要約' : '5分钟版', 'top-btn ver-btn'],
+    ['full', isJa ? '全文' : '正文', 'top-btn ver-btn'],
+    ['dual', isJa ? '5分+全文' : '双栏对照', 'top-btn ver-btn ver-dual-btn'],
+  ];
+  if (shouldShowQa()) tabDefs.push(['qa', isJa ? '中間試問' : '中期问答', 'top-btn ver-btn']);
+  for (const [k, lbl, cls] of tabDefs) {
+    const b = button(lbl, () => {
       view = 'thesis';
       state.thesisVersion = k;
+      if (k !== 'qa' && activeSplitTarget) closeRefSplit(false);
       render();
       window.scrollTo(0, 0);
-    }, 'top-btn ver-btn');
+    }, cls);
     b.id = 'version-' + k;
     b.setAttribute('aria-pressed', String(view === 'thesis' && version === k));
+    if (k === 'qa') b.append(element('span', ` (${payload.midtermQa.length})`, 'top-count'));
     verGroup.append(b);
   }
 
   const utilGroup = element('div', undefined, 'top-group');
-  if (shouldShowQa()) {
-    const qaBtn = button('QA ' + payload.midtermQa.length, () => {
-      if (view !== 'thesis') { view = 'thesis'; render(); }
-      if (state.thesisVersion === '5m' && !qa5mOpen) { qa5mOpen = true; render(); }
-      setTimeout(() => {
-        const el = document.querySelector('.qa-record');
-        if (el) el.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
-      }, 20);
-    }, 'top-btn');
-    qaBtn.id = 'topQaBtn';
-    qaBtn.setAttribute('aria-label', isJa ? '中間試問の質疑応答へ' : '跳转到中期答辩问答');
-    utilGroup.append(qaBtn);
-  }
-  if (canUseAi()) {
-    const topAiBtn = button('✦ Lele', toggleAiSidebar, 'top-btn top-ai-btn');
-    topAiBtn.id = 'topAiBtn';
-    topAiBtn.setAttribute('aria-pressed',String(aiOpen));
-    topAiBtn.setAttribute('aria-controls','aiSidebar');
-    topAiBtn.setAttribute('aria-keyshortcuts','Meta+J Control+J');
-    utilGroup.append(topAiBtn);
-  }
   const langBtn = button(isJa ? '中文' : '日本語', () => {
     state.thesisLang = isJa ? 'zh' : 'ja';
     render();
@@ -3363,6 +3396,14 @@ function renderTopBar() {
   menuBtn.setAttribute('aria-expanded', String(!$('menuDrawer').hidden));
 
   utilGroup.append(langBtn, memoBtn, element('span', undefined, 'top-sep'), menuBtn);
+  if (canUseAi()) {
+    const topAiBtn = button('✦ Lele', toggleAiSidebar, 'top-btn top-ai-btn');
+    topAiBtn.id = 'topAiBtn';
+    topAiBtn.setAttribute('aria-pressed',String(aiOpen));
+    topAiBtn.setAttribute('aria-controls','aiSidebar');
+    topAiBtn.setAttribute('aria-keyshortcuts','Meta+J Control+J');
+    utilGroup.append(topAiBtn);
+  }
   inner.append(verGroup, utilGroup);
   bar.replaceChildren(inner);
 }
@@ -3606,7 +3647,7 @@ function renderDrawer() {
 
 function render() {
   if (!payload) return;
-  if (!READER_VERSIONS.includes(state.thesisVersion)) state.thesisVersion = '5m';
+  if (!validThesisVersions().includes(state.thesisVersion)) state.thesisVersion = isAdvisor() ? '5m' : 'full';
   renderTopBar();
   $('thesisPane').hidden = view !== 'thesis';
   $('memoPane').hidden = view !== 'memo';
@@ -3638,24 +3679,32 @@ function jump(target) {
 function addToc(layout, paper, headings, label, pickerEnabled) {
   if (!headings.length) return;
   const toc = element('nav', undefined, 'toc');
-  toc.lang = paper.lang;
+  toc.lang = paper?.lang || THESIS_LANGUAGES[state.thesisLang].tag;
   toc.setAttribute('aria-label', label);
   const picker = element('select', undefined, 'toc-picker');
   picker.setAttribute('aria-label', label);
   picker.append(new Option(label, ''));
   for (const heading of headings) {
+    if (heading.group) {
+      toc.append(element('div', heading.group, 'toc-group-label'));
+      continue;
+    }
     const link = element('a', heading.text, heading.level === 3 ? 'subheading' : '');
-    link.href = '#' + heading.id;
-    link.addEventListener('click', event => { event.preventDefault(); jump($(heading.id)); });
+    link.href = '#' + (heading.id || '');
+    link.addEventListener('click', event => {
+      event.preventDefault();
+      if (heading.onClick) heading.onClick();
+      else jump($(heading.id));
+    });
     toc.append(link);
-    picker.append(new Option(heading.text, heading.id));
+    if (!heading.onClick && heading.id) picker.append(new Option(heading.text, heading.id));
   }
   picker.addEventListener('change', () => {
     jump($(picker.value));
     picker.value = '';
   });
-  if (pickerEnabled) paper.prepend(picker);
-  layout.append(toc);
+  if (pickerEnabled && paper) paper.prepend(picker);
+  layout.prepend(toc);
 }
 
 function renderPlainParagraphs(container, text) {
@@ -4726,190 +4775,248 @@ function jumpInPlace(target) {
   announce(heading.textContent);
 }
 
-function renderThesis() {
-  const version = state.thesisVersion;
-  const lang = state.thesisLang;
-  const is5m = version === '5m';
-  const isFull = version === 'full';
-
-  const layout = element('div', undefined, 'shell full');
-  layout.id = 'versionPanel';
-  layout.tabIndex = 0;
-
-  const stack = element('div', undefined, 'article-stack');
+function buildFiveMinPaper(lang, includeCta = true) {
   const paper = element('article', undefined, 'paper');
   paper.lang = THESIS_LANGUAGES[lang].tag;
-  const readingByChapter = isFull ? new Map() : null;
+  const headings = [];
+  paper.append(thesisMasthead(payload.meta[lang], lang, false));
+  for (const [sIdx, seg] of payload.fiveMin.segments.entries()) {
+    const availKeys = Object.keys(seg.variants[lang]);
+    const ver = seg.variants[lang][prefs.fiveMin[seg.id]] ? prefs.fiveMin[seg.id] : availKeys[0];
+    const variant = seg.variants[lang][ver];
+    const box = element('section', undefined, 'fm-sec' + (cascadedSegs.has(seg.id) ? ' cascaded' : ''));
+    box.id = 'fm-' + seg.id;
+    const head = element('div', undefined, 'fm-head');
+    const titleWrap = element('div');
+    titleWrap.append(element('span', String(sIdx + 1).padStart(2, '0'), 'ledger-step'));
+    const h2 = element('h2', seg.title[lang]);
+    h2.id = 'fm-h-' + seg.id;
+    headings.push({id: h2.id, level: 2, text: seg.title[lang]});
+    titleWrap.append(h2);
+    head.append(titleWrap);
 
-  let headings = [];
-  if (is5m) {
-    if (shouldShowQa()) stack.append(buildQaRecord(payload.midtermQa, lang, true));
-    paper.append(thesisMasthead(payload.meta[lang], lang, false));
-    for (const [sIdx, seg] of payload.fiveMin.segments.entries()) {
-      const availKeys = Object.keys(seg.variants[lang]);
-      const ver = seg.variants[lang][prefs.fiveMin[seg.id]] ? prefs.fiveMin[seg.id] : availKeys[0];
-      const variant = seg.variants[lang][ver];
-      const box = element('section', undefined, 'fm-sec' + (cascadedSegs.has(seg.id) ? ' cascaded' : ''));
-      box.id = 'fm-' + seg.id;
-      const head = element('div', undefined, 'fm-head');
-      const titleWrap = element('div');
-      titleWrap.append(element('span', String(sIdx + 1).padStart(2, '0'), 'ledger-step'));
-      const h2 = element('h2', seg.title[lang]);
-      h2.id = 'fm-h-' + seg.id;
-      headings.push({id: h2.id, level: 2, text: seg.title[lang]});
-      titleWrap.append(h2);
-      head.append(titleWrap);
-
-      const ctrls = element('div', undefined, 'fm-controls');
-      if (availKeys.length > 1) {
-        for (const k of availKeys) {
-          const vb = button(k, () => setFiveMinVariant(seg.id, k), 'btn sm');
-          vb.setAttribute('aria-pressed', String(ver === k));
-          ctrls.append(vb);
-        }
+    const ctrls = element('div', undefined, 'fm-controls');
+    if (availKeys.length > 1) {
+      for (const k of availKeys) {
+        const vb = button(k, () => setFiveMinVariant(seg.id, k), 'btn sm');
+        vb.setAttribute('aria-pressed', String(ver === k));
+        ctrls.append(vb);
       }
-      if (ctrls.children.length) head.append(ctrls);
-      box.append(head);
-
-      const bodyWrap = element('div', undefined, 'fm-body');
-      const editKey = `fm:${seg.id}:${lang}:${ver}`;
-      if (edits[editKey]) {
-        renderPlainParagraphs(bodyWrap, edits[editKey]);
-        head.append(element('span', lang === 'zh' ? '已编辑' : '編集済', 'edited-tag'));
-      } else {
-        bodyWrap.innerHTML = variant.html;
-      }
-      box.append(bodyWrap);
-      paper.append(box);
     }
+    if (ctrls.children.length) head.append(ctrls);
+    box.append(head);
+
+    const bodyWrap = element('div', undefined, 'fm-body');
+    const editKey = `fm:${seg.id}:${lang}:${ver}`;
+    if (edits[editKey]) {
+      renderPlainParagraphs(bodyWrap, edits[editKey]);
+      head.append(element('span', lang === 'zh' ? '已编辑' : '編集済', 'edited-tag'));
+    } else {
+      bodyWrap.innerHTML = variant.html;
+    }
+    box.append(bodyWrap);
+    paper.append(box);
+  }
+  if (includeCta) {
     paper.append(button(lang === 'ja' ? '全文を読む →' : '继续阅读正文 →', () => {
       state.thesisVersion = 'full';
       chapter = 'all';
       render();
       window.scrollTo(0, 0);
     }, 'btn primary fm-next-cta'));
-  } else {
-    const availFull = availableFullVersions();
-    const showVerDiff = !isAdvisor() && prefs.showVersionDiff && availFull.length > 1;
-    const chList = activeChaptersFor(lang);
-    const items = chList.filter(c => chapter === 'all' || c.id === chapter);
-    const topBar = element('div', undefined, 'full-util-bar');
-    const pill = button(currentVersionLabel() + ' · ' + currentVersionTimeLabel(), openRevisionHistory, 'btn sm');
-    pill.id = 'versionPill';
-    pill.setAttribute('aria-haspopup', 'dialog');
-    if (isAuthor() && revProposals.length) pill.append(element('span', revProposals.length, 'rev-chip'));
-    topBar.append(pill);
-    const editable = items.find(c => /^ch0[1-8]$/.test(c.id) && activeFullVer(c.id) === 'v2');
-    if (editable && (isSyncActive() || !isAdvisor())) {
-      const toggle = button(revText('段落改稿', '段落改訂'), () => {
-        prefs.editMode = !prefs.editMode;
-        savePrefs();
-        render();
-        $('revisionToggle')?.focus({preventScroll:true});
-      }, 'btn sm');
-      toggle.id = 'revisionToggle';
-      toggle.setAttribute('aria-pressed', String(prefs.editMode));
-      topBar.append(toggle);
+  }
+  return {paper, headings};
+}
+
+function buildFullPaper(lang, readingByChapter) {
+  const paper = element('article', undefined, 'paper');
+  paper.lang = THESIS_LANGUAGES[lang].tag;
+  const availFull = availableFullVersions();
+  const showVerDiff = !isAdvisor() && prefs.showVersionDiff && availFull.length > 1;
+  const chList = activeChaptersFor(lang);
+  const items = chList.filter(c => chapter === 'all' || c.id === chapter);
+  const topBar = element('div', undefined, 'full-util-bar');
+  const pill = button(currentVersionLabel() + ' · ' + currentVersionTimeLabel(), openRevisionHistory, 'btn sm');
+  pill.id = 'versionPill';
+  pill.setAttribute('aria-haspopup', 'dialog');
+  if (isAuthor() && revProposals.length) pill.append(element('span', revProposals.length, 'rev-chip'));
+  topBar.append(pill);
+  const editable = items.find(c => /^ch0[1-8]$/.test(c.id) && activeFullVer(c.id) === 'v2');
+  if (editable && (isSyncActive() || !isAdvisor())) {
+    const toggle = button(revText('段落改稿', '段落改訂'), () => {
+      prefs.editMode = !prefs.editMode;
+      savePrefs();
+      render();
+      $('revisionToggle')?.focus({preventScroll:true});
+    }, 'btn sm');
+    toggle.id = 'revisionToggle';
+    toggle.setAttribute('aria-pressed', String(prefs.editMode));
+    topBar.append(toggle);
+  }
+  if (canUseAi()) {
+    const aiBtn = button(revText('✦ 问 Lele', '✦ Lele に質問'), toggleAiSidebar, 'btn sm ai-accent-btn');
+    aiBtn.id = 'fullAiBtn';
+    aiBtn.setAttribute('aria-controls', 'aiSidebar');
+    aiBtn.setAttribute('aria-pressed', String(aiOpen));
+    topBar.append(aiBtn);
+  }
+  if (showVerDiff) {
+    const vCtrls = element('div', undefined, 'fm-controls');
+    const uni = uniformFullVer();
+    const presets = payload.fullVersions.presets || {};
+    for (const fk of availFull) {
+      const vb = button(presets[fk]?.[lang]?.short || fk, () => setAllFullPreset(fk), 'btn sm');
+      vb.id = 'full-preset-' + fk;
+      vb.setAttribute('aria-pressed', String(uni === fk));
+      vCtrls.append(vb);
     }
-    if (canUseAi()) {
-      const aiBtn = button(revText('✦ 问 Lele', '✦ Lele に質問'), toggleAiSidebar, 'btn sm ai-accent-btn');
-      aiBtn.id = 'fullAiBtn';
-      aiBtn.setAttribute('aria-controls', 'aiSidebar');
-      aiBtn.setAttribute('aria-pressed', String(aiOpen));
-      topBar.append(aiBtn);
-    }
+    const linkPill = button(lang === 'zh' ? '联动' : '連動', () => {
+      prefs.linkage = !prefs.linkage;
+      savePrefs();
+      render();
+    }, 'btn sm');
+    linkPill.setAttribute('aria-pressed', String(prefs.linkage));
+    vCtrls.append(linkPill);
+    topBar.append(vCtrls);
+  }
+  const shownChars = items.filter(c => c.id !== 'ch99').reduce((a, c) => a + c.chars, 0)
+    || items.reduce((a, c) => a + c.chars, 0);
+  const readingControls = element('div', undefined, 'rating-controls');
+  readingControls.append(buildRatingFilter(lang, paper));
+  if (isSyncActive()) readingControls.append(buildRoleFilter(lang));
+  const readMins = Math.max(1, Math.round(shownChars / 550));
+  topBar.append(readingControls, element('span', shownChars.toLocaleString() + ' 字 · ~' + readMins + ' min', 'metric-pill'));
+  const empty = element('p', lang === 'zh' ? '没有符合条件的段落' : '該当する段落はありません', 'empty-state rating-empty');
+  empty.setAttribute('role', 'status');
+  paper.append(topBar, empty);
+  paper.classList.toggle('backbone-enabled', prefs.backboneMode);
+  for (const [idx, item] of items.entries()) {
+    if (idx > 0) paper.append(element('hr'));
+    const sec = element('section', undefined, 'ch-sec' + (cascadedFullChs.has(item.id) ? ' cascaded' : ''));
+    sec.dataset.ch = item.id;
+    sec.innerHTML = item.html;
+    const {steps, phrases} = chapterBackbone(payload, item.id, lang);
+    readingByChapter.set(item.id, {phrases, references: chapterReferences(item.id, lang)});
+    const anchorH1 = sec.querySelector('h1');
+    const chNum = /^ch(\d+)$/.exec(item.id)?.[1];
+    if (chNum && anchorH1) anchorH1.before(element('span', chNum, 'ledger-step'));
+    const chBar = element('div', undefined, 'ch-ver-head');
     if (showVerDiff) {
-      const vCtrls = element('div', undefined, 'fm-controls');
-      const uni = uniformFullVer();
-      const presets = payload.fullVersions.presets || {};
+      const chVer = activeFullVer(item.id);
+      const chCtrls = element('div', undefined, 'fm-controls');
       for (const fk of availFull) {
-        const vb = button(presets[fk]?.[lang]?.short || fk, () => setAllFullPreset(fk), 'btn sm');
-        vb.id = 'full-preset-' + fk;
-        vb.setAttribute('aria-pressed', String(uni === fk));
-        vCtrls.append(vb);
+        const cb = button(fk, () => setFullChapterVariant(item.id, fk), 'btn sm');
+        cb.dataset.chVerBtn = `${item.id}:${fk}`;
+        cb.setAttribute('aria-pressed', String(chVer === fk));
+        chCtrls.append(cb);
       }
-      const linkPill = button(lang === 'zh' ? '联动' : '連動', () => {
-        prefs.linkage = !prefs.linkage;
-        savePrefs();
-        render();
-      }, 'btn sm');
-      linkPill.setAttribute('aria-pressed', String(prefs.linkage));
-      vCtrls.append(linkPill);
-      topBar.append(vCtrls);
+      chBar.append(chCtrls, element('span', `${item.chars.toLocaleString()} 字`, 'metric-pill'));
     }
-    const shownChars = items.filter(c => c.id !== 'ch99').reduce((a, c) => a + c.chars, 0)
-      || items.reduce((a, c) => a + c.chars, 0);
-    const readingControls = element('div', undefined, 'rating-controls');
-    readingControls.append(buildRatingFilter(lang, paper));
-    if (isSyncActive()) readingControls.append(buildRoleFilter(lang));
-    const readMins = Math.max(1, Math.round(shownChars / 550));
-    topBar.append(readingControls, element('span', shownChars.toLocaleString() + ' 字 · ~' + readMins + ' min', 'metric-pill'));
-    const empty = element('p', lang === 'zh' ? '没有符合条件的段落' : '該当する段落はありません', 'empty-state rating-empty');
-    empty.setAttribute('role', 'status');
-    paper.append(topBar, empty);
-    paper.classList.toggle('backbone-enabled', prefs.backboneMode);
-    for (const [idx, item] of items.entries()) {
-      if (idx > 0) paper.append(element('hr'));
-      const sec = element('section', undefined, 'ch-sec' + (cascadedFullChs.has(item.id) ? ' cascaded' : ''));
-      sec.dataset.ch = item.id;
-      sec.innerHTML = item.html;
-      const {steps, phrases} = chapterBackbone(payload, item.id, lang);
-      readingByChapter.set(item.id, {phrases, references: chapterReferences(item.id, lang)});
-      const anchorH1 = sec.querySelector('h1');
-      const chNum = /^ch(\d+)$/.exec(item.id)?.[1];
-      if (chNum && anchorH1) anchorH1.before(element('span', chNum, 'ledger-step'));
-      const chBar = element('div', undefined, 'ch-ver-head');
-      if (showVerDiff) {
-        const chVer = activeFullVer(item.id);
-        const chCtrls = element('div', undefined, 'fm-controls');
-        for (const fk of availFull) {
-          const cb = button(fk, () => setFullChapterVariant(item.id, fk), 'btn sm');
-          cb.dataset.chVerBtn = `${item.id}:${fk}`;
-          cb.setAttribute('aria-pressed', String(chVer === fk));
-          chCtrls.append(cb);
-        }
-        chBar.append(chCtrls, element('span', `${item.chars.toLocaleString()} 字`, 'metric-pill'));
-      }
-      chBar.append(ratingPill(item, lang));
-      if (anchorH1) anchorH1.after(chBar);
-      else sec.prepend(chBar);
-      if (prefs.backboneMode) {
-        const strip = backboneStrip(steps, lang);
-        if (strip) chBar.after(strip);
-      }
-      paper.append(sec);
+    chBar.append(ratingPill(item, lang));
+    if (anchorH1) anchorH1.after(chBar);
+    else sec.prepend(chBar);
+    if (prefs.backboneMode) {
+      const strip = backboneStrip(steps, lang);
+      if (strip) chBar.after(strip);
     }
-    headings = chapter === 'all'
-      ? items.filter(item => item.headings.length).map(item => ({...item.headings[0], text: item.title}))
-      : items[0]?.headings.filter(h => h.level >= 2) || [];
-    if (chapter === 'all' || chapter === 'ch01') {
-      const absHtml = activeFullVer('ch01') === 'v2' ? payload.abstractsByLang?.[lang]?.html : '';
-      if (absHtml) {
-        const absBox = element('section', undefined, 'thesis-abstract');
-        absBox.setAttribute('aria-label', lang === 'zh' ? '摘要与英文 Abstract' : '要旨・Abstract');
-        absBox.innerHTML = absHtml;
-        paper.prepend(absBox);
-      }
-      if (activeFullVer('ch01') === 'v2' && shouldShowQa()) {
-        stack.prepend(buildQaRecord(payload.midtermQa, lang, false));
-      }
-      paper.prepend(empty);
-      paper.prepend(topBar);
-      paper.prepend(thesisMasthead(payload.meta[lang], lang, false));
+    paper.append(sec);
+  }
+  const headings = chapter === 'all'
+    ? items.filter(item => item.headings.length).map(item => ({...item.headings[0], text: item.title}))
+    : items[0]?.headings.filter(h => h.level >= 2) || [];
+  if (chapter === 'all' || chapter === 'ch01') {
+    const absHtml = activeFullVer('ch01') === 'v2' ? payload.abstractsByLang?.[lang]?.html : '';
+    if (absHtml) {
+      const absBox = element('section', undefined, 'thesis-abstract');
+      absBox.setAttribute('aria-label', lang === 'zh' ? '摘要与英文 Abstract' : '要旨・Abstract');
+      absBox.innerHTML = absHtml;
+      paper.prepend(absBox);
     }
+    paper.prepend(empty);
+    paper.prepend(topBar);
+    paper.prepend(thesisMasthead(payload.meta[lang], lang, false));
+  }
+  return {paper, headings};
+}
+
+function renderThesis() {
+  const version = state.thesisVersion;
+  const lang = state.thesisLang;
+  const isJa = lang === 'ja';
+  const is5m = version === '5m';
+  const isFull = version === 'full';
+  const isDual = version === 'dual';
+  const isQa = version === 'qa' && shouldShowQa();
+
+  const layout = element('div', undefined, 'shell full');
+  layout.id = 'versionPanel';
+  layout.tabIndex = 0;
+
+  const stack = element('div', undefined, 'article-stack');
+  const readingByChapter = (isFull || isDual) ? new Map() : null;
+  let headings = [];
+  let pickerPaper = null;
+
+  if (isQa) {
+    const pane = element('div', undefined, 'qa-tab-pane');
+    pane.append(buildQaRecord(payload.midtermQa, lang, false));
+    stack.append(pane);
+    headings = payload.midtermQa.map(it => ({
+      id: 'qa-' + it.id,
+      level: 2,
+      text: it.shortLabel?.[lang] || it.tag?.[lang] || it.id,
+      onClick: () => {
+        activeQaTab = it.id;
+        pane.querySelector(`.qa-tab[data-qa-tab="${it.id}"]`)?.click();
+      },
+    }));
+  } else if (isDual) {
+    const fm = buildFiveMinPaper(lang, false);
+    const fl = buildFullPaper(lang, readingByChapter);
+    const dualGrid = element('div', undefined, 'dual-grid');
+    const col5m = element('div', undefined, 'dual-col dual-col-5m');
+    col5m.append(element('div', isJa ? '01 · 5分要約' : '01 · 5分钟版', 'dual-col-head'), fm.paper);
+    const colFull = element('div', undefined, 'dual-col dual-col-full');
+    colFull.append(element('div', isJa ? '02 · 全文' : '02 · 正文', 'dual-col-head'), fl.paper);
+    dualGrid.append(col5m, colFull);
+    stack.append(dualGrid);
+    decorateBlocks(fm.paper, false, null);
+    decorateBlocks(fl.paper, prefs.editMode && (isSyncActive() || !isAdvisor()), readingByChapter);
+    applyRatingFilter(fl.paper);
+    for (const table of fl.paper.querySelectorAll('.table-wrap')) {
+      table.tabIndex = 0;
+      table.setAttribute('role', 'region');
+      table.setAttribute('aria-label', isJa ? '表' : '表格');
+    }
+    headings = [
+      {group: isJa ? '5分要約' : '5分钟版'},
+      ...fm.headings,
+      {group: isJa ? '全文' : '正文'},
+      ...fl.headings,
+    ];
+    pickerPaper = fl.paper;
+  } else if (is5m) {
+    const fm = buildFiveMinPaper(lang, true);
+    stack.append(fm.paper);
+    decorateBlocks(fm.paper, false, null);
+    headings = fm.headings;
+    pickerPaper = fm.paper;
+  } else {
+    const fl = buildFullPaper(lang, readingByChapter);
+    stack.append(fl.paper);
+    decorateBlocks(fl.paper, prefs.editMode && (isSyncActive() || !isAdvisor()), readingByChapter);
+    applyRatingFilter(fl.paper);
+    for (const table of fl.paper.querySelectorAll('.table-wrap')) {
+      table.tabIndex = 0;
+      table.setAttribute('role', 'region');
+      table.setAttribute('aria-label', isJa ? '表' : '表格');
+    }
+    headings = fl.headings;
+    pickerPaper = fl.paper;
   }
 
-  stack.append(paper);
   layout.append(stack);
-  addToc(layout, paper, headings, lang === 'zh' ? '目录' : '目次', true);
-  decorateBlocks(paper, isFull && prefs.editMode && (isSyncActive() || !isAdvisor()), readingByChapter);
-  if (isFull) applyRatingFilter(paper);
-
-  for (const table of paper.querySelectorAll('.table-wrap')) {
-    table.tabIndex = 0;
-    table.setAttribute('role', 'region');
-    table.setAttribute('aria-label', lang === 'zh' ? '表格' : '表');
-  }
+  addToc(layout, pickerPaper, headings, isJa ? '目次' : '目录', Boolean(pickerPaper));
 
   $('thesisPane').replaceChildren(layout);
   highlightSearch();
@@ -4943,9 +5050,9 @@ let aiAutoOpened = false, aiUserDismissed = false;
 let aiThreadsUnsub = null, aiMessagesUnsub = null, aiMessagesThreadId = null;
 let aiRenamingThreadId = null, pendingAiMultiSelection = null, aiLastFocus = null;
 const aiCommits = new Map();
-const clampAiWidth = w => Math.min(640,Math.max(340,w));
-let aiSidebarWidth = 420;
-try { aiSidebarWidth = clampAiWidth(Number(localStorage.getItem('aiSidebarWidth')) || 420); } catch (_) {}
+const clampAiWidth = w => Math.min(560,Math.max(320,w));
+let aiSidebarWidth = 380;
+try { aiSidebarWidth = clampAiWidth(Number(localStorage.getItem('aiSidebarWidth')) || 380); } catch (_) {}
 
 function aiButton(text,label,action,cls = 'ai-btn') {
   const b = button(text,action,cls);
@@ -5018,7 +5125,7 @@ function aiResizeHandle() {
   const handle = aiNode('div','aiResizeHandle','ai-resize-handle');
   handle.tabIndex = 0;
   for (const [key,value] of Object.entries({role:'separator','aria-orientation':'vertical',
-    'aria-label':'调整侧栏宽度','aria-valuemin':340,'aria-valuemax':640,'aria-valuenow':aiSidebarWidth})) {
+    'aria-label':'调整侧栏宽度','aria-valuemin':320,'aria-valuemax':560,'aria-valuenow':aiSidebarWidth})) {
     handle.setAttribute(key,value);
   }
   function resize(width) {
@@ -5376,7 +5483,7 @@ function renderAiMessages() {
   if (nearBottom) host.scrollTop = host.scrollHeight;
 }
 function aiScopeAvailable() {
-  return isAuthor() && view === 'thesis' && state.thesisVersion === 'full' && /^ch0[1-8]$/.test(chapter) && activeFullVer(chapter) === 'v2';
+  return isAuthor() && view === 'thesis' && (state.thesisVersion === 'full' || state.thesisVersion === 'dual') && /^ch0[1-8]$/.test(chapter) && activeFullVer(chapter) === 'v2';
 }
 function collectActiveChapterScopeBlocks() {
   if (!aiIncludeChapterScope || !aiScopeAvailable()) return [];
