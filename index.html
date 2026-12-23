@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FAF9F6">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-kgw9gFw++2Bfd5IxmbbSWgciwjWKrZFThRZjWO8R8uY='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-BDe9FFYlOcifFWQBcz2VKyL48x2Vaw9FvWXcwkCqglU='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -538,6 +538,19 @@ dialog p { font-size: 14px; line-height: 1.65; }
 .adv-actions .btn.primary { width: 100%; min-height: 42px; font-weight: 600; }
 .adv-actions-row .btn.primary { width: auto; flex: 1; }
 .adv-sub-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.adv-opt-row {
+  display: inline-flex; align-items: center; gap: 8px; margin-top: 12px;
+  font-size: 13px; color: var(--secondary); cursor: pointer; user-select: none;
+}
+.adv-opt-row input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+.ext-ai-panel { display: flex; flex-direction: column; gap: 10px; }
+.ext-ai-badge {
+  display: inline-flex; align-self: flex-start; align-items: center; gap: 6px;
+  padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--secondary); font-size: 12px;
+}
+.ext-ai-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ext-ai-status { min-height: 18px; font-size: 12.5px; color: var(--accent); }
 #notice:not(:empty) {
   position: fixed; z-index: 65; bottom: calc(16px + env(safe-area-inset-bottom)); right: 16px;
   max-width: calc(100% - 32px); border-radius: 8px; background: var(--ink); color: var(--bg);
@@ -778,6 +791,7 @@ dialog.cite-dialog {
   </form>
 </dialog>
 <dialog id="advisorModal" class="advisor-modal" aria-labelledby="advisorTitle"></dialog>
+<dialog id="externalAiModal" class="advisor-modal" aria-labelledby="externalAiTitle"></dialog>
 <script src="./convex-client.js"></script>
 <script>'use strict';
 
@@ -2127,16 +2141,182 @@ function openDrawer() {
   $('menuBtn')?.setAttribute('aria-expanded', 'true');
 }
 
+let advDontShowChecked = false;
+let advCancelWired = false;
+
 function advisorGuideSeen() {
   try { return Boolean(localStorage.getItem(storeKeys.advisorGuide + ':' + myRole())); } catch (_) { return false; }
 }
 
-function markAdvisorGuideSeen() {
-  try { localStorage.setItem(storeKeys.advisorGuide + ':' + myRole(), '1'); } catch (_) {}
+function setAdvisorGuideDismissed(dismissed) {
+  try {
+    const key = storeKeys.advisorGuide + ':' + myRole();
+    if (dismissed) localStorage.setItem(key, '1');
+    else localStorage.removeItem(key);
+  } catch (_) {}
+}
+
+function aiPackBaseUrl() {
+  if (!syncUrl) return '';
+  return syncUrl.replace(/\.convex\.cloud\/?$/i, '.convex.site');
+}
+
+function aiPackUrl(lang) {
+  const base = aiPackBaseUrl();
+  const tok = sessionRole?.aiPackToken;
+  if (!base || !tok) return '';
+  return `${base}/ai-pack?t=${encodeURIComponent(tok)}&lang=${lang === 'zh' ? 'zh' : 'ja'}`;
+}
+
+function aiReviewPrompt(lang) {
+  return lang === 'ja'
+    ? '以下の修士論文資料を読み込んだ上で、1) 研究課題（RQ1・RQ2）と主張の整合性、2) 実験設計・解釈境界の妥当性、3) 審査で問われそうな論点と具体的な改善案を、厳密かつ建設的に指摘してください。未検証事項は未検証のまま扱い、Phase 1・Phase 2・事後質問票の分母は合算しないでください。'
+    : '请完整阅读以下修士论文资料，从 1) 研究问题（RQ1・RQ2）与核心主张的逻辑一致性、2) 实验设计与解释边界的严谨性、3) 答辩中可能被追问的要点与具体修改建议 三个维度给出建设性审阅意见。未验证事项请保持“未验证”口径，严禁合并 Phase 1、Phase 2 与事后问卷的分母。';
+}
+
+function buildLocalAiPackMarkdown(lang) {
+  const meta = payload?.meta?.[lang] || payload?.meta?.ja || {};
+  const parts = [`# ${meta.title || 'Thesis'}`, ''];
+  if (meta.keywords?.length) parts.push(`**Keywords**: ${meta.keywords.join('; ')}`, '');
+  const absText = payload?.abstractsByLang?.[lang]?.html || '';
+  if (absText) {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = absText;
+    parts.push('## Abstract', '', tmp.innerText.trim(), '');
+  }
+  const items = payload?.fullVersions?.byVersion?.v2?.[lang] || [];
+  for (const item of items) {
+    const body = item.blocks ? Object.values(item.blocks).join('\n\n') : '';
+    if (body) parts.push(`---\n\n## ${item.title}\n\n${body}\n`);
+  }
+  return parts.join('\n');
+}
+
+async function copyTextSafe(text, okMsg, statusEl) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    if (statusEl) statusEl.textContent = okMsg;
+    announce(okMsg);
+  } catch (_) {
+    if (statusEl) statusEl.textContent = state.thesisLang === 'ja' ? 'コピーできませんでした' : '复制失败，请重试';
+  }
+}
+
+function buildExternalAiPanel(lang) {
+  const isJa = lang === 'ja';
+  const wrap = element('div', undefined, 'ext-ai-panel');
+  const status = element('div', '', 'ext-ai-status');
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+
+  const badge = element('span', isJa
+    ? '招待限定・いつでも無効化可・個人情報なし'
+    : '受邀专属 · 随时可撤销 · 不含隐私原始数据', 'ext-ai-badge');
+  wrap.append(badge);
+
+  const linkUrl = aiPackUrl(lang);
+  const promptText = aiReviewPrompt(lang);
+  const hasRemote = Boolean(linkUrl);
+
+  if (hasRemote) {
+    const copyBundle = button(
+      isJa ? '専用 AI リンク＋指示をコピー' : '复制专属 AI 链接 + 引导语',
+      () => copyTextSafe(
+        (isJa
+          ? `次の限定URL（Markdown）を読み込んでください：\n${linkUrl}\n\n${promptText}`
+          : `请读取以下受邀专属 Markdown 链接中的完整研究资料：\n${linkUrl}\n\n${promptText}`),
+        isJa ? 'リンクと指示をコピーしました' : '已复制专属链接与引导语',
+        status
+      ),
+      'btn primary'
+    );
+    copyBundle.id = 'extAiCopyBundleBtn';
+    wrap.append(copyBundle);
+  }
+
+  const row = element('div', undefined, 'ext-ai-actions');
+  if (hasRemote) {
+    const copyUrlBtn = button(
+      isJa ? 'URL のみコピー' : '仅复制链接',
+      () => copyTextSafe(linkUrl, isJa ? 'URL をコピーしました' : '已复制链接', status),
+      'btn sm'
+    );
+    copyUrlBtn.id = 'extAiCopyUrlBtn';
+    row.append(copyUrlBtn);
+  }
+
+  const dlBtn = button(
+    isJa ? '完全資料パック (.md) 保存' : '下载完整资料包 (.md)',
+    async () => {
+      dlBtn.disabled = true;
+      status.textContent = isJa ? '資料パックを準備中…' : '正在生成资料包…';
+      try {
+        let md = '';
+        if (hasRemote && navigator.onLine) {
+          const res = await fetch(linkUrl + '&download=1', {cache: 'no-store'});
+          if (res.ok) md = await res.text();
+        }
+        if (!md) md = buildLocalAiPackMarkdown(lang);
+        downloadFile(md, `thesis-ai-pack-${lang}.md`, 'text/markdown;charset=utf-8');
+        status.textContent = isJa ? '保存しました' : '已开始下载 (.md)';
+      } catch (_) {
+        const md = buildLocalAiPackMarkdown(lang);
+        downloadFile(md, `thesis-ai-pack-${lang}.md`, 'text/markdown;charset=utf-8');
+        status.textContent = isJa ? 'オフライン版を保存しました' : '已下载离线版 (.md)';
+      } finally {
+        dlBtn.disabled = false;
+      }
+    },
+    hasRemote ? 'btn sm' : 'btn primary'
+  );
+  dlBtn.id = 'extAiDownloadBtn';
+  row.append(dlBtn);
+
+  const copyPromptBtn = button(
+    isJa ? '査読プロンプトをコピー' : '复制审稿提示词',
+    () => copyTextSafe(promptText, isJa ? 'プロンプトをコピーしました' : '已复制审稿提示词', status),
+    'btn sm'
+  );
+  copyPromptBtn.id = 'extAiCopyPromptBtn';
+  row.append(copyPromptBtn);
+
+  wrap.append(row, status);
+  return wrap;
+}
+
+function openExternalAiModal() {
+  const modal = $('externalAiModal');
+  if (!modal) return;
+  closeDrawer();
+  const lang = state.thesisLang;
+  const isJa = lang === 'ja';
+  const head = element('div', undefined, 'adv-head');
+  head.append(element('span', isJa ? '外部 AI 連携' : '外部 AI 资料包', 'adv-step-tag'));
+  const closeBtn = button('✕', () => modal.close(), 'btn sm');
+  closeBtn.setAttribute('aria-label', isJa ? '閉じる' : '关闭');
+  head.append(closeBtn);
+  const title = element('h2', isJa ? 'お使いの AI に本論文全体を渡す' : '把整篇论文与研究资料喂给您自己的 AI', 'adv-title');
+  title.id = 'externalAiTitle';
+  const body = element('p', isJa
+    ? 'ChatGPT・Claude・Gemini 等にリンクまたは .md を渡すだけで、論文本文・根拠台帳・統計サマリーをまとめて参照できます。'
+    : '将专属链接或下载的 .md 文件发给 ChatGPT / Claude / Gemini 等工具，即可读取全文、口径台账与匿名统计摘要。', 'adv-body');
+  modal.replaceChildren(head, title, body, buildExternalAiPanel(lang));
+  if (!modal.open) modal.showModal();
 }
 
 function finishAdvisorGuide(targetVersion = null) {
-  markAdvisorGuideSeen();
+  setAdvisorGuideDismissed(advDontShowChecked);
   const modal = $('advisorModal');
   if (modal?.open) modal.close();
   if (targetVersion) {
@@ -2147,10 +2327,29 @@ function finishAdvisorGuide(targetVersion = null) {
   }
 }
 
+function advisorOptRow(lang) {
+  const label = element('label', undefined, 'adv-opt-row');
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.id = 'advDontShow';
+  cb.checked = advDontShowChecked;
+  cb.addEventListener('change', () => {
+    advDontShowChecked = cb.checked;
+    setAdvisorGuideDismissed(advDontShowChecked);
+  });
+  label.append(cb, element('span', lang === 'ja' ? '次回から自動で表示しない' : '不再自动弹出此指引'));
+  return label;
+}
+
 function openAdvisorModal(step = 0) {
   const modal = $('advisorModal');
   if (!modal) return;
+  if (!advCancelWired && modal.addEventListener) {
+    advCancelWired = true;
+    modal.addEventListener('cancel', () => setAdvisorGuideDismissed(advDontShowChecked));
+  }
   closeDrawer();
+  if (step === 0 && !modal.open) advDontShowChecked = advisorGuideSeen();
   const lang = state.thesisLang;
   const isJa = lang === 'ja';
   const member = isMemberRole();
@@ -2158,7 +2357,7 @@ function openAdvisorModal(step = 0) {
   const head = element('div', undefined, 'adv-head');
   const tagText = step === 0
     ? (isJa ? 'ご挨拶' : '欢迎审阅')
-    : `${isJa ? '使い方' : '快速指引'} ${step}/3`;
+    : `${isJa ? '使い方' : '快速指引'} ${step}/4`;
   head.append(element('span', tagText, 'adv-step-tag'));
 
   const langRow = element('div', undefined, 'adv-lang-row');
@@ -2193,13 +2392,14 @@ function openAdvisorModal(step = 0) {
       : isJa
         ? '修士論文草稿のオンライン閲覧・添削ページです。ご記入いただいた注釈や評価はリアルタイムで自動保存・共有されます。'
         : '这是修士论文初稿的在线审阅页面。您的批注、划线与评分都会自动实时同步，无需手动保存或发送文件。';
-    const startGuide = button(isJa ? '使い方を見る（3ステップ）' : '3 步快速指引', () => openAdvisorModal(1), 'btn primary');
+    const startGuide = button(isJa ? '使い方を見る（4ステップ）' : '4 步快速指引', () => openAdvisorModal(1), 'btn primary');
     const subRow = element('div', undefined, 'adv-sub-actions');
     subRow.append(
       button(isJa ? '5分要約から読む' : '直接读 5 分钟版', () => finishAdvisorGuide('5m'), 'btn'),
       button(isJa ? '全文から読む' : '直接读全文', () => finishAdvisorGuide('full'), 'btn')
     );
-    actions.append(startGuide, subRow);
+    const extBtn = button(isJa ? '↗ 外部 AI へ資料を渡す' : '↗ 喂给您自己的 AI', () => openAdvisorModal(4), 'btn sm');
+    actions.append(startGuide, subRow, extBtn, advisorOptRow(lang));
     modal.replaceChildren(head, title, body, actions);
   } else {
     if (step === 1) {
@@ -2224,7 +2424,7 @@ function openAdvisorModal(step = 0) {
       const r3 = element('div', undefined, 'adv-demo-row');
       r3.append(element('span', '1 – 5', 'adv-chip'), element('span', isJa ? '見直しが必要な段落にスコアを記録' : '给需重点修改的段落打分'));
       demo.append(r1, r2, r3);
-    } else {
+    } else if (step === 3) {
       title.textContent = isJa ? '3. 自動でリアルタイム共有されます' : '3. 自动保存与实时同步';
       body.textContent = member
         ? (isJa
@@ -2242,21 +2442,27 @@ function openAdvisorModal(step = 0) {
       const r2 = element('div', undefined, 'adv-demo-row');
       r2.append(element('span', isJa ? '● リアルタイム同期' : '● 已实时同步', 'adv-chip'), element('span', isJa ? '☰ メニューの「使い方」で再表示可' : '点击 ☰ 内「使用指南」可随时重看'));
       demo.append(r1, r2);
+    } else {
+      title.textContent = isJa ? '4. お使いの AI に本論文全体を渡す' : '4. 喂给您自己的 AI 辅助审阅';
+      body.textContent = isJa
+        ? 'ChatGPT・Claude・Gemini 等に限定リンクまたは .md を渡すと、全文・根拠台帳・統計サマリーを踏まえて質問できます。'
+        : '将专属链接或 .md 资料包发给 ChatGPT / Claude / Gemini 等工具，即可基于全文、口径台账与匿名统计摘要进行问答与审阅。';
+      demo.append(buildExternalAiPanel(lang));
     }
     const dots = element('div', undefined, 'adv-dots');
-    for (let i = 1; i <= 3; i++) dots.append(element('span', '', 'adv-dot' + (i === step ? ' active' : '')));
+    for (let i = 1; i <= 4; i++) dots.append(element('span', '', 'adv-dot' + (i === step ? ' active' : '')));
     const row = element('div', undefined, 'adv-actions-row');
     row.append(
       button(isJa ? 'スキップ' : '跳过', () => finishAdvisorGuide('5m'), 'btn sm'),
       button(isJa ? '戻る' : '上一步', () => openAdvisorModal(step - 1), 'btn sm')
     );
-    if (step < 3) {
+    if (step < 4) {
       row.append(button(isJa ? '次へ' : '下一步', () => openAdvisorModal(step + 1), 'btn primary'));
     } else {
       row.append(button(isJa ? '5分要約を読む' : '从 5 分钟版开始', () => finishAdvisorGuide('5m'), 'btn primary'));
       row.append(button(isJa ? '全文を読む' : '进入全文', () => finishAdvisorGuide('full'), 'btn'));
     }
-    actions.append(row);
+    actions.append(row, advisorOptRow(lang));
     modal.replaceChildren(head, title, body, demo, dots, actions);
   }
   if (!modal.open) modal.showModal();
@@ -2344,6 +2550,7 @@ function resetReader() {
   clearTimeout(noticeTimer);
   if ($('deleteDialog').open) $('deleteDialog').close();
   if ($('advisorModal')?.open) $('advisorModal').close();
+  if ($('externalAiModal')?.open) $('externalAiModal').close();
   for (const id of ['topBar', 'thesisPane', 'memoPane', 'menuDrawer', 'notice']) $(id)?.replaceChildren();
   $('pwdInput').value = '';
   $('pwdInput').removeAttribute('aria-invalid');
@@ -2363,6 +2570,7 @@ function openReader(data, slot = null) {
       label: slot.label,
       greeting: slot.greeting || null,
       roleLabels: slot.roleLabels || null,
+      aiPackToken: slot.aiPackToken || null,
     };
     syncUrl = slot.syncUrl;
     syncToken = slot.syncToken;
@@ -2451,6 +2659,7 @@ $('unlockForm').addEventListener('submit', async event => {
         v: 2, dek: slot.dek, role: slot.role, label: slot.label,
         ...(slot.greeting ? {greeting: slot.greeting} : {}),
         ...(slot.roleLabels ? {roleLabels: slot.roleLabels} : {}),
+        ...(slot.aiPackToken ? {aiPackToken: slot.aiPackToken} : {}),
         syncUrl: slot.syncUrl, syncToken: slot.syncToken,
       });
     } else {
@@ -3021,6 +3230,11 @@ function renderDrawer() {
   syncPill.dataset.state = !isSyncActive() ? 'local' : (!navigator.onLine ? 'syncing' : syncState);
   footSeg.append(syncPill);
   if (isSyncActive()) footSeg.append(makeRoleBadge(myRole(), lang));
+  if (isSyncActive() || payload) {
+    const extBtn = button(isJa ? '↗ 外部 AI' : '↗ 外部 AI', openExternalAiModal, 'btn sm');
+    extBtn.id = 'externalAiBtn';
+    footSeg.append(extBtn);
+  }
   if (isAdvisor()) {
     const guideBtn = button(isJa ? '? 使い方' : '? 使用指南', () => openAdvisorModal(0), 'btn sm');
     guideBtn.id = 'advisorGuideBtn';
