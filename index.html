@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FAF9F6">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ACooLgFZ1I233ZB/UY9dA4Ne0gg9hbclshezL8uz18I='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ChjRE3LHy+H0JOR/lOF+WNfbhgHTBelHnMlfyrsHfd8='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -66,6 +66,7 @@ a { color: var(--accent); }
 .btn, .icon-btn {
   min-height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper);
   color: var(--ink); padding: 6px 11px; font-size: 13px; line-height: 1.3;
+  transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s cubic-bezier(.22,1,.36,1), box-shadow .2s ease;
 }
 .btn.sm { min-height: 30px; padding: 3px 9px; font-size: 12px; }
 .btn:hover, .icon-btn:hover { border-color: var(--accent); }
@@ -119,6 +120,7 @@ a { color: var(--accent); }
   min-height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: 999px;
   background: transparent; color: var(--secondary); font: 500 12.5px/1 var(--ui);
   white-space: nowrap; flex-shrink: 0;
+  transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s cubic-bezier(.22,1,.36,1), box-shadow .2s ease;
 }
 .top-btn:hover { color: var(--ink); background: var(--soft); }
 .top-btn[aria-pressed="true"] {
@@ -126,12 +128,19 @@ a { color: var(--accent); }
   color: var(--accent); font-weight: 600;
 }
 .top-btn.icon { min-width: 32px; padding: 0 7px; font-size: 15px; color: var(--ink); }
-.top-ai-btn {
-  color: var(--accent); border-color: color-mix(in srgb, var(--accent) 42%, transparent);
-  background: var(--selected); font-weight: 600;
+.top-ai-btn, .ai-accent-btn {
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 76%, #1d4ed8));
+  border-color: transparent; color: #fff; font-weight: 650;
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 28%, transparent);
 }
-.top-ai-btn:hover { background: var(--accent); color: #fff; }
-:root[data-theme="dark"] .top-ai-btn:hover { color: #0f1511; }
+:root[data-theme="dark"] .top-ai-btn, :root[data-theme="dark"] .ai-accent-btn { color: #0f1511; font-weight: 700; }
+.top-ai-btn:hover, .ai-accent-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 34%, transparent); color: #fff; }
+:root[data-theme="dark"] .top-ai-btn:hover, :root[data-theme="dark"] .ai-accent-btn:hover { color: #0f1511; }
+.top-ai-btn[aria-pressed="true"], .ai-accent-btn[aria-pressed="true"] {
+  background: var(--selected); border-color: color-mix(in srgb, var(--accent) 52%, transparent);
+  color: var(--accent); box-shadow: none; transform: none;
+}
+:root[data-theme="dark"] .top-ai-btn[aria-pressed="true"], :root[data-theme="dark"] .ai-accent-btn[aria-pressed="true"] { color: var(--accent); }
 @media (max-width: 520px) {
   .top-bar-inner { gap: 3px; padding: 3px 4px; }
   .top-btn { padding: 0 6px; font-size: 11.5px; }
@@ -579,10 +588,12 @@ dialog p { font-size: 14px; line-height: 1.65; }
 .ai-sidebar {
   position:fixed; inset:0; z-index:56; display:flex; flex-direction:column; background:var(--paper);
   font:14px/1.65 var(--ui); overflow-wrap:anywhere; color:var(--ink);
+  animation: leleSidebarInMobile .26s cubic-bezier(.22,1,.36,1);
 }
 .ai-sidebar * { min-width:0 }
 .ai-resize-handle { display:none }
 @media (min-width:960px) {
+  #app, .top-bar { transition: width .24s cubic-bezier(.22,1,.36,1), transform .22s ease, opacity .2s ease; }
   body.ai-open { --ai-w:420px }
   body.ai-open #app { width:calc(100% - var(--ai-w)); overflow-anchor:none }
   body.ai-open .top-bar { width:calc(100% - var(--ai-w)); right:auto }
@@ -591,7 +602,11 @@ dialog p { font-size: 14px; line-height: 1.65; }
   body.ai-open .top-bar-inner { overflow-x:auto; scrollbar-width:none }
   body.ai-open .top-group { flex-shrink:0 }
   body.ai-open .sel-pill-group { left:calc((100% - var(--ai-w))/2) }
-  .ai-sidebar { left:auto; width:var(--ai-w); z-index:32; border-left:1px solid var(--line); box-shadow:-4px 0 24px rgba(0,0,0,.04) }
+  .ai-sidebar {
+    left:auto; width:var(--ai-w); z-index:32; border-left:1px solid var(--line);
+    box-shadow:-8px 0 28px rgba(0,0,0,.06);
+    animation: leleSidebarIn .26s cubic-bezier(.22,1,.36,1);
+  }
   .ai-resize-handle { display:block; position:absolute; top:0; bottom:0; left:-3px; width:6px; cursor:col-resize; z-index:4; touch-action:none }
   .ai-resize-handle:is(:hover,:active)::after { content:""; position:absolute; inset:0 2px; background:var(--accent) }
 }
@@ -602,23 +617,49 @@ dialog p { font-size: 14px; line-height: 1.65; }
   .ai-sidebar .ai-btn { min-height:40px }
 }
 .ai-head,.ai-toolbar,.ai-thread { display:flex; align-items:center; gap:4px }
-.ai-head { position:sticky; top:0; padding:calc(9px + env(safe-area-inset-top)) 12px 9px; border-bottom:1px solid var(--line); z-index:2; background:var(--paper) }
-.ai-btn { border:0; padding:4px 8px; border-radius:6px; background:none; font:500 13px/1.45 var(--ui); min-height:32px; min-width:32px; color:inherit }
+.ai-head {
+  position:sticky; top:0; padding:calc(9px + env(safe-area-inset-top)) 12px 9px;
+  border-bottom:1px solid var(--line); z-index:2;
+  background: color-mix(in srgb, var(--paper) 92%, var(--selected));
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.lele-badge {
+  display:inline-flex; align-items:center; gap:5px; font-weight:700; font-size:12.5px;
+  color:var(--accent); padding:3px 9px; border-radius:999px; background:var(--selected);
+  border:1px solid color-mix(in srgb, var(--accent) 26%, transparent); flex-shrink:0;
+}
+.lele-dot {
+  width:7px; height:7px; border-radius:999px; background:#16a34a;
+  animation: lelePulse 2.4s ease-in-out infinite; flex-shrink:0;
+}
+.ai-btn { border:0; padding:4px 8px; border-radius:6px; background:none; font:500 13px/1.45 var(--ui); min-height:32px; min-width:32px; color:inherit; transition: background .16s ease, color .16s ease; }
 .ai-btn:hover,.ai-btn[aria-pressed=true] { background:var(--soft); color:var(--accent) }
 #aiNew { margin-left:auto; font-size:20px }
 #aiHeadExternalBtn { font-size:12px; white-space:nowrap }
 #aiSwitch,.ai-title span,.ai-chip .ai-btn:first-child { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
-#aiSwitch { font-size:15px; font-weight:650; min-width:0 }
+#aiSwitch { font-size:14px; font-weight:650; min-width:0 }
 .ai-thread-popover { position:absolute; top:100%; inset-inline:10px; max-height:min(55dvh,430px); overflow:auto;
-  overscroll-behavior:contain; padding:6px; border:1px solid var(--line); border-radius:8px; background:var(--paper); box-shadow:0 8px 24px #0002 }
+  overscroll-behavior:contain; padding:6px; border:1px solid var(--line); border-radius:10px; background:var(--paper); box-shadow:0 10px 28px #0002; animation: modalPopIn .18s cubic-bezier(.22,1,.36,1) }
 .ai-thread { padding:3px 0 }
 .ai-thread .ai-title { flex:1; text-align:left }
 .ai-thread small { display:block; color:var(--muted); font-variant-numeric:tabular-nums }
 .ai-thread .rev-field { flex:1 }
-.ai-messages { flex:1; min-height:0; padding:20px; overflow:auto; overscroll-behavior:contain }
-.ai-messages > * + * { margin-top:22px }
-.ai-user { width:fit-content; max-width:90%; margin-left:auto; background:var(--soft); padding:9px 14px; border-radius:16px 16px 4px 16px; white-space:pre-wrap }
-.ai-answer p { white-space:pre-wrap; margin:.65em 0 }
+.ai-messages { flex:1; min-height:0; padding:18px; overflow:auto; overscroll-behavior:contain }
+.ai-messages > * + * { margin-top:16px }
+.ai-user {
+  width:fit-content; max-width:90%; margin-left:auto;
+  background: var(--selected); border:1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
+  padding:9px 14px; border-radius:16px 16px 4px 16px; white-space:pre-wrap;
+  animation: leleMsgIn .2s cubic-bezier(.22,1,.36,1);
+}
+.ai-answer {
+  background: color-mix(in srgb, var(--soft) 52%, var(--paper));
+  border: 1px solid var(--line); border-radius: 14px 14px 14px 4px; padding: 12px 15px;
+  animation: leleMsgIn .22s cubic-bezier(.22,1,.36,1);
+}
+.ai-answer p { white-space:pre-wrap; margin:.55em 0 }
+.ai-answer p:first-child { margin-top:0 }
+.ai-answer p:last-child { margin-bottom:0 }
 .ai-answer :is(h1,h2,h3) { line-height:1.4; margin:1em 0 .45em; font-size:16px }
 .ai-answer h1 { font-size:18px }
 .ai-answer :is(ul,ol) { padding-left:1.5em }
@@ -626,14 +667,51 @@ dialog p { font-size: 14px; line-height: 1.65; }
 .ai-answer summary { cursor:pointer; color:var(--accent); font-weight:600; font-size:13px }
 .ai-answer details { margin-top:10px }
 .ai-answer .rev-chip { font-size:12px; overflow-wrap:anywhere }
+.lele-welcome {
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
+  background: linear-gradient(160deg, color-mix(in srgb, var(--selected) 72%, var(--paper)), var(--paper));
+  border-radius: 14px; padding: 16px;
+  animation: leleMsgIn .26s cubic-bezier(.22,1,.36,1);
+}
+.lele-welcome-head { display:flex; align-items:center; gap:10px; }
+.lele-avatar {
+  width:30px; height:30px; border-radius:10px; display:grid; place-items:center;
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 72%, #1d4ed8));
+  color:#fff; font-size:15px; font-weight:700; flex-shrink:0;
+}
+:root[data-theme="dark"] .lele-avatar { color:#0f1511; }
+.lele-welcome-title { font-size:15px; font-weight:700; color:var(--ink); line-height:1.3; }
+.lele-welcome-sub { font-size:12px; color:var(--secondary); display:flex; align-items:center; gap:5px; }
+.lele-welcome-body { margin:11px 0 13px; font-size:13.5px; line-height:1.65; color:var(--ink); }
+.lele-skills { display:grid; grid-template-columns:1fr; gap:7px; }
+.lele-skill {
+  display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%;
+  text-align:left; padding:9px 12px; border-radius:10px; border:1px solid var(--line);
+  background:var(--paper); color:var(--ink); font-size:13px; font-weight:550; line-height:1.4;
+  transition: background .16s ease, border-color .16s ease, color .16s ease, transform .18s cubic-bezier(.22,1,.36,1);
+}
+.lele-skill:hover { background:var(--selected); border-color:var(--accent); color:var(--accent); transform:translateX(2px); }
+.lele-skill span:last-child { color:var(--secondary); font-size:13px; flex-shrink:0; }
+.lele-skill:hover span:last-child { color:var(--accent); }
+.adv-notice-box {
+  margin:12px 0 4px; padding:10px 12px; border-radius:10px;
+  background:var(--soft); border:1px solid var(--line); border-left:3px solid var(--accent);
+  font-size:13px; line-height:1.6;
+}
+.adv-notice-box strong { color:var(--accent); font-size:12.5px; }
+.adv-notice-list { margin:4px 0 0; padding-left:18px; color:var(--ink); }
+.adv-notice-list li { margin:2px 0; }
+dialog[open] { animation: modalPopIn .22s cubic-bezier(.22,1,.36,1); }
 .ai-diff-card { margin-top:14px; padding:12px; border:1px solid var(--line); border-radius:8px; font-size:13px }
 .ai-diff-card .rev-entry:first-child { border:0; padding-top:0 }
 .ai-diff-card .rev-before { max-height:8em; overflow:auto }
 .ai-diff-card input { accent-color:var(--accent); vertical-align:middle }
 .ai-diff-card .rev-row > input { margin-right:0 }
 .ai-composer { position:sticky; bottom:0; margin:0 12px calc(12px + env(safe-area-inset-bottom));
-  padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--paper); max-height:50%; overflow:auto }
-.ai-composer:focus-within { border-color:var(--accent) }
+  padding:10px; border:1px solid var(--line); border-radius:12px; background:var(--paper);
+  max-height:50%; overflow:auto; box-shadow:0 4px 16px rgba(0,0,0,.05);
+  transition: border-color .18s ease, box-shadow .18s ease; }
+.ai-composer:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent) }
 #aiQuoteTray { display:flex; flex-wrap:wrap; gap:4px; max-height:12dvh; overflow:auto }
 .ai-chip { display:inline-flex; align-items:center; max-width:100%; border-radius:6px; background:var(--soft); color:var(--accent); vertical-align:middle; border:1px solid var(--line) }
 .ai-chip .ai-btn { min-width:0; min-height:26px; padding:2px 6px; font-size:12px }
@@ -644,10 +722,18 @@ dialog p { font-size: 14px; line-height: 1.65; }
 #aiModes { display:flex; padding:2px; border-radius:7px; background:var(--soft) }
 #aiModes [aria-pressed=true] { background:var(--paper); box-shadow:0 1px 3px #0001 }
 #aiSendBtn { margin-left:auto; min-height:36px }
-.ai-loading { display:block; color:var(--accent) }
+.ai-loading { display:block; color:var(--accent); padding:6px 2px; }
 .ai-loading::before,#aiSendBtn[aria-busy=true]::before { content:""; display:inline-block; width:10px; height:10px; margin-right:5px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:ai-spin .8s linear infinite }
 @keyframes ai-spin { to { transform:rotate(1turn) } }
-@media (prefers-reduced-motion:reduce) { .ai-loading::before,#aiSendBtn[aria-busy=true]::before { animation:none } }
+@keyframes leleSidebarIn { from { opacity:0; transform:translateX(18px) } to { opacity:1; transform:translateX(0) } }
+@keyframes leleSidebarInMobile { from { opacity:0; transform:translateY(18px) } to { opacity:1; transform:translateY(0) } }
+@keyframes leleMsgIn { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:translateY(0) } }
+@keyframes modalPopIn { from { opacity:0; transform:translateY(6px) scale(.98) } to { opacity:1; transform:translateY(0) scale(1) } }
+@keyframes lelePulse { 0%,100% { opacity:.45 } 50% { opacity:1 } }
+@media (prefers-reduced-motion:reduce) {
+  .ai-loading::before,#aiSendBtn[aria-busy=true]::before,.lele-dot,.ai-sidebar,.ai-user,.ai-answer,.lele-welcome,.ai-thread-popover,dialog[open] { animation:none }
+  .btn,.top-btn,.ai-btn,.lele-skill,.ai-composer,#app,.top-bar { transition:none }
+}
 
 @media (max-width: 1040px) {
   .shell { grid-template-columns: minmax(0, 760px); grid-template-areas: "article"; }
@@ -773,10 +859,10 @@ dialog.cite-dialog {
   </main>
   <aside id="refSplitPane" class="ref-split-pane" aria-label="正文参照" hidden></aside>
   <div id="aiBackdrop" class="drawer-backdrop" hidden></div>
-  <aside id="aiSidebar" class="ai-sidebar" role="complementary" aria-label="AI 助手" hidden></aside>
+  <aside id="aiSidebar" class="ai-sidebar" role="complementary" aria-label="Lele AI" hidden></aside>
   <div id="selAction" class="sel-pill-group" hidden>
     <button id="selAnnotBtn" class="sel-pill-btn" type="button">✎ 划线标注</button>
-    <button id="selAiBtn" class="sel-pill-btn sel-ai-btn" type="button" hidden>✦ 引用给 AI</button>
+    <button id="selAiBtn" class="sel-pill-btn sel-ai-btn" type="button" hidden>✦ 问 Lele</button>
   </div>
   <div id="notice" role="status" aria-live="polite"></div>
 </div>
@@ -1653,12 +1739,12 @@ function stopSync() {
   for (const off of [aiThreadsUnsub,aiMessagesUnsub]) {
     try { off?.(); } catch (_) {}
   }
-  closeAiSidebar(false);
+  closeAiSidebar(false, false);
   aiThreadsUnsub = aiMessagesUnsub = aiMessagesThreadId = activeAiThreadId = null;
   aiRenamingThreadId = pendingSelection = pendingAiMultiSelection = aiLastFocus = aiPending = null;
   $('selAction').hidden = true;
   aiThreads = []; aiMessages = []; aiDraftQuotes = [];
-  aiSending = aiIncludeChapterScope = false;
+  aiSending = aiIncludeChapterScope = aiAutoOpened = aiUserDismissed = false;
   aiMode = 'fast'; aiError = '';
   aiCommits.clear();
   $('aiSidebar').replaceChildren?.();
@@ -2133,6 +2219,7 @@ function closeDrawer() {
 }
 
 function openDrawer() {
+  if (aiOpen) closeAiSidebar(false, false);
   $('topBar')?.classList.remove('recessed');
   renderDrawer();
   $('drawerBackdrop').hidden = false;
@@ -2324,6 +2411,7 @@ function finishAdvisorGuide(targetVersion = null) {
     render();
     window.scrollTo(0, 0);
   }
+  maybeAutoOpenAi();
 }
 
 function advisorOptRow(lang) {
@@ -2345,7 +2433,10 @@ function openAdvisorModal(step = 0) {
   if (!modal) return;
   if (!advCancelWired && modal.addEventListener) {
     advCancelWired = true;
-    modal.addEventListener('cancel', () => setAdvisorGuideDismissed(advDontShowChecked));
+    modal.addEventListener('cancel', () => {
+      setAdvisorGuideDismissed(advDontShowChecked);
+      setTimeout(maybeAutoOpenAi, 0);
+    });
   }
   closeDrawer();
   if (step === 0 && !modal.open) advDontShowChecked = advisorGuideSeen();
@@ -2391,15 +2482,27 @@ function openAdvisorModal(step = 0) {
       : isJa
         ? '修士論文草稿のオンライン閲覧・添削ページです。ご記入いただいた注釈や評価はリアルタイムで自動保存・共有されます。'
         : '这是修士论文初稿的在线审阅页面。您的批注、划线与评分都会自动实时同步，无需手动保存或发送文件。';
+    const noticeBox = element('div', undefined, 'adv-notice-box');
+    noticeBox.append(element('strong', isJa ? 'ご利用ルール（リアルタイム共有）' : '协作与保存规则（重要提示）'));
+    const noticeList = element('ul', undefined, 'adv-notice-list');
+    noticeList.append(
+      element('li', isJa
+        ? 'すべての注釈・ハイライト・評価は自動でリアルタイム保存されます（手動保存・送信は不要）。'
+        : '所有划线、批注与评分都会实时自动保存，无需手动点击保存或导出文件。'),
+      element('li', isJa
+        ? '他の先生や参加者のコメント・修正履歴も色分けバッジでそのまま閲覧できます（編集・削除は本人のみ）。'
+        : '所有人都能实时看到其他老师或成员留下的批注与修改痕迹（按身份分色标识，仅本人可编辑/删除）。')
+    );
+    noticeBox.append(noticeList);
     const startGuide = button(isJa ? '使い方を見る（4ステップ）' : '4 步快速指引', () => openAdvisorModal(1), 'btn primary');
     const subRow = element('div', undefined, 'adv-sub-actions');
     subRow.append(
       button(isJa ? '5分要約から読む' : '直接读 5 分钟版', () => finishAdvisorGuide('5m'), 'btn'),
       button(isJa ? '全文から読む' : '直接读全文', () => finishAdvisorGuide('full'), 'btn')
     );
-    const extBtn = button(isJa ? '↗ 外部 AI へ資料を渡す' : '↗ 喂给您自己的 AI', () => openAdvisorModal(4), 'btn sm');
+    const extBtn = button(isJa ? '↗ Lele・外部 AI 案内へ' : '↗ 查看 Lele 与外部 AI', () => openAdvisorModal(4), 'btn sm');
     actions.append(startGuide, subRow, extBtn, advisorOptRow(lang));
-    modal.replaceChildren(head, title, body, actions);
+    modal.replaceChildren(head, title, body, noticeBox, actions);
   } else {
     if (step === 1) {
       title.textContent = isJa ? '1. バージョンと言語を切り替える' : '1. 切换阅读版本与语言';
@@ -2424,28 +2527,24 @@ function openAdvisorModal(step = 0) {
       r3.append(element('span', '1 – 5', 'adv-chip'), element('span', isJa ? '見直しが必要な段落にスコアを記録' : '给需重点修改的段落打分'));
       demo.append(r1, r2, r3);
     } else if (step === 3) {
-      title.textContent = isJa ? '3. 自動でリアルタイム共有されます' : '3. 自动保存与实时同步';
-      body.textContent = member
-        ? (isJa
-          ? 'ご記入いただいたコメントは専用のバッジで表示され、著者の画面に即座に反映されます。保存や送信の手間はありません。'
-          : '你的所有批注都会带有专属标识并实时同步，无需导出或发送。需要时可在 ☰ 的「使用指南」再次查看。')
-        : isJa
-          ? '先生の添削は専用のバッジで表示され、著者の画面に即座に反映されます。保存や送信の手間はありません。'
-          : '您的所有批注都会带有专属标识并实时同步到作者端，无需导出或发送。需要时可在 ☰ 的「使用指南」再次查看。';
+      title.textContent = isJa ? '3. 自動保存と全員の添削履歴の共有' : '3. 实时自动保存与多人痕迹可见';
+      body.textContent = isJa
+        ? 'コメント・評価・修正履歴は入力と同時に自動保存されます（手動保存は不要）。他の先生方や著者の添削の跡もリアルタイムで相互に確認できます。'
+        : '所有批注、评分与修改痕迹都会自动实时保存，无需手动保存。同时，您也可以直接看到其他老师和作者的批注与修改痕迹。';
       const r1 = element('div', undefined, 'adv-demo-row');
       r1.append(
         element('span', roleLabel(myRole(), lang), 'adv-chip' + (roleClass(myRole()) || ' adv')),
-        element('span', isJa ? 'ご本人のみ編集・削除でき安全です'
-          : member ? '与作者、老师及其他成员分色区分，互不覆盖' : '与作者及其他老师分色区分，互不覆盖')
+        element('span', isJa ? '色分け表示で他の方の跡も閲覧可（編集・削除は本人のみ）'
+          : '所有人痕迹分色可见，互不覆盖（仅本人可编辑/删除）')
       );
       const r2 = element('div', undefined, 'adv-demo-row');
-      r2.append(element('span', isJa ? '● リアルタイム同期' : '● 已实时同步', 'adv-chip'), element('span', isJa ? '☰ メニューの「使い方」で再表示可' : '点击 ☰ 内「使用指南」可随时重看'));
+      r2.append(element('span', isJa ? '● リアルタイム同期' : '● 已实时同步', 'adv-chip'), element('span', isJa ? '手動保存不要・☰「使い方」で再表示可' : '无需手动保存・点 ☰「使用指南」可随时重看'));
       demo.append(r1, r2);
     } else {
-      title.textContent = isJa ? '4. お使いの AI に本論文全体を渡す' : '4. 喂给您自己的 AI 辅助审阅';
+      title.textContent = isJa ? '4. AI 助手「Lele」と外部 AI 連携' : '4. 内置 AI 助手「Lele」与外部 AI 资料包';
       body.textContent = isJa
-        ? 'ChatGPT・Claude・Gemini 等に限定リンクまたは .md を渡すと、全文・根拠台帳・統計サマリーを踏まえて質問できます。'
-        : '将专属链接或 .md 资料包发给 ChatGPT / Claude / Gemini 等工具，即可基于全文、口径台账与匿名统计摘要进行问答与审阅。';
+        ? 'PC 画面では案内を閉じると右側に「Lele」が自動で開き、要約や実験口径をワンクリックで質問できます。ChatGPT・Claude・Gemini 等に本論文全体を渡すことも可能です。'
+        : '电脑端关闭本指引后，右侧将自动展开内置 AI 助手「Lele」，可一键调用快捷技能或直接提问。您也可以把专属链接或 .md 资料包交给自己的外部 AI。';
       demo.append(buildExternalAiPanel(lang));
     }
     const dots = element('div', undefined, 'adv-dots');
@@ -2612,6 +2711,7 @@ function openReader(data, slot = null) {
   warmOfflineCache(false);
   if (offlineCipher) announce('オフラインキャッシュで開きました');
   if (isAdvisor() && !advisorGuideSeen()) openAdvisorModal(0);
+  else maybeAutoOpenAi();
 }
 
 $('showPassword').addEventListener('click', () => passwordVisible($('pwdInput').type === 'password'));
@@ -2975,7 +3075,7 @@ function renderTopBar() {
 
   const utilGroup = element('div', undefined, 'top-group');
   if (canUseAi()) {
-    const topAiBtn = button('✦ AI', toggleAiSidebar, 'top-btn top-ai-btn');
+    const topAiBtn = button('✦ Lele', toggleAiSidebar, 'top-btn top-ai-btn');
     topAiBtn.id = 'topAiBtn';
     topAiBtn.setAttribute('aria-pressed',String(aiOpen));
     topAiBtn.setAttribute('aria-controls','aiSidebar');
@@ -3269,7 +3369,7 @@ function render() {
     $('thesisPane').replaceChildren();
     renderMemo();
   }
-  if (aiOpen) { updateAiControls(); if ($('aiThreadPopover')) renderAiThreads(); }
+  if (aiOpen) { updateAiControls(); if ($('aiThreadPopover')) renderAiThreads(); if (!aiMessages.length && !aiPending) renderAiMessages(); }
   if (!$('menuDrawer').hidden) renderDrawer();
 }
 
@@ -3684,7 +3784,7 @@ function decorateBlocks(rootEl, allowInlineEdit, readingByChapter = null) {
     tools.append(trig);
 
     if (canUseAi() && !block.classList.contains('is-table')) {
-      tools.append(aiButton('✦',revText('引用此段给 AI','この段落を AI に引用'), () => addAiQuotes([buildAiQuoteFromBlock(block)]),'ai-quote-trigger'));
+      tools.append(aiButton('✦',revText('引用此段问 Lele','この段落を Lele に引用'), () => addAiQuotes([buildAiQuoteFromBlock(block)]),'ai-quote-trigger'));
     }
     if (allowInlineEdit && isEditableBodyBlock(chId, pid) && !block.classList.contains('is-table')) {
       const editBtn = button('✎', () => openInlineBlockEditor(block, pid), 'edit-trigger');
@@ -4402,7 +4502,7 @@ function renderThesis() {
       topBar.append(toggle);
     }
     if (canUseAi()) {
-      const aiBtn = button(revText('✦ AI 助手', '✦ AI アシスタント'), toggleAiSidebar, 'btn sm');
+      const aiBtn = button(revText('✦ 问 Lele', '✦ Lele に質問'), toggleAiSidebar, 'btn sm ai-accent-btn');
       aiBtn.id = 'fullAiBtn';
       aiBtn.setAttribute('aria-controls', 'aiSidebar');
       aiBtn.setAttribute('aria-pressed', String(aiOpen));
@@ -4525,6 +4625,7 @@ function highlightSearch() {
 let aiOpen = false, aiThreadPopoverOpen = false, aiThreads = [], aiMessages = [];
 let activeAiThreadId = null, aiDraftQuotes = [], aiMode = 'fast', aiIncludeChapterScope = false;
 let aiSending = false, aiError = '', aiPending = null;
+let aiAutoOpened = false, aiUserDismissed = false;
 let aiThreadsUnsub = null, aiMessagesUnsub = null, aiMessagesThreadId = null;
 let aiRenamingThreadId = null, pendingAiMultiSelection = null, aiLastFocus = null;
 const aiCommits = new Map();
@@ -4559,7 +4660,14 @@ window.visualViewport?.addEventListener('resize',layoutAiSidebar);
 window.visualViewport?.addEventListener('scroll',layoutAiSidebar);
 $('aiBackdrop').addEventListener('click', () => closeAiSidebar());
 function toggleAiSidebar() { aiOpen ? closeAiSidebar() : openAiSidebar(); }
-function openAiSidebar() {
+function maybeAutoOpenAi() {
+  if (!canUseAi() || aiOpen || aiAutoOpened || aiUserDismissed) return;
+  if ((globalThis.innerWidth || 0) < 960) return;
+  if ($('advisorModal')?.open || $('externalAiModal')?.open) return;
+  aiAutoOpened = true;
+  openAiSidebar(false);
+}
+function openAiSidebar(focusInput = true) {
   if (!canUseAi()) return;
   if (!aiOpen) aiLastFocus = document.activeElement;
   aiThreadPopoverOpen = false;
@@ -4573,12 +4681,13 @@ function openAiSidebar() {
   $('fullAiBtn')?.setAttribute('aria-pressed','true');
   layoutAiSidebar();
   renderAiSidebar();
-  $('aiComposerInput').focus({preventScroll:true});
+  if (focusInput) $('aiComposerInput').focus({preventScroll:true});
 }
-function closeAiSidebar(restoreFocus = true) {
+function closeAiSidebar(restoreFocus = true, userInitiated = true) {
   aiThreadPopoverOpen = false;
   aiRenamingThreadId = null;
   if (!aiOpen) return;
+  if (userInitiated) aiUserDismissed = true;
   aiOpen = false;
   document.body.classList.remove('ai-open');
   document.body.style.removeProperty('--ai-w');
@@ -4842,6 +4951,67 @@ function aiMessageNode(msg) {
   }
   return node;
 }
+function leleSkillsFor(lang) {
+  const isJa = lang === 'ja';
+  if (isAuthor()) {
+    return isJa ? [
+      {id:'audit', label:'論理・口径の整合チェック', prompt:'論文全体で RQ1・RQ2 と各章の主張、Phase 1・Phase 2・事後質問票の分母・表現に矛盾がないか簡潔に点検してください。'},
+      {id:'summarize', label:'現在の章の要点を整理', prompt:'現在表示中の章の要点と、前後章とのつながりを 3〜5 点で整理してください。'},
+      {id:'defensive', label:'防御的執筆のセルフ点検', prompt:'主張が強すぎる表現や、データに対して過度に言い切っている箇所があれば、保守的な言い換え案を挙げてください。'},
+      {id:'todo', label:'未確認・残課題の一覧化', prompt:'現在まだ未確認・未計測として残っている事項（倫理・精度・環境等）を重要度順に整理してください。'},
+    ] : [
+      {id:'audit', label:'核查逻辑与口径一致性', prompt:'请简要核查全文中 RQ1/RQ2 与各章主张之间，以及 Phase 1、Phase 2 与事后问卷的分母与口径是否存在不一致。'},
+      {id:'summarize', label:'总结当前章要点', prompt:'请用 3–5 条总结当前章节的核心要点以及与前后章的衔接关系。'},
+      {id:'defensive', label:'防御性写作自查', prompt:'请检查是否有表述过满或超出数据支撑范围的句子，并给出更稳妥的改写建议。'},
+      {id:'todo', label:'梳理待核对事项', prompt:'请按重要性整理目前尚未核对或未测量的事项（伦理审批、精度验证、现场条件等）。'},
+    ];
+  }
+  return isJa ? [
+    {id:'contrib', label:'核心貢献を 3 点で要約', prompt:'この修士論文の核心的な貢献と、2つのツールの位置づけ・独立性を 3 点で分かりやすく要約してください。'},
+    {id:'design', label:'実験設計とデータ口径を確認', prompt:'Phase 1（N=14）、Phase 2（N=33・132試次）、事後質問票（n=27）の違いと、それぞれの順序設計・測定指標の定義を簡潔に整理してください。'},
+    {id:'limits', label:'限界と未検証の境界を整理', prompt:'本研究の主張における限界、交絡要因、および未検証（未計測）の項目を正直かつ明確に一覧化してください。'},
+    {id:'questions', label:'試問で問われそうな論点', prompt:'審査委員の視点から、この論文で重点的に質問されそうな論点と確認すべき箇所を 4 つ挙げてください。'},
+  ] : [
+    {id:'contrib', label:'核心贡献速览（3 点）', prompt:'请用 3 点简洁概括本修士论文的核心贡献，以及两款工具各自的定位与独立关系。'},
+    {id:'design', label:'实验设计与数据口径', prompt:'请清晰区分 Phase 1（N=14）、Phase 2（N=33、132 试次）与事后问卷（n=27）的流程、顺序设计与指标定义。'},
+    {id:'limits', label:'局限与未验证边界', prompt:'请客观列出本研究目前的主要局限、混杂因素以及仍未验证或未测量的事项。'},
+    {id:'questions', label:'答辩核心追问点', prompt:'请从评审专家视角提出 4 个最值得重点追问的问题，并指出对应的论文依据位置。'},
+  ];
+}
+function renderAiWelcome() {
+  const isJa = state.thesisLang === 'ja';
+  const card = element('section', undefined, 'lele-welcome');
+  card.id = 'aiWelcome';
+  const head = element('div', undefined, 'lele-welcome-head');
+  head.append(element('span', '✦', 'lele-avatar'));
+  const titleWrap = element('div');
+  titleWrap.append(
+    element('div', isJa ? 'こんにちは、Lele です' : '你好，我是 Lele', 'lele-welcome-title'),
+    element('div', isJa
+      ? (isAuthor() ? '論文執筆・検証アシスタント' : '論文読解ガイド（閲覧専用）')
+      : (isAuthor() ? '论文写作与核查助手' : '论文陪读助手（只读问答）'), 'lele-welcome-sub')
+  );
+  head.append(titleWrap);
+  const body = element('p', isJa
+    ? (isAuthor()
+      ? '論文全文と口径台帳をもとに、要約・論理点検・段落改稿をお手伝いします。下のボタンからすぐ試せます。'
+      : '私はこの論文専用の AI アシスタント Lele です。研究の背景・2つのツールの設計・実験データや限界について何でも質問してください。下のボタンからすぐに呼び出せます。')
+    : (isAuthor()
+      ? '我熟悉整篇论文与口径台账，可以帮你总结要点、检查逻辑或改写选中段落。点下面任意技能即可开始。'
+      : '我是这篇论文的专属 AI 助手 Lele。你可以向我询问研究背景、双工具设计、实验数据口径与局限边界，也可以直接点下面的快捷技能。'), 'lele-welcome-body');
+  const skillsHost = element('div', undefined, 'lele-skills');
+  skillsHost.id = 'aiSkillChips';
+  for (const sk of leleSkillsFor(state.thesisLang)) {
+    const btn = element('button', undefined, 'lele-skill');
+    btn.type = 'button';
+    btn.dataset.skill = sk.id;
+    btn.append(element('span', sk.label), element('span', '→'));
+    btn.addEventListener('click', () => sendAiChatMessage(sk.prompt));
+    skillsHost.append(btn);
+  }
+  card.append(head, body, skillsHost);
+  return card;
+}
 function renderAiMessages() {
   const host = $('aiMessagesEl');
   const nearBottom = !host.childElementCount || host.scrollHeight - host.scrollTop - host.clientHeight < 88;
@@ -4849,6 +5019,14 @@ function renderAiMessages() {
   if (aiPending) {
     if (!messages.slice(aiPending.start).some(m => m.role === 'user' && m.content === aiPending.content)) messages.push(aiPending);
     messages.push({messageId:'spinner',loading:true});
+  }
+  if (!messages.length) {
+    const wKey = 'welcome:' + state.thesisLang + ':' + myRole();
+    if (host.children.length === 1 && host.children[0].aiKey === wKey) return;
+    const w = renderAiWelcome();
+    w.aiKey = wKey;
+    host.replaceChildren(w);
+    return;
   }
   // Reconcile in place so an arriving turn does not discard edited proposals.
   messages.forEach((msg,i) => {
@@ -4881,15 +5059,19 @@ function collectActiveChapterScopeBlocks() {
   }
   return blocks;
 }
-async function sendAiChatMessage() {
-  const input = $('aiComposerInput'), draft = input.value, message = draft.trim();
+async function sendAiChatMessage(presetMessage = null) {
+  const input = $('aiComposerInput');
+  const hasPreset = typeof presetMessage === 'string' && presetMessage.trim().length > 0;
+  const draft = hasPreset ? '' : input.value;
+  const message = (hasPreset ? presetMessage : draft).trim();
   if (!message || aiSending || !canUseAi()) return;
   const session = syncSession, quotes = aiDraftQuotes, scopeBlocks = collectActiveChapterScopeBlocks();
   if (aiThreadPopoverOpen) showAiThreads(false);
   const start = aiMessages.length;
   aiSending = true;
   aiPending = {role:'user',content:message,quotes,start};
-  aiError = input.value = '';
+  aiError = '';
+  if (!hasPreset) input.value = '';
   aiDraftQuotes = [];
   renderAiSidebar();
   input.oninput();
@@ -4909,7 +5091,7 @@ async function sendAiChatMessage() {
   } catch (e) {
     if (session !== syncSession) return;
     aiError = revError(e);
-    input.value = draft + (input.value ? '\n' + input.value : '');
+    if (!hasPreset) input.value = draft + (input.value ? '\n' + input.value : '');
     aiDraftQuotes = [...quotes,...aiDraftQuotes];
     input.oninput();
   } finally {
@@ -4934,8 +5116,8 @@ function updateAiControls() {
   }
   const input = $('aiComposerInput');
   input.placeholder = isAuthor()
-    ? (isJa ? 'AI に質問・改稿を依頼…' : '询问 AI 或让 AI 修改引用段落…')
-    : (isJa ? '論文の内容・データ・実験設計を質問…' : '询问论文内容、数据或实验设计…');
+    ? (isJa ? 'Lele に質問・改稿を依頼…' : '问 Lele 或让 Lele 修改引用段落…')
+    : (isJa ? 'Lele に論文の内容・データ・設計を質問…' : '问 Lele 关于论文内容、数据或实验设计…');
   input.setAttribute('aria-label', isJa ? 'メッセージ' : '消息');
   const send = $('aiSendBtn');
   send.disabled = aiSending || !input.value.trim();
@@ -4963,16 +5145,19 @@ function updateAiControls() {
 function renderAiSidebar() {
   if (!$('aiComposerInput')) {
     const head = aiNode('header','aiHeadBar','ai-head');
+    const badge = element('span', undefined, 'lele-badge');
+    badge.append(element('span', '', 'lele-dot'), element('span', '✦ Lele'));
+    badge.firstChild.setAttribute('aria-hidden', 'true');
     const trigger = button('',() => showAiThreads(!aiThreadPopoverOpen),'ai-btn');
     trigger.id = 'aiSwitch';
     trigger.setAttribute('aria-controls','aiThreadPopover');
     const create = aiButton('+','新建对话',() => switchAiThread(null));
     create.id = 'aiNew';
-    const extHead = aiButton('↗ 外部 AI','导出给外部 AI',() => { closeAiSidebar(false); openExternalAiModal(); });
+    const extHead = aiButton('↗ 外部 AI','导出给外部 AI',() => { closeAiSidebar(false, false); openExternalAiModal(); });
     extHead.id = 'aiHeadExternalBtn';
-    const closeBtn = aiButton('✕','关闭 AI 助手',() => closeAiSidebar());
+    const closeBtn = aiButton('✕','关闭 Lele',() => closeAiSidebar());
     closeBtn.id = 'aiHeadCloseBtn';
-    head.append(trigger,create,extHead,closeBtn);
+    head.append(badge,trigger,create,extHead,closeBtn);
     const pop = aiNode('div','aiThreadPopover','ai-thread-popover');
     head.append(pop);
     const messages = aiNode('div','aiMessagesEl','ai-messages');
@@ -5003,7 +5188,7 @@ function renderAiSidebar() {
     }
     const scope = button('',() => { aiIncludeChapterScope = !aiIncludeChapterScope; updateAiControls(); },'ai-btn');
     scope.id = 'aiScopeRow';
-    const send = button('发送',sendAiChatMessage,'btn sm primary');
+    const send = button('发送',() => sendAiChatMessage(),'btn sm primary');
     send.id = 'aiSendBtn';
     const error = aiNode('div','aiError','rev-error');
     error.setAttribute('role','alert');
@@ -5098,7 +5283,7 @@ function checkTextSelection() {
   }
   $('selAnnotBtn').hidden = !pendingSelection;
   $('selAiBtn').hidden = !canQuote;
-  $('selAiBtn').textContent = revText('✦ 引用给 AI','✦ AI に引用') + (pendingAiMultiSelection ? ' (' + pendingAiMultiSelection.length + revText('段)','件)') : '');
+  $('selAiBtn').textContent = revText('✦ 问 Lele','✦ Lele に引用') + (pendingAiMultiSelection ? ' (' + pendingAiMultiSelection.length + revText('段)','件)') : '');
   $('selAction').hidden = false;
 }
 
