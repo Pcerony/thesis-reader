@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f7f7f1">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-YQl+UCyARCgUll5QMWlAc4O3yyl23/kUo282QCJqJdk='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-BFldx5GRmi+O+w7ywIKk41zqSmqWuD1pluBugHtwbQI='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -969,6 +969,116 @@ dialog[open] { animation: modalPopIn .2s cubic-bezier(.22,1,.36,1); }
 .ai-user .ai-chip { background: var(--paper); margin-bottom: 4px; }
 #aiComposerInput { display: block; width: 100%; padding: 5px; margin: 4px 0 8px; border: 0; outline: none; resize: none; max-height: 20dvh; font: 15.5px/1.5 var(--ui); background: none; }
 .ai-toolbar { flex-wrap: wrap; }
+/* Coordinator + Sub-threads org bar & Proactive companion UI */
+.ai-org-bar {
+  display: flex; align-items: stretch; justify-content: space-between; gap: 0;
+  border-bottom: 1px solid var(--line); background: var(--surface-muted);
+  flex: none; min-height: 36px; overflow-x: auto; scrollbar-width: none;
+}
+.ai-org-bar::-webkit-scrollbar { display: none; }
+.ai-org-tabs { display: flex; align-items: stretch; min-width: 0; flex: 1 1 auto; }
+.ai-org-tab {
+  position: relative; display: inline-flex; align-items: center; gap: 5px;
+  border: 0; border-right: 1px solid var(--line); border-radius: 0; background: transparent;
+  color: var(--secondary); font: 650 11.5px/1 var(--ui); padding: 0 11px; min-height: 36px;
+  cursor: pointer; white-space: nowrap; flex: 0 0 auto;
+}
+.ai-org-tab:hover { background: var(--soft); color: var(--ink); }
+.ai-org-tab[aria-pressed="true"] { background: var(--paper); color: var(--ink); font-weight: 760; }
+.ai-org-tab[aria-pressed="true"]::after {
+  content: ""; position: absolute; inset: auto 0 0 0; height: 2px; background: var(--brand-gradient);
+}
+.ai-unread-dot {
+  width: 6px; height: 6px; border-radius: 999px; background: var(--brand-gold);
+  box-shadow: 0 0 0 2px var(--botanical-wash); animation: lelePulse 1.6s ease-in-out infinite;
+}
+.ai-proactive-toggle {
+  border: 0; border-left: 1px solid var(--line); border-radius: 0; background: transparent;
+  color: var(--secondary); font: 650 11px/1 var(--mono); padding: 0 10px; min-height: 36px;
+  cursor: pointer; white-space: nowrap; flex: none;
+}
+.ai-proactive-toggle:hover { background: var(--soft); color: var(--ink); }
+.ai-proactive-toggle[aria-pressed="true"] { color: var(--accent); background: var(--botanical-wash); }
+.top-ai-btn.has-nudge { position: relative; }
+.top-ai-btn.has-nudge::after {
+  content: ""; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px;
+  border-radius: 999px; background: var(--brand-gold); border: 1.5px solid var(--paper);
+  animation: lelePulse 1.5s ease-in-out infinite; pointer-events: none;
+}
+.lele-sub-banner {
+  display: flex; align-items: center; gap: 6px; padding: 7px 10px;
+  border-bottom: 1px solid var(--line); background: var(--botanical-wash);
+  font: 600 12px/1.3 var(--ui); flex: none;
+}
+.lele-sub-banner-title {
+  flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-weight: 700; color: var(--ink);
+}
+.lele-sub-ledger {
+  border: 1px solid var(--line-strong); border-radius: 0; background: var(--paper);
+  margin: 0 0 6px; flex: none;
+}
+.lele-sub-ledger-head {
+  display: flex; align-items: center; justify-content: space-between; width: 100%;
+  border: 0; border-radius: 0; background: var(--surface-muted); color: var(--accent);
+  font: 700 11px/1.2 var(--mono); padding: 8px 11px; cursor: pointer; text-align: left;
+}
+.lele-sub-ledger-head:hover { background: var(--soft); }
+.lele-sub-ledger-list { border-top: 1px solid var(--line); }
+.lele-sub-row {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  border: 0; border-top: 1px solid var(--line); border-radius: 0; background: var(--paper);
+  padding: 8px 11px; text-align: left; cursor: pointer; color: var(--ink);
+  font: 600 12.5px/1.35 var(--ui);
+}
+.lele-sub-row:first-child { border-top: 0; }
+.lele-sub-row:hover { background: var(--botanical-wash); }
+.lele-sub-dot {
+  width: 7px; height: 7px; border-radius: 999px; flex: none; background: var(--brand-olive);
+}
+.lele-sub-dot.is-resolved { background: var(--line-strong); }
+.lele-sub-row-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lele-sub-row-meta { font: 600 11px/1 var(--mono); color: var(--secondary); flex: none; }
+.ai-answer.is-proactive {
+  border-left: 2px solid var(--brand-gold); background: var(--surface-muted); padding: 10px 12px;
+}
+.lele-proactive-head {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px;
+}
+.lele-proactive-tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  font: 700 10.5px/1.2 var(--mono); color: var(--accent);
+  border: 1px solid var(--line-strong); background: var(--botanical-wash); padding: 2px 6px;
+}
+.lele-proactive-jump {
+  border: 1px solid var(--line); border-radius: 0; background: var(--paper); color: var(--secondary);
+  font: 600 11px/1.2 var(--mono); padding: 2px 6px; cursor: pointer;
+}
+.lele-proactive-jump:hover { border-color: var(--brand-olive); color: var(--ink); }
+.lele-branch-card {
+  margin-top: 10px; border: 1px solid var(--line-strong); border-left: 3px solid var(--brand-olive);
+  background: var(--paper); padding: 10px 12px;
+}
+.lele-branch-eyebrow {
+  font: 700 10.5px/1.2 var(--mono); color: var(--accent); margin-bottom: 4px;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+}
+.lele-branch-title { font: 720 13.5px/1.4 var(--ui); color: var(--ink); margin-bottom: 4px; }
+.lele-branch-topic { font: 500 12px/1.45 var(--ui); color: var(--secondary); margin-bottom: 8px; }
+.lele-branch-cta {
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  border: 1px solid var(--line-strong); border-radius: 0; background: var(--botanical-wash);
+  color: var(--ink); font: 700 12px/1.3 var(--ui); padding: 7px 10px; cursor: pointer;
+}
+.lele-branch-cta:hover { background: var(--brand-gradient); color: #fff; border-color: transparent; }
+:root[data-theme="dark"] .lele-branch-cta:hover { color: #0f120d; }
+.lele-quick-replies { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+.lele-quick-chip {
+  border: 1px solid var(--line-strong); border-radius: 0; background: var(--paper);
+  color: var(--ink); font: 600 11.5px/1.35 var(--ui); padding: 4px 8px; cursor: pointer; text-align: left;
+}
+.lele-quick-chip:hover { background: var(--botanical-wash); border-color: var(--brand-olive); }
+.ai-thread-kind { font: 700 10px/1 var(--mono); color: var(--accent); margin-right: 4px; }
 #aiModes { display: flex; padding: 0; border-radius: 0; background: transparent; border: 1px solid var(--line); }
 #aiModes .ai-btn { min-height: 30px; padding: 2px 10px; }
 #aiModes .ai-btn + .ai-btn { border-left: 1px solid var(--line); }
@@ -996,7 +1106,7 @@ dialog[open] { animation: modalPopIn .2s cubic-bezier(.22,1,.36,1); }
 @media (prefers-reduced-motion: reduce) {
   .ai-loading::before, #aiSendBtn[aria-busy=true]::before, .lele-dot, .ai-sidebar, .ai-user, .ai-answer,
   .lele-welcome, .lele-welcome::before, .lele-skill, .lele-avatar, .ai-head::before, .top-ai-btn,
-  .top-ai-btn::before, .top-ai-btn[aria-pressed="true"]::after, .ai-accent-btn, .lele-orb,
+  .top-ai-btn::before, .top-ai-btn[aria-pressed="true"]::after, .top-ai-btn.has-nudge::after, .ai-unread-dot, .ai-accent-btn, .lele-orb,
   .lele-thinking-text, .ai-composer.is-thinking::before, .ai-thread-popover, dialog[open],
   .jump-highlight, .ref-split-pane, .menu-drawer { animation: none !important; }
   .btn, .top-btn, .ai-btn, .lele-skill, .lele-skill::before, .lele-skill span:last-child,
@@ -1455,6 +1565,7 @@ let prefs = {
   backboneMode: true,
   editMode: false,
   showVersionDiff: false,
+  proactiveAi: true,
   fontSize: 17,
 };
 let view = 'thesis';
@@ -2015,6 +2126,13 @@ function stopSync() {
   $('selAction').hidden = true;
   aiThreads = []; aiMessages = []; aiDraftQuotes = [];
   aiSending = aiIncludeChapterScope = aiAutoOpened = aiUserDismissed = false;
+  aiManualNewSub = aiEnsuringCoordinator = false;
+  coordinatorThreadId = null;
+  proactiveSending = proactiveUnread = proactiveIdleSentForStretch = proactiveWelcomeTried = false;
+  proactiveLastAt = proactiveUnanswered = proactiveSlowCount = dwellEnteredAt = 0;
+  dwellPid = null;
+  proactiveSeenPids.clear();
+  if (proactiveTimer) { clearInterval(proactiveTimer); proactiveTimer = null; }
   aiMode = 'fast'; aiError = '';
   aiCommits.clear();
   $('aiSidebar').replaceChildren?.();
@@ -2086,9 +2204,34 @@ function startSync() {
     }, () => {});
     aiThreadsUnsub = client.onUpdate('aiChat:listThreads', {token:syncToken}, list => {
       if (syncSession !== session) return;
-      aiThreads = list;
-      if (aiOpen) renderAiThreads();
+      aiThreads = list || [];
+      const coord = getCoordinatorThread();
+      coordinatorThreadId = coord?.threadId || null;
+      if (!coordinatorThreadId && !aiEnsuringCoordinator && canUseAi()) {
+        aiEnsuringCoordinator = true;
+        client.mutation('aiChat:ensureCoordinator', {token: syncToken, lang: state.thesisLang})
+          .then(created => {
+            if (syncSession !== session) return;
+            if (created?.threadId) {
+              coordinatorThreadId = created.threadId;
+              if (!aiThreads.some(t => t.threadId === created.threadId)) aiThreads = [created, ...aiThreads];
+              if (activeAiThreadId === null && !aiManualNewSub) {
+                activeAiThreadId = created.threadId;
+                subscribeAiMessages(created.threadId);
+              }
+              if (aiOpen) renderAiSidebar();
+            }
+          })
+          .catch(() => {})
+          .finally(() => { if (syncSession === session) aiEnsuringCoordinator = false; });
+      } else if (coordinatorThreadId && activeAiThreadId === null && !aiManualNewSub) {
+        activeAiThreadId = coordinatorThreadId;
+        subscribeAiMessages(coordinatorThreadId);
+      }
+      if (aiOpen) renderAiSidebar();
+      startProactiveMonitor();
     }, () => {});
+    startProactiveMonitor();
     if (outbox.length) scheduleFlush(200);
   } catch (_) {
     syncState = 'error';
@@ -2214,6 +2357,7 @@ function readPrefs() {
     backboneMode: true,
     editMode: false,
     showVersionDiff: false,
+    proactiveAi: true,
     fontSize: 17,
   };
   const saved = safeJsonRead(storeKeys.prefs, null);
@@ -2237,6 +2381,7 @@ function readPrefs() {
   if (typeof saved.backboneMode === 'boolean') base.backboneMode = saved.backboneMode;
   if (typeof saved.editMode === 'boolean') base.editMode = saved.editMode;
   if (typeof saved.showVersionDiff === 'boolean') base.showVersionDiff = saved.showVersionDiff;
+  if (typeof saved.proactiveAi === 'boolean') base.proactiveAi = saved.proactiveAi;
   if (Number.isFinite(saved.fontSize)) base.fontSize = Math.min(22, Math.max(14, saved.fontSize));
   return base;
 }
@@ -2815,10 +2960,10 @@ function openAdvisorModal(step = 0) {
       r2.append(element('span', isJa ? '● リアルタイム同期' : '● 已实时同步', 'adv-chip'), element('span', isJa ? '手動保存不要・☰「使い方」で再表示可' : '无需手动保存・点 ☰「使用指南」可随时重看'));
       demo.append(r1, r2);
     } else {
-      title.textContent = isJa ? '4. AI 助手「Lele」と外部 AI 連携' : '4. 内置 AI 助手「Lele」与外部 AI 资料包';
+      title.textContent = isJa ? '4. 総括 AI「Lele」と外部 AI 連携' : '4. 总控 AI「Lele」与外部 AI 资料包';
       body.textContent = isJa
-        ? 'PC 画面では案内を閉じると右側に「Lele」が自動で開き、要約や実験口径をワンクリックで質問できます。ChatGPT・Claude・Gemini 等に本論文全体を渡すことも可能です。'
-        : '电脑端关闭本指引后，右侧将自动展开内置 AI 助手「Lele」，可一键调用快捷技能或直接提问。您也可以把专属链接或 .md 资料包交给自己的外部 AI。';
+        ? '「総括 Lele」が読解に寄り添い、ゆっくり読んでいる箇所の解説や声かけを能動的に行います（上部ボタンでON/OFF可）。複雑な質問は自動で専用サブ会話に分岐します。ChatGPT・Claude・Gemini 等に本論文全体を渡すことも可能です。'
+        : '「总控 Lele」会主动陪伴阅读，在你慢读停留或离开时温和提问与解读（可随时开关），并在遇到复杂问题时自动分支出专属子对话深入分析。你也可以把资料包交给自己的外部 AI。';
       demo.append(buildExternalAiPanel(lang));
     }
     const dots = element('div', undefined, 'adv-dots');
@@ -5058,7 +5203,160 @@ let aiSending = false, aiError = '', aiPending = null;
 let aiAutoOpened = false, aiUserDismissed = false;
 let aiThreadsUnsub = null, aiMessagesUnsub = null, aiMessagesThreadId = null;
 let aiRenamingThreadId = null, pendingAiMultiSelection = null, aiLastFocus = null;
+let coordinatorThreadId = null, aiOrgLedgerOpen = true, aiManualNewSub = false, aiEnsuringCoordinator = false;
+let proactiveSending = false, proactiveUnread = false, proactiveLastAt = 0, proactiveUnanswered = 0;
+let proactiveIdleSentForStretch = false, proactiveSlowCount = 0, proactiveWelcomeTried = false;
+const proactiveSeenPids = new Set();
+let lastUserActivityAt = Date.now(), dwellPid = null, dwellEnteredAt = 0, proactiveTimer = null;
+let lastPointerMoveAt = 0;
 const aiCommits = new Map();
+
+function getCoordinatorThread() {
+  return aiThreads.find(t => t.kind === 'coordinator') || null;
+}
+function getSubThreads() {
+  return aiThreads.filter(t => t.kind !== 'coordinator');
+}
+function isViewingCoordinator() {
+  const coord = getCoordinatorThread();
+  return Boolean(coord && activeAiThreadId === coord.threadId);
+}
+function isViewingSubThread() {
+  const t = aiThreads.find(x => x.threadId === activeAiThreadId);
+  return Boolean(t && t.kind !== 'coordinator');
+}
+function isAnyModalOpen() {
+  return Boolean($('advisorModal')?.open || $('externalAiModal')?.open || $('deleteDialog')?.open);
+}
+function updateProactiveNudgeUi() {
+  const topBtn = $('topAiBtn');
+  if (topBtn?.classList) topBtn.classList.toggle('has-nudge', Boolean(proactiveUnread && (!aiOpen || !isViewingCoordinator())));
+}
+function markUserActivity(ev) {
+  const now = Date.now();
+  if (ev?.type === 'pointermove' && now - lastPointerMoveAt < 2000) return;
+  if (ev?.type === 'pointermove') lastPointerMoveAt = now;
+  lastUserActivityAt = now;
+  proactiveIdleSentForStretch = false;
+}
+for (const evName of ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll', 'pointermove']) {
+  globalThis.addEventListener?.(evName, markUserActivity, {passive: true});
+}
+function detectFocusedReadingBlock() {
+  const pane = $('thesisPane');
+  if (!pane || view !== 'thesis' || pane.hidden) return null;
+  const vh = window.innerHeight || 800;
+  const bandTop = vh * 0.25, bandMid = vh * 0.39, bandBot = vh * 0.56;
+  const nodes = pane.querySelectorAll?.('p[data-pid], .para[data-pid], .fm-p[data-pid], blockquote[data-pid], li[data-pid]') || [];
+  let best = null, bestDist = Infinity;
+  for (const el of nodes) {
+    const r = el.getBoundingClientRect?.();
+    if (!r || r.height < 18 || r.bottom < bandTop || r.top > bandBot) continue;
+    const text = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (text.length < 30) continue;
+    const center = (r.top + r.bottom) / 2;
+    const dist = Math.abs(center - bandMid);
+    if (dist < bestDist) {
+      bestDist = dist;
+      const pid = el.dataset?.pid || '';
+      const chEl = el.closest?.('.ch-sec');
+      const chapterId = chEl?.dataset?.ch || '';
+      const sectionTitle = (el.dataset?.section || chEl?.querySelector?.('h2, h3')?.textContent || '').trim().slice(0, 120);
+      best = {
+        thesisVersion: state.thesisVersion,
+        chapterId: /^ch0[1-8]$/.test(chapterId) ? chapterId : undefined,
+        sectionTitle: sectionTitle || undefined,
+        pid: pid || undefined,
+        paragraphExcerpt: text.slice(0, 800),
+      };
+    }
+  }
+  return best;
+}
+async function triggerProactive(trigger, viewContext) {
+  if (!canUseAi() || !syncClient || !prefs.proactiveAi || proactiveSending || aiSending) return;
+  const session = syncSession;
+  proactiveSending = true;
+  try {
+    const res = await syncClient.action('deepseek:sendProactiveTurn', {
+      token: syncToken,
+      lang: state.thesisLang,
+      trigger,
+      ...(viewContext ? {viewContext} : {}),
+    });
+    if (session !== syncSession) return;
+    proactiveLastAt = Date.now();
+    proactiveUnanswered += 1;
+    if (!aiOpen || !isViewingCoordinator()) proactiveUnread = true;
+    updateProactiveNudgeUi();
+    if (res?.threadId && activeAiThreadId === null && !aiManualNewSub) {
+      coordinatorThreadId = res.threadId;
+      activeAiThreadId = res.threadId;
+      subscribeAiMessages(res.threadId);
+    }
+    if (aiOpen) renderAiSidebar();
+  } catch (_) {
+    /* Silent backoff on proactive rate-limit or network blips */
+    proactiveLastAt = Date.now();
+  } finally {
+    if (session === syncSession) proactiveSending = false;
+  }
+}
+function startProactiveMonitor() {
+  if (proactiveTimer || !canUseAi() || typeof setInterval !== 'function') return;
+  proactiveTimer = setInterval(() => {
+    if (!canUseAi() || !prefs.proactiveAi || !coordinatorThreadId) return;
+    if (globalThis.document?.hidden || aiSending || proactiveSending || isAnyModalOpen()) return;
+    const composerVal = $('aiComposerInput')?.value || '';
+    if (composerVal.trim()) return;
+    const now = Date.now();
+    // 1. Welcome check-in once per session if Coordinator is empty or quiet > 6h
+    if (!proactiveWelcomeTried) {
+      const coord = getCoordinatorThread();
+      const stale = !coord || !coord.messageCount || (now - (coord.updatedAt || 0) > 6 * 3600 * 1000);
+      proactiveWelcomeTried = true;
+      if (stale) {
+        triggerProactive('welcome');
+        return;
+      }
+    }
+    // 2. Track dwell paragraph for slow reading
+    const block = detectFocusedReadingBlock();
+    if (block?.pid && block.pid === dwellPid) {
+      if (!dwellEnteredAt) dwellEnteredAt = now;
+    } else {
+      dwellPid = block?.pid || null;
+      dwellEnteredAt = dwellPid ? now : 0;
+    }
+    const minGap = 75000 * Math.pow(2, Math.min(proactiveUnanswered, 2));
+    if (proactiveLastAt && now - proactiveLastAt < minGap) return;
+    // 3. Slow-read trigger: lingered >= 35s on same paragraph while recently active
+    if (
+      view === 'thesis' &&
+      dwellPid &&
+      dwellEnteredAt &&
+      now - dwellEnteredAt >= 35000 &&
+      now - lastUserActivityAt < 45000 &&
+      !proactiveSeenPids.has(dwellPid) &&
+      proactiveSlowCount < 4
+    ) {
+      proactiveSeenPids.add(dwellPid);
+      proactiveSlowCount += 1;
+      triggerProactive('slow_read', {...block, dwellSeconds: Math.round((now - dwellEnteredAt) / 1000)});
+      return;
+    }
+    // 4. Idle trigger: no user activity >= 150s
+    if (!proactiveIdleSentForStretch && now - lastUserActivityAt >= 150000 && proactiveUnanswered < 2) {
+      proactiveIdleSentForStretch = true;
+      triggerProactive('idle', {
+        thesisVersion: state.thesisVersion,
+        chapterId: /^ch0[1-8]$/.test(chapter) ? chapter : block?.chapterId,
+        sectionTitle: block?.sectionTitle,
+        dwellSeconds: Math.round((now - lastUserActivityAt) / 1000),
+      });
+    }
+  }, 5000);
+}
 const clampAiWidth = w => Math.min(560,Math.max(320,w));
 let aiSidebarWidth = 380;
 try { aiSidebarWidth = clampAiWidth(Number(localStorage.getItem('aiSidebarWidth')) || 380); } catch (_) {}
@@ -5105,6 +5403,8 @@ function openAiSidebar(focusInput = true) {
   if (activeSplitTarget) closeRefSplit(false);
   if (!$('menuDrawer').hidden) closeDrawer();
   aiOpen = true;
+  if (isViewingCoordinator() || !activeAiThreadId) proactiveUnread = false;
+  updateProactiveNudgeUi();
   document.body.classList.add('ai-open');
   $('aiSidebar').hidden = false;
   $('topAiBtn')?.setAttribute('aria-pressed','true');
@@ -5178,20 +5478,22 @@ function subscribeAiMessages(threadId) {
 }
 function switchAiThread(id) {
   if (aiSending) return;
+  aiManualNewSub = (id === null);
   if (id !== null && id === activeAiThreadId && aiMessagesThreadId === id && aiMessagesUnsub) {
     showAiThreads(false);
-    $('aiComposerInput').focus();
+    $('aiComposerInput')?.focus();
     return;
   }
   activeAiThreadId = id;
+  if (id && id === coordinatorThreadId) proactiveUnread = false;
+  updateProactiveNudgeUi();
   aiMessages = [];
   aiError = '';
   subscribeAiMessages(id);
   showAiThreads(false);
-  $('aiMessagesEl').replaceChildren();
-  renderAiMessages();
-  updateAiControls();
-  $('aiComposerInput').focus();
+  $('aiMessagesEl')?.replaceChildren();
+  renderAiSidebar();
+  $('aiComposerInput')?.focus();
 }
 function showAiThreads(open) {
   aiThreadPopoverOpen = open;
@@ -5218,14 +5520,17 @@ async function mutateAiThread(action,threadId,extra = {}) {
 }
 function renderAiThreads() {
   const pop = $('aiThreadPopover'), trigger = $('aiSwitch');
+  if (!pop || !trigger) return;
   const isJa = state.thesisLang === 'ja';
-  trigger.textContent = (aiThreads.find(t => t.threadId === activeAiThreadId)?.title || (isJa ? '新しい会話' : '新对话')) + ' ▾';
+  const cur = aiThreads.find(t => t.threadId === activeAiThreadId);
+  const coord = getCoordinatorThread();
+  trigger.textContent = (cur?.title || coord?.title || (isJa ? '総括 · Lele' : '总控 · Lele')) + ' ▾';
   trigger.setAttribute('aria-expanded',String(aiThreadPopoverOpen));
   pop.hidden = !aiThreadPopoverOpen;
   if (pop.hidden || (aiRenamingThreadId && pop.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) return;
-  pop.replaceChildren(button(isJa ? '+ 新しい会話' : '+ 新建对话',() => switchAiThread(null),'ai-btn'));
+  pop.replaceChildren(button(isJa ? '+ 新しいサブ会話' : '+ 新建子对话',() => switchAiThread(null),'ai-btn'));
   for (const t of aiThreads) {
-    const id = t.threadId, row = element('div',undefined,'ai-thread');
+    const id = t.threadId, isCoord = t.kind === 'coordinator', row = element('div',undefined,'ai-thread');
     if (aiRenamingThreadId === id) {
       const input = revField(isJa ? '会話名' : '对话名称',t.title,0);
       const save = () => input.value.trim() && mutateAiThread('aiChat:renameThread',id,{title:input.value.trim()});
@@ -5239,17 +5544,27 @@ function renderAiThreads() {
     open.setAttribute('aria-pressed',String(id === activeAiThreadId));
     const d = new Date(t.updatedAt ?? t.createdAt);
     const [month,day,hour,min] = [d.getMonth()+1,d.getDate(),d.getHours(),d.getMinutes()].map(v => String(v).padStart(2,'0'));
-    open.append(element('span',(t.pinned ? '★ ' : '') + t.title),
-      element('small',t.messageCount + (isJa ? ' 件 · ' : ' 条 · ') + month + '-' + day + ' ' + hour + ':' + min));
-    const pin = aiButton(t.pinned ? '★' : '☆',t.pinned ? (isJa ? '固定解除' : '取消置顶') : (isJa ? '固定' : '置顶'),() => mutateAiThread('aiChat:togglePinThread',id));
-    pin.setAttribute('aria-pressed',String(!!t.pinned));
-    row.append(open,aiButton('✎',isJa ? '名前を変更' : '重命名',() => { aiRenamingThreadId = id; renderAiThreads(); }),pin,
-      aiButton('🗑',isJa ? '会話を削除' : '删除对话',() => {
-        pendingDelete = {kind:'aiThread',id};
-        $('deleteTitle').textContent = isJa ? '会話を削除しますか？' : '删除对话？';
-        $('deleteConsequence').textContent = isJa ? 'この会話と履歴メッセージはすべて削除されます。' : '此对话及其全部历史消息将被移除。';
-        $('deleteDialog').showModal();
-      }));
+    const titleWrap = element('span');
+    titleWrap.append(
+      element('span', isCoord ? (isJa ? '[総括]' : '[总控]') : (t.status === 'resolved' ? '✓' : '↳'), 'ai-thread-kind'),
+      document.createTextNode((t.pinned && !isCoord ? '★ ' : '') + t.title)
+    );
+    open.append(titleWrap, element('small',t.messageCount + (isJa ? ' 件 · ' : ' 条 · ') + month + '-' + day + ' ' + hour + ':' + min));
+    row.append(open);
+    if (!isCoord) {
+      const pin = aiButton(t.pinned ? '★' : '☆',t.pinned ? (isJa ? '固定解除' : '取消置顶') : (isJa ? '固定' : '置顶'),() => mutateAiThread('aiChat:togglePinThread',id));
+      pin.setAttribute('aria-pressed',String(!!t.pinned));
+      row.append(
+        aiButton('✎',isJa ? '名前を変更' : '重命名',() => { aiRenamingThreadId = id; renderAiThreads(); }),
+        pin,
+        aiButton('🗑',isJa ? '会話を削除' : '删除对话',() => {
+          pendingDelete = {kind:'aiThread',id};
+          $('deleteTitle').textContent = isJa ? 'サブ会話を削除しますか？' : '删除子对话？';
+          $('deleteConsequence').textContent = isJa ? 'このサブ会話と履歴メッセージはすべて削除されます。' : '此子对话及其全部历史消息将被移除。';
+          $('deleteDialog').showModal();
+        })
+      );
+    }
     pop.append(row);
   }
 }
@@ -5366,20 +5681,86 @@ function aiDiffCard(msg) {
   card.refresh();
   return card;
 }
+function proactiveTagLabel(kind, isJa) {
+  if (kind === 'welcome') return isJa ? '✦ 初回ガイド' : '✦ 欢迎导读';
+  if (kind === 'slow_read') return isJa ? '✦ 停留解説' : '✦ 停留解读';
+  return isJa ? '✦ 声かけ' : '✦ 互动提醒';
+}
+function renderSubLedger(subs, isJa) {
+  const box = element('section', undefined, 'lele-sub-ledger');
+  box.id = 'aiSubLedger';
+  const head = button(
+    (aiOrgLedgerOpen ? '▾ ' : '▸ ') + (isJa ? `管理中のサブ会話 (${subs.length})` : `管理中的子对话 (${subs.length})`),
+    () => { aiOrgLedgerOpen = !aiOrgLedgerOpen; renderAiMessages(); },
+    'lele-sub-ledger-head'
+  );
+  head.setAttribute('aria-expanded', String(aiOrgLedgerOpen));
+  box.append(head);
+  if (aiOrgLedgerOpen) {
+    const list = element('div', undefined, 'lele-sub-ledger-list');
+    for (const s of subs) {
+      const row = button('', () => switchAiThread(s.threadId), 'lele-sub-row');
+      const dot = element('span', '', 'lele-sub-dot' + (s.status === 'resolved' ? ' is-resolved' : ''));
+      dot.setAttribute('aria-hidden', 'true');
+      row.append(
+        dot,
+        element('span', s.title, 'lele-sub-row-title'),
+        element('span', `${s.messageCount || 0} →`, 'lele-sub-row-meta')
+      );
+      list.append(row);
+    }
+    box.append(list);
+  }
+  return box;
+}
 function aiMessageNode(msg) {
-  const user = msg.role === 'user';
-  const node = element('article',undefined,user ? 'ai-user' : 'ai-answer');
+  const user = (msg.sender || msg.role) === 'user';
+  const isJa = state.thesisLang === 'ja';
+  const node = element('article',undefined,user ? 'ai-user' : 'ai-answer' + (msg.proactiveKind ? ' is-proactive' : ''));
   if (user) {
     for (const q of msg.quotes || []) node.append(aiQuoteChip(q));
     node.append(element('div',msg.content));
   } else {
+    if (msg.proactiveKind) {
+      const ph = element('div', undefined, 'lele-proactive-head');
+      ph.append(element('span', proactiveTagLabel(msg.proactiveKind, isJa), 'lele-proactive-tag'));
+      if (msg.proactiveTargetPid) {
+        const jump = button(isJa ? '該当箇所へ ↗' : '回到该段 ↗', () => jumpToQuoteSource({pid: msg.proactiveTargetPid, lang: state.thesisLang}), 'lele-proactive-jump');
+        ph.append(jump);
+      }
+      node.append(ph);
+    }
     const body = element('div');
     renderChatMarkdownSafe(body,msg.content || '');
     node.append(body);
+    if (msg.branchThreadId) {
+      const liveSub = aiThreads.find(t => t.threadId === msg.branchThreadId);
+      const card = element('div', undefined, 'lele-branch-card');
+      const eye = element('div', undefined, 'lele-branch-eyebrow');
+      eye.append(
+        element('span', isJa ? '↳ サブ会話に分岐済' : '↳ 已分支子对话'),
+        element('span', liveSub?.status === 'resolved' ? (isJa ? '完了' : '已完成') : (isJa ? '進行中' : '进行中'))
+      );
+      card.append(eye, element('div', liveSub?.title || msg.branchTitle || (isJa ? 'サブ会話' : '子对话'), 'lele-branch-title'));
+      if (liveSub?.topic) card.append(element('div', liveSub.topic, 'lele-branch-topic'));
+      const cta = button('', () => switchAiThread(msg.branchThreadId), 'lele-branch-cta');
+      cta.append(
+        element('span', isJa ? 'サブ会話を開く' : '进入子对话'),
+        element('span', '→')
+      );
+      card.append(cta);
+      node.append(card);
+    }
+    if (Array.isArray(msg.quickReplies) && msg.quickReplies.length) {
+      const qr = element('div', undefined, 'lele-quick-replies');
+      for (const r of msg.quickReplies) {
+        qr.append(button(r, () => sendAiChatMessage(r), 'lele-quick-chip'));
+      }
+      node.append(qr);
+    }
     revInfo(node,msg);
     if (isAuthor() && msg.proposedOps?.length) node.append(aiDiffCard(msg));
     const foot = element('div', undefined, 'ai-answer-foot');
-    const isJa = state.thesisLang === 'ja';
     const copyBtn = button(isJa ? 'コピー' : '复制', async () => {
       const ok = await copyTextSafe(msg.content || '');
       if (ok) {
@@ -5455,40 +5836,45 @@ function renderAiWelcome() {
 }
 function renderAiMessages() {
   const host = $('aiMessagesEl');
+  if (!host) return;
+  const isJa = state.thesisLang === 'ja';
   const nearBottom = !host.childElementCount || host.scrollHeight - host.scrollTop - host.clientHeight < 88;
   const messages = [...aiMessages];
   if (aiPending) {
-    if (!messages.slice(aiPending.start).some(m => m.role === 'user' && m.content === aiPending.content)) messages.push(aiPending);
+    if (!messages.slice(aiPending.start).some(m => (m.sender || m.role) === 'user' && m.content === aiPending.content)) messages.push(aiPending);
     messages.push({messageId:'spinner',loading:true});
   }
+  const subs = isViewingCoordinator() ? getSubThreads() : [];
+  const items = [];
+  if (subs.length) items.push({__kind:'ledger', key:'ledger:' + aiOrgLedgerOpen + ':' + isJa + ':' + subs.map(s => s.threadId + ':' + s.status + ':' + s.messageCount + ':' + s.title).join(',')});
   if (!messages.length) {
-    const wKey = 'welcome:' + state.thesisLang + ':' + myRole();
-    if (host.children.length === 1 && host.children[0].aiKey === wKey) return;
-    const w = renderAiWelcome();
-    w.aiKey = wKey;
-    host.replaceChildren(w);
-    return;
+    items.push({__kind:'welcome', key:'welcome:' + state.thesisLang + ':' + myRole()});
+  } else {
+    for (const msg of messages) items.push({__kind:'msg', msg, key:JSON.stringify(msg)});
   }
   // Reconcile in place so an arriving turn does not discard edited proposals.
-  messages.forEach((msg,i) => {
+  items.forEach((item,i) => {
     const old = host.children[i];
-    const key = JSON.stringify(msg);
-    if (old?.aiKey === key) return;
+    if (old?.aiKey === item.key) return;
     let el;
-    if (msg.loading) {
+    if (item.__kind === 'ledger') {
+      el = renderSubLedger(subs, isJa);
+    } else if (item.__kind === 'welcome') {
+      el = renderAiWelcome();
+    } else if (item.msg.loading) {
       el = element('div', undefined, 'lele-thinking');
       const orbs = element('span', undefined, 'lele-orbs');
       orbs.setAttribute('aria-hidden', 'true');
       orbs.append(element('span', '', 'lele-orb'), element('span', '', 'lele-orb'), element('span', '', 'lele-orb'));
-      el.append(orbs, element('span', state.thesisLang === 'ja' ? 'Lele が分析中…' : 'Lele 思考中…', 'lele-thinking-text'));
+      el.append(orbs, element('span', isJa ? 'Lele が分析中…' : 'Lele 思考中…', 'lele-thinking-text'));
     } else {
-      el = aiMessageNode(msg);
+      el = aiMessageNode(item.msg);
     }
-    el.aiKey = key;
+    el.aiKey = item.key;
     if (old) old.replaceWith(el);
     else host.append(el);
   });
-  while (host.children.length > messages.length) host.lastChild.remove();
+  while (host.children.length > items.length) host.lastChild.remove();
   if (nearBottom) host.scrollTop = host.scrollHeight;
 }
 function aiScopeAvailable() {
@@ -5519,7 +5905,11 @@ async function sendAiChatMessage(presetMessage = null) {
   if (aiThreadPopoverOpen) showAiThreads(false);
   const start = aiMessages.length;
   aiSending = true;
-  aiPending = {role:'user',content:message,quotes,start};
+  proactiveUnanswered = 0;
+  proactiveIdleSentForStretch = false;
+  proactiveUnread = false;
+  updateProactiveNudgeUi();
+  aiPending = {sender:'user',role:'user',content:message,quotes,start};
   aiError = '';
   if (!hasPreset) input.value = '';
   aiDraftQuotes = [];
@@ -5533,11 +5923,16 @@ async function sendAiChatMessage(presetMessage = null) {
       mode:aiMode,quotes,...(scopeBlocks.length ? {scopeBlocks} : {})
     });
     if (session !== syncSession) return;
+    aiManualNewSub = false;
     activeAiThreadId = res.threadId;
+    if (res.delegated && res.subThread?.threadId && !aiThreads.some(t => t.threadId === res.subThread.threadId)) {
+      aiThreads = [...aiThreads, {...res.subThread, kind:'sub', parentThreadId:res.threadId, messageCount:2, updatedAt:Date.now()}];
+      aiOrgLedgerOpen = true;
+    }
     subscribeAiMessages(res.threadId);
     const reply = res.assistantMessage || res.assistant || res.message || res;
-    if (aiMessages.length === start) aiMessages.push(res.userMessage || {role:'user',content:message,quotes});
-    if (aiMessages.length === start + 1 && reply?.content != null) aiMessages.push({...reply,role:'assistant'});
+    if (aiMessages.length === start) aiMessages.push(res.userMessage || {sender:'user',role:'user',content:message,quotes});
+    if (aiMessages.length === start + 1 && reply?.content != null) aiMessages.push({...reply,sender:'assistant',role:'assistant'});
   } catch (e) {
     if (session !== syncSession) return;
     aiError = revError(e);
@@ -5555,6 +5950,44 @@ async function sendAiChatMessage(presetMessage = null) {
 
 function updateAiControls() {
   const isJa = state.thesisLang === 'ja';
+  const orgCoord = $('aiOrgCoordBtn');
+  if (orgCoord) {
+    orgCoord.textContent = isJa ? '総括' : '总控';
+    orgCoord.setAttribute('aria-pressed', String(!isViewingSubThread()));
+    if (proactiveUnread && !isViewingCoordinator()) {
+      orgCoord.append(element('span', '', 'ai-unread-dot'));
+    }
+  }
+  const orgSubs = $('aiOrgSubsBtn');
+  const subCount = getSubThreads().length;
+  if (orgSubs) {
+    orgSubs.textContent = (isJa ? '↳ サブ会話 ' : '↳ 子对话 ') + `(${subCount})`;
+    orgSubs.setAttribute('aria-pressed', String(isViewingSubThread()));
+  }
+  const proBtn = $('aiProactiveToggle');
+  if (proBtn) {
+    proBtn.textContent = prefs.proactiveAi ? (isJa ? '能動: ON' : '主动: 开') : (isJa ? '能動: OFF' : '主动: 关');
+    proBtn.setAttribute('aria-pressed', String(Boolean(prefs.proactiveAi)));
+    proBtn.title = isJa ? '停留・離席時の自動声かけを切替' : '切换慢读解读与离开提醒';
+  }
+  const subBanner = $('aiSubBanner');
+  if (subBanner) {
+    const curSub = aiThreads.find(t => t.threadId === activeAiThreadId && t.kind !== 'coordinator');
+    subBanner.hidden = !curSub;
+    if (curSub) {
+      const backBtn = $('aiSubBackBtn');
+      if (backBtn) backBtn.textContent = isJa ? '← 総括へ戻る' : '← 返回总控';
+      const titleEl = $('aiSubBannerTitle');
+      if (titleEl) titleEl.textContent = curSub.title;
+      const stBtn = $('aiSubStatusBtn');
+      if (stBtn) {
+        const done = curSub.status === 'resolved';
+        stBtn.textContent = done ? (isJa ? '再開' : '重开') : (isJa ? '完了' : '完成');
+        stBtn.onclick = () => mutateAiThread('aiChat:setThreadStatus', curSub.threadId, {status: done ? 'active' : 'resolved'});
+      }
+    }
+  }
+  updateProactiveNudgeUi();
   const scope = $('aiScopeRow');
   scope.hidden = !aiScopeAvailable();
   if (scope.hidden) aiIncludeChapterScope = false;
@@ -5611,6 +6044,47 @@ function renderAiSidebar() {
     head.append(badge,trigger,create,extHead,closeBtn);
     const pop = aiNode('div','aiThreadPopover','ai-thread-popover');
     head.append(pop);
+    const orgBar = aiNode('div','aiOrgBar','ai-org-bar');
+    const orgTabs = element('div', undefined, 'ai-org-tabs');
+    const coordBtn = button('総括', () => {
+      const c = getCoordinatorThread();
+      if (c) switchAiThread(c.threadId);
+      else switchAiThread(null);
+    }, 'ai-org-tab');
+    coordBtn.id = 'aiOrgCoordBtn';
+    const subsBtn = button('↳ サブ会話 (0)', () => {
+      if (isViewingSubThread()) showAiThreads(!aiThreadPopoverOpen);
+      else {
+        aiOrgLedgerOpen = true;
+        if (getSubThreads().length) {
+          renderAiMessages();
+          $('aiMessagesEl').scrollTop = 0;
+        } else {
+          showAiThreads(!aiThreadPopoverOpen);
+        }
+      }
+    }, 'ai-org-tab');
+    subsBtn.id = 'aiOrgSubsBtn';
+    orgTabs.append(coordBtn, subsBtn);
+    const proBtn = button('能動: ON', () => {
+      prefs.proactiveAi = !prefs.proactiveAi;
+      savePrefs();
+      updateAiControls();
+      announce(prefs.proactiveAi ? revText('已开启主动陪读', '能動的な声かけをオンにしました') : revText('已关闭主动陪读', '能動的な声かけをオフにしました'));
+    }, 'ai-proactive-toggle');
+    proBtn.id = 'aiProactiveToggle';
+    orgBar.append(orgTabs, proBtn);
+    const subBanner = aiNode('div','aiSubBanner','lele-sub-banner');
+    subBanner.hidden = true;
+    const backBtn = button('← 総括へ戻る', () => {
+      const c = getCoordinatorThread();
+      if (c) switchAiThread(c.threadId);
+    }, 'ai-btn');
+    backBtn.id = 'aiSubBackBtn';
+    const subTitle = aiNode('span','aiSubBannerTitle','lele-sub-banner-title');
+    const stBtn = button('完了', () => {}, 'ai-btn');
+    stBtn.id = 'aiSubStatusBtn';
+    subBanner.append(backBtn, subTitle, stBtn);
     const messages = aiNode('div','aiMessagesEl','ai-messages');
     messages.setAttribute('role','log');
     messages.setAttribute('aria-label','对话消息');
@@ -5646,7 +6120,7 @@ function renderAiSidebar() {
     const toolbar = element('div',undefined,'ai-toolbar');
     toolbar.append(modes,scope,send);
     composer.append(error,aiNode('div','aiQuoteTray'),input,toolbar);
-    $('aiSidebar').append(aiResizeHandle(),head,messages,composer);
+    $('aiSidebar').append(aiResizeHandle(),head,orgBar,subBanner,messages,composer);
   }
   renderAiThreads();
   renderAiQuotes();
