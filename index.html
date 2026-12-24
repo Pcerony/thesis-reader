@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f7f7f1">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-4y4WUrY3SrCJcXBPy7zXHmdUPGrTxfFFyBq9sqSwCvo='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ns4lzMtJMg3RpH+7+FGJGgiq7885rNeCVKNojSDmW/o='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -6867,14 +6867,21 @@ function buildThesisDocx(langOverride) {
         let idx = 1;
         for (const li of el.children) {
           if (li.tagName.toLowerCase() !== 'li') continue;
-          const prefix = ordered ? `${idx++}. ` : '・';
-          const runs = docxRun(prefix, {sz: 21}) + docxInlineFromDom(li, {sz: 21});
-          sec3.push(docxPara(runs, {ind: {left: 420, hanging: 210}, spacing: {before: 20, after: 40, line: 340}}));
+          const liText = (li.textContent || '').trim();
+          const isRefLi = isRefCh && (li.hasAttribute?.('data-reference-definition') || /^\[\d+\]/.test(liText));
+          if (isRefLi) {
+            const runs = docxInlineFromDom(li, {sz: 19});
+            if (runs) sec3.push(docxPara(runs, {style: 'RefItem'}));
+          } else {
+            const prefix = ordered ? `${idx++}. ` : '・';
+            const runs = docxRun(prefix, {sz: 21}) + docxInlineFromDom(li, {sz: 21});
+            sec3.push(docxPara(runs, {ind: {left: 420, hanging: 210}, spacing: {before: 20, after: 40, line: 340}}));
+          }
         }
         return;
       }
-      if (tag === 'p' || el.matches?.('.para, [data-pid]')) {
-        const pid = el.dataset?.pid;
+      if (tag === 'p' || (tag !== 'div' && el.matches?.('.para'))) {
+        const pid = el.dataset?.pid || el.closest?.('[data-pid]')?.dataset?.pid;
         const ov = pid ? getOverrideText(lang, pid) : undefined;
         if (ov === '') return;
         const rawText = (ov !== undefined ? ov : (el.textContent || '')).trim();
@@ -6891,6 +6898,15 @@ function buildThesisDocx(langOverride) {
           const isKey = /^(キーワード|关键词|Keywords)\s*[:：]/i.test(rawText);
           sec3.push(docxPara(runs, {style: (isKey || isMostlyAscii(rawText)) ? 'Normal' : 'BodyIndent'}));
         }
+        return;
+      }
+      if (tag === 'div' && el.dataset?.pid && !el.querySelector('table, ul, ol, blockquote, h1, h2, h3, h4, p, .table-wrap')) {
+        const ov = getOverrideText(lang, el.dataset.pid);
+        if (ov === '') return;
+        const rawText = (ov !== undefined ? ov : (el.textContent || '')).trim();
+        if (!rawText) return;
+        const runs = ov !== undefined ? docxInlineFromMarkdown(ov, {sz: 21}) : docxInlineFromDom(el, {sz: 21});
+        if (runs) sec3.push(docxPara(runs, {style: isMostlyAscii(rawText) ? 'Normal' : 'BodyIndent'}));
         return;
       }
       for (const child of el.children) walkBlock(child);
