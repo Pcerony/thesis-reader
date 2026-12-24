@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f7f7f1">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ZQG1ThmhvV0T6iUjLah8aAmQRBVlBLp/NZ10R3Hlb00='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-1+0fxAJvWusxJd8uKZJVfKikrAxPGBpG9L1wp9Lca1A='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -6727,7 +6727,7 @@ function docxTableFromDom(tblEl, fonts) {
       const cell = matrix[r][c];
       if (!cell) continue;
       const txt = (cell.textContent || '').trim();
-      const score = r === 0 ? Math.min(28, visualLen(txt) * 1.15) : Math.min(46, Math.sqrt(Math.max(1, visualLen(txt))) * 4.8);
+      const score = r === 0 ? Math.min(34, visualLen(txt) * 1.32) : Math.min(46, Math.sqrt(Math.max(1, visualLen(txt))) * 4.8);
       if (score > best) best = score;
     }
     return best;
@@ -6766,7 +6766,7 @@ function docxTableFromDom(tblEl, fonts) {
       <w:bottom w:val="single" w:sz="12" w:space="0" w:color="1A1A1A"/>
       <w:left w:val="none"/><w:right w:val="none"/><w:insideH w:val="none"/><w:insideV w:val="none"/>
     </w:tblBorders>
-    <w:tblCellMar><w:top w:w="70" w:type="dxa"/><w:left w:w="85" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/><w:right w:w="85" w:type="dxa"/></w:tblCellMar>
+    <w:tblCellMar><w:top w:w="65" w:type="dxa"/><w:left w:w="68" w:type="dxa"/><w:bottom w:w="65" w:type="dxa"/><w:right w:w="68" w:type="dxa"/></w:tblCellMar>
   </w:tblPr>`;
   const compactTbl = trs.length <= 8;
   const rowsXml = trs.map((tr, rIdx) => {
@@ -6823,20 +6823,22 @@ function dataUrlToBytes(dataUrl) {
   return out;
 }
 function wrapCanvasText(ctx, text, maxW) {
-  const chars = Array.from(String(text || '').trim());
+  const s = String(text || '').trim();
   const lines = [];
+  // Split cleanly on spaces/punctuation tokens so parentheticals like (RQ2) never break mid-token
+  const tokens = s.match(/（[^）]{1,12}）|\([^)]{1,12}\)|[A-Za-z0-9._-]+|./g) || [''];
   let cur = '';
-  for (const ch of chars) {
-    if (ch === '\n') { lines.push(cur); cur = ''; continue; }
-    const next = cur + ch;
+  for (const tok of tokens) {
+    if (tok === '\n') { lines.push(cur); cur = ''; continue; }
+    const next = cur + tok;
     if (ctx.measureText(next).width > maxW && cur.length > 0) {
-      lines.push(cur);
-      cur = ch;
+      lines.push(cur.trim());
+      cur = tok.trimStart();
     } else {
       cur = next;
     }
   }
-  if (cur) lines.push(cur);
+  if (cur) lines.push(cur.trim());
   return lines.length ? lines : [''];
 }
 function drawArrowLine(ctx, x1, y1, x2, y2, dashed = false, color = '#2C3126') {
@@ -6932,7 +6934,7 @@ function renderMermaidFlowchartPng(rawText, fonts) {
   let curY = padY;
   for (const k of layerKeys) {
     const row = layers.get(k);
-    const maxBoxW = Math.min(540, Math.floor((W - padX * 2 - gapX * (row.length - 1)) / row.length));
+    const maxBoxW = Math.min(640, Math.floor((W - padX * 2 - gapX * (row.length - 1)) / row.length));
     const measured = row.map(n => {
       const lines = wrapCanvasText(ctx0, n.label, maxBoxW - 36);
       const bw = Math.min(maxBoxW, Math.max(240, Math.max(...lines.map(l => ctx0.measureText(l).width)) + 44));
@@ -7223,7 +7225,7 @@ function buildThesisDocx(langOverride) {
   const sec1 = [];
   sec1.push(docxPara(docxRun(isJa ? '修 士 論 文' : '硕 士 学 位 论 文', {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 28, bold: true, spacingVal: 120}), {align: 'center', spacing: {before: 520, after: 480}}));
   sec1.push(docxPara('', {spacing: {before: 120, after: 120}, bottomBorder: 6, borderColor: '2B3025'}));
-  sec1.push(docxPara(docxRun(mainTitle, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 32, bold: true}), {align: 'center', spacing: {before: 520, after: subTitle ? 180 : 520, line: 440}}));
+  sec1.push(docxPara(docxRun(mainTitle, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 28, bold: true}), {align: 'center', spacing: {before: 520, after: subTitle ? 180 : 520, line: 420}}));
   if (subTitle) {
     sec1.push(docxPara(docxRun(subTitle, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 24, bold: true}), {align: 'center', spacing: {before: 0, after: 520, line: 360}}));
   }
@@ -7276,7 +7278,8 @@ function buildThesisDocx(langOverride) {
       if (tag === 'h2') {
         const text = (el.textContent || '').trim();
         if (!text) return;
-        sec3.push(docxPara(docxRun(text, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 24, bold: true}), {style: 'Heading2'}));
+        const isAppendix = /^付録\s*[A-ZＡ-Ｚ]|^附录\s*[A-Z]/i.test(text);
+        sec3.push(docxPara(docxRun(text, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 24, bold: true}), {style: 'Heading2', pageBreakBefore: isAppendix}));
         return;
       }
       if (tag === 'h3' || tag === 'h4') {
@@ -7342,6 +7345,30 @@ function buildThesisDocx(langOverride) {
           sec3.push(docxPara(docxRun(rawText, {sz: 18, color: '5A5D54', eastAsia: fonts.headEa, ascii: fonts.bodyAc}), {style: 'EditorialNote'}));
           return;
         }
+        // Split <p class="caption-line"><strong>図X-Y ...</strong> note...</p> into clean caption + muted note
+        const firstStrong = (ov === undefined && el.classList?.contains('caption-line'))
+          ? Array.from(el.children || []).find(c => ['STRONG', 'B'].includes(c.tagName))
+          : null;
+        if (firstStrong) {
+          const capTitle = (firstStrong.textContent || '').trim();
+          const restText = rawText.slice(rawText.indexOf(capTitle) + capTitle.length).trim();
+          if (/^(図\s*[A-Z0-9]+[-−]\d+|Fig)/i.test(capTitle)) {
+            figEntries.push(capTitle);
+            sec3.push(docxPara(docxRun(capTitle, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 19, bold: true}), {style: 'FigureCaption', spacing: {before: 60, after: restText ? 30 : 160, line: 250}}));
+            if (restText) {
+              sec3.push(docxPara(docxRun(restText, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 17, color: '555555'}), {ind: {left: 240, right: 240}, align: 'both', spacing: {before: 0, after: 150, line: 250}}));
+            }
+            return;
+          }
+          if (/^(表\s*[A-Z0-9]+[-−]\d+|Table)/i.test(capTitle)) {
+            tblEntries.push(capTitle);
+            sec3.push(docxPara(docxRun(capTitle, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 19, bold: true}), {style: 'TableCaption', keepNext: true}));
+            if (restText) {
+              sec3.push(docxPara(docxRun(restText, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 17, color: '555555'}), {ind: {left: 240, right: 240}, align: 'both', keepNext: true, spacing: {before: 0, after: 60, line: 250}}));
+            }
+            return;
+          }
+        }
         const runs = ov !== undefined
           ? docxInlineFromMarkdown(ov, {sz: 21, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc})
           : docxInlineFromDom(el, {sz: 21, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc});
@@ -7368,6 +7395,30 @@ function buildThesisDocx(langOverride) {
         if (/^(\[TODO-|TODO-[A-Z0-9])/i.test(rawText)) {
           sec3.push(docxPara(docxRun(rawText, {sz: 18, color: '5A5D54', eastAsia: fonts.headEa, ascii: fonts.bodyAc}), {style: 'EditorialNote'}));
           return;
+        }
+        // Split <p class="caption-line"><strong>図X-Y ...</strong> note...</p> into clean caption + muted note
+        const firstStrong = (ov === undefined && el.classList?.contains('caption-line'))
+          ? Array.from(el.children || []).find(c => ['STRONG', 'B'].includes(c.tagName))
+          : null;
+        if (firstStrong) {
+          const capTitle = (firstStrong.textContent || '').trim();
+          const restText = rawText.slice(rawText.indexOf(capTitle) + capTitle.length).trim();
+          if (/^(図\s*[A-Z0-9]+[-−]\d+|Fig)/i.test(capTitle)) {
+            figEntries.push(capTitle);
+            sec3.push(docxPara(docxRun(capTitle, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 19, bold: true}), {style: 'FigureCaption', spacing: {before: 60, after: restText ? 30 : 160, line: 250}}));
+            if (restText) {
+              sec3.push(docxPara(docxRun(restText, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 17, color: '555555'}), {ind: {left: 240, right: 240}, align: 'both', spacing: {before: 0, after: 150, line: 250}}));
+            }
+            return;
+          }
+          if (/^(表\s*[A-Z0-9]+[-−]\d+|Table)/i.test(capTitle)) {
+            tblEntries.push(capTitle);
+            sec3.push(docxPara(docxRun(capTitle, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 19, bold: true}), {style: 'TableCaption', keepNext: true}));
+            if (restText) {
+              sec3.push(docxPara(docxRun(restText, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 17, color: '555555'}), {ind: {left: 240, right: 240}, align: 'both', keepNext: true, spacing: {before: 0, after: 60, line: 250}}));
+            }
+            return;
+          }
         }
         const runs = ov !== undefined
           ? docxInlineFromMarkdown(ov, {sz: 21, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc})
@@ -7439,15 +7490,15 @@ function buildThesisDocx(langOverride) {
   if (figEntries.length || tblEntries.length) {
     sec2.push(docxPageBreak());
     if (figEntries.length) {
-      sec2.push(docxPara(docxRun(isJa ? '図目次' : '图目录', {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 24, bold: true}), {align: 'left', spacing: {before: 80, after: 140}, bottomBorder: 6, borderColor: '2B3025'}));
+      sec2.push(docxPara(docxRun(isJa ? '図目次' : '图目录', {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 22, bold: true}), {align: 'left', spacing: {before: 40, after: 100}, bottomBorder: 6, borderColor: '2B3025'}));
       for (const ft of figEntries) {
-        sec2.push(docxPara(docxRun(ft, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 19}), {spacing: {before: 24, after: 24, line: 260}}));
+        sec2.push(docxPara(docxRun(ft, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 17}), {spacing: {before: 14, after: 14, line: 220}}));
       }
     }
     if (tblEntries.length) {
-      sec2.push(docxPara(docxRun(isJa ? '表目次' : '表目录', {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 24, bold: true}), {align: 'left', spacing: {before: figEntries.length ? 260 : 80, after: 140}, bottomBorder: 6, borderColor: '2B3025'}));
+      sec2.push(docxPara(docxRun(isJa ? '表目次' : '表目录', {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 22, bold: true}), {align: 'left', spacing: {before: figEntries.length ? 180 : 40, after: 100}, bottomBorder: 6, borderColor: '2B3025'}));
       for (const tt of tblEntries) {
-        sec2.push(docxPara(docxRun(tt, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 19}), {spacing: {before: 20, after: 20, line: 245}}));
+        sec2.push(docxPara(docxRun(tt, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 17}), {spacing: {before: 12, after: 12, line: 215}}));
       }
     }
   }
