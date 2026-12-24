@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f7f7f1">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-CklOkRVXvZhu0YD1DPrK6aOvgmvh5OxqOr7V8Kj40Hw='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ZQG1ThmhvV0T6iUjLah8aAmQRBVlBLp/NZ10R3Hlb00='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -6596,11 +6596,16 @@ function xmlEsc(str) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
 }
+function docxFonts(lang) {
+  return lang === 'zh'
+    ? {bodyEa: 'Songti SC', headEa: 'PingFang SC', monoEa: 'PingFang SC', bodyAc: 'Times New Roman', monoAc: 'Menlo'}
+    : {bodyEa: 'Hiragino Mincho ProN', headEa: 'Hiragino Kaku Gothic ProN', monoEa: 'Hiragino Kaku Gothic ProN', bodyAc: 'Times New Roman', monoAc: 'Menlo'};
+}
 function docxRun(text, opts = {}) {
   if (!text) return '';
   const rPr = [];
   if (opts.eastAsia || opts.ascii) {
-    const ea = xmlEsc(opts.eastAsia || '游明朝');
+    const ea = xmlEsc(opts.eastAsia || 'Hiragino Mincho ProN');
     const ac = xmlEsc(opts.ascii || 'Times New Roman');
     rPr.push(`<w:rFonts w:ascii="${ac}" w:hAnsi="${ac}" w:eastAsia="${ea}" w:cs="${ac}"/>`);
   }
@@ -6608,6 +6613,7 @@ function docxRun(text, opts = {}) {
   if (opts.italic) rPr.push('<w:i/><w:iCs/>');
   if (opts.sz) rPr.push(`<w:sz w:val="${opts.sz}"/><w:szCs w:val="${opts.sz}"/>`);
   if (opts.color) rPr.push(`<w:color w:val="${opts.color}"/>`);
+  if (opts.spacingVal) rPr.push(`<w:spacing w:val="${opts.spacingVal}"/>`);
   const prXml = rPr.length ? `<w:rPr>${rPr.join('')}</w:rPr>` : '';
   const parts = String(text).split('\n');
   return parts.map((seg, i) => {
@@ -6624,7 +6630,7 @@ function docxInlineFromMarkdown(md, baseOpts = {}) {
     if (m.index > last) out += docxRun(src.slice(last, m.index), baseOpts);
     const tok = m[0];
     if (tok.startsWith('**')) out += docxRun(tok.slice(2, -2), {...baseOpts, bold: true});
-    else if (tok.startsWith('`')) out += docxRun(tok.slice(1, -1), {...baseOpts, ascii: 'Consolas', eastAsia: '游ゴシック', sz: baseOpts.sz ? Math.max(16, baseOpts.sz - 2) : 19});
+    else if (tok.startsWith('`')) out += docxRun(tok.slice(1, -1), {...baseOpts, ascii: 'Menlo', eastAsia: baseOpts.headEa || baseOpts.eastAsia || 'Hiragino Kaku Gothic ProN', sz: baseOpts.sz ? Math.max(16, baseOpts.sz - 2) : 18});
     else out += docxRun(tok.slice(1, -1), {...baseOpts, italic: true});
     last = re.lastIndex;
   }
@@ -6638,12 +6644,16 @@ function docxInlineFromDom(node, opts = {}) {
   const tag = node.tagName.toLowerCase();
   if (tag === 'button' || tag === 'svg' || tag === 'script' || tag === 'style') return '';
   const cls = node.className || '';
-  if (typeof cls === 'string' && /(rating-|annot-ctrl|inline-note|bracket-)/.test(cls)) return '';
+  if (typeof cls === 'string' && /(rating-|annot-ctrl|annot-trigger|inline-note|bracket-)/.test(cls)) return '';
   if (tag === 'br') return '<w:r><w:br/></w:r>';
   const next = {...opts};
   if (tag === 'strong' || tag === 'b') next.bold = true;
   if (tag === 'em' || tag === 'i') next.italic = true;
-  if (tag === 'code') { next.ascii = 'Consolas'; next.eastAsia = '游ゴシック'; next.sz = opts.sz ? Math.max(16, opts.sz - 2) : 19; }
+  if (tag === 'code') {
+    next.ascii = 'Menlo';
+    next.eastAsia = opts.headEa || opts.eastAsia || 'Hiragino Kaku Gothic ProN';
+    next.sz = opts.sz ? Math.max(16, opts.sz - 2) : 18;
+  }
   let out = '';
   for (const child of node.childNodes || []) out += docxInlineFromDom(child, next);
   return out;
@@ -6652,8 +6662,13 @@ function docxPara(runsXml, opts = {}) {
   const pPr = [];
   if (opts.style) pPr.push(`<w:pStyle w:val="${xmlEsc(opts.style)}"/>`);
   if (opts.keepNext) pPr.push('<w:keepNext/>');
+  if (opts.keepLines) pPr.push('<w:keepLines/>');
   if (opts.pageBreakBefore) pPr.push('<w:pageBreakBefore/>');
+  if (opts.widowControl !== false) pPr.push('<w:widowControl/>');
   if (opts.align) pPr.push(`<w:jc w:val="${opts.align}"/>`);
+  if (opts.tabs?.length) {
+    pPr.push(`<w:tabs>${opts.tabs.map(t => `<w:tab w:val="${t.val || 'right'}"${t.leader ? ` w:leader="${t.leader}"` : ''} w:pos="${t.pos}"/>`).join('')}</w:tabs>`);
+  }
   if (opts.spacing) {
     const sp = opts.spacing;
     const attrs = [];
@@ -6672,8 +6687,11 @@ function docxPara(runsXml, opts = {}) {
     if (ind.firstLine != null) attrs.push(`w:firstLine="${ind.firstLine}"`);
     pPr.push(`<w:ind ${attrs.join(' ')}/>`);
   }
-  if (opts.bottomBorder) {
-    pPr.push(`<w:pBdr><w:bottom w:val="single" w:sz="${opts.bottomBorder}" w:space="4" w:color="444444"/></w:pBdr>`);
+  if (opts.shd) pPr.push(`<w:shd w:val="clear" w:color="auto" w:fill="${opts.shd}"/>`);
+  if (opts.borders) {
+    pPr.push(`<w:pBdr>${opts.borders}</w:pBdr>`);
+  } else if (opts.bottomBorder) {
+    pPr.push(`<w:pBdr><w:bottom w:val="single" w:sz="${opts.bottomBorder}" w:space="4" w:color="${opts.borderColor || '333333'}"/></w:pBdr>`);
   }
   const prXml = pPr.length ? `<w:pPr>${pPr.join('')}</w:pPr>` : '';
   return `<w:p>${prXml}${runsXml}</w:p>`;
@@ -6684,38 +6702,92 @@ function docxPageBreak() {
 function docxSectBreak(sectPrXml) {
   return `<w:p><w:pPr>${sectPrXml}</w:pPr></w:p>`;
 }
-function docxTableFromDom(tblEl) {
+function visualLen(str) {
+  let w = 0;
+  for (const ch of String(str || '')) {
+    w += ch.charCodeAt(0) > 0x7f ? 1.85 : 1.0;
+  }
+  return w;
+}
+function isNumericCell(str) {
+  const s = String(str || '').trim();
+  if (!s) return false;
+  return /^[−+\-±~约約]?\d[\d,.\s/%pp\[\]−\-–to]*(?:\s*\([^)]{0,16}\))?$/.test(s);
+}
+function docxTableFromDom(tblEl, fonts) {
   const trs = Array.from(tblEl.querySelectorAll('tr'));
   if (!trs.length) return '';
-  const maxCols = Math.max(1, ...trs.map(tr => tr.querySelectorAll('th,td').length));
+  const matrix = trs.map(tr => Array.from(tr.querySelectorAll('th,td')));
+  const maxCols = Math.max(1, ...matrix.map(r => r.length));
   const totalW = 8788;
-  const colW = Math.floor(totalW / maxCols);
-  const grid = Array.from({length: maxCols}, () => `<w:gridCol w:w="${colW}"/>`).join('');
+  // Content-aware proportional column widths (clamped 10%–52%)
+  const rawW = Array.from({length: maxCols}, (_, c) => {
+    let best = 6;
+    for (let r = 0; r < matrix.length; r++) {
+      const cell = matrix[r][c];
+      if (!cell) continue;
+      const txt = (cell.textContent || '').trim();
+      const score = r === 0 ? Math.min(28, visualLen(txt) * 1.15) : Math.min(46, Math.sqrt(Math.max(1, visualLen(txt))) * 4.8);
+      if (score > best) best = score;
+    }
+    return best;
+  });
+  const minW = Math.round(totalW * (maxCols >= 6 ? 0.08 : 0.11));
+  const maxW = Math.round(totalW * 0.52);
+  let sumRaw = rawW.reduce((a, b) => a + b, 0) || 1;
+  let colWidths = rawW.map(w => Math.min(maxW, Math.max(minW, Math.round(w / sumRaw * totalW))));
+  const diff = totalW - colWidths.reduce((a, b) => a + b, 0);
+  if (diff !== 0) {
+    let widest = 0;
+    for (let i = 1; i < colWidths.length; i++) if (colWidths[i] > colWidths[widest]) widest = i;
+    colWidths[widest] = Math.max(minW, colWidths[widest] + diff);
+  }
+  const colAlign = Array.from({length: maxCols}, (_, c) => {
+    let numCount = 0, total = 0, shortCount = 0;
+    for (let r = 1; r < matrix.length; r++) {
+      const t = (matrix[r][c]?.textContent || '').trim();
+      if (!t || t === '—' || t === '-') continue;
+      total++;
+      if (isNumericCell(t)) numCount++;
+      if (visualLen(t) <= 8) shortCount++;
+    }
+    if (total > 0 && numCount / total >= 0.72) return 'right';
+    if (c === 0 && total > 0 && shortCount / total >= 0.85) return 'center';
+    return 'left';
+  });
+  const cellSz = maxCols <= 3 ? 19 : (maxCols === 4 ? 18 : 17);
+  const grid = colWidths.map(w => `<w:gridCol w:w="${w}"/>`).join('');
   const tblPr = `<w:tblPr>
     <w:tblW w:w="${totalW}" w:type="dxa"/>
     <w:jc w:val="center"/>
+    <w:tblLayout w:type="fixed"/>
     <w:tblBorders>
-      <w:top w:val="single" w:sz="12" w:space="0" w:color="111111"/>
-      <w:bottom w:val="single" w:sz="12" w:space="0" w:color="111111"/>
+      <w:top w:val="single" w:sz="12" w:space="0" w:color="1A1A1A"/>
+      <w:bottom w:val="single" w:sz="12" w:space="0" w:color="1A1A1A"/>
       <w:left w:val="none"/><w:right w:val="none"/><w:insideH w:val="none"/><w:insideV w:val="none"/>
     </w:tblBorders>
-    <w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar>
+    <w:tblCellMar><w:top w:w="70" w:type="dxa"/><w:left w:w="85" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/><w:right w:w="85" w:type="dxa"/></w:tblCellMar>
   </w:tblPr>`;
+  const compactTbl = trs.length <= 8;
   const rowsXml = trs.map((tr, rIdx) => {
     const isHead = rIdx === 0 && (tr.parentElement?.tagName.toLowerCase() === 'thead' || tr.querySelector('th'));
-    const cells = Array.from(tr.querySelectorAll('th,td'));
+    const cells = matrix[rIdx];
+    const keepNextRow = compactTbl ? (rIdx < trs.length - 1) : (rIdx < Math.min(2, trs.length - 1));
     const trPr = `<w:trPr><w:cantSplit/>${isHead ? '<w:tblHeader/>' : ''}</w:trPr>`;
-    const cellsXml = cells.map(cell => {
+    const cellsXml = Array.from({length: maxCols}, (_, cIdx) => {
+      const cell = cells[cIdx];
+      const w = colWidths[cIdx];
       const bdr = isHead
-        ? '<w:tcBorders><w:bottom w:val="single" w:sz="6" w:space="0" w:color="222222"/></w:tcBorders>'
-        : (rIdx === trs.length - 1 ? '' : '<w:tcBorders><w:bottom w:val="single" w:sz="2" w:space="0" w:color="CCCCCC"/></w:tcBorders>');
-      const shade = isHead ? '<w:shd w:val="clear" w:color="auto" w:fill="F4F4EE"/>' : '';
-      const runs = docxInlineFromDom(cell, {sz: 18, bold: Boolean(isHead)});
-      return `<w:tc><w:tcPr><w:tcW w:w="${colW}" w:type="dxa"/>${bdr}${shade}<w:vAlign w:val="center"/></w:tcPr>${docxPara(runs, {align: isHead ? 'center' : 'left', spacing: {before: 20, after: 20, line: 260}})}</w:tc>`;
+        ? '<w:tcBorders><w:bottom w:val="single" w:sz="6" w:space="0" w:color="1A1A1A"/></w:tcBorders>'
+        : (rIdx === trs.length - 1 ? '' : '<w:tcBorders><w:bottom w:val="single" w:sz="2" w:space="0" w:color="DCDCD2"/></w:tcBorders>');
+      const shade = isHead ? '<w:shd w:val="clear" w:color="auto" w:fill="F4F5EF"/>' : (rIdx % 2 === 0 ? '<w:shd w:val="clear" w:color="auto" w:fill="FAFAF6"/>' : '');
+      const runs = cell ? docxInlineFromDom(cell, {sz: cellSz, bold: Boolean(isHead), eastAsia: isHead ? fonts.headEa : fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc}) : '';
+      const align = isHead ? (colAlign[cIdx] === 'right' ? 'right' : 'center') : colAlign[cIdx];
+      return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${bdr}${shade}<w:vAlign w:val="center"/></w:tcPr>${docxPara(runs, {align, keepNext: keepNextRow, widowControl: true, spacing: {before: 18, after: 18, line: 245}})}</w:tc>`;
     }).join('');
     return `<w:tr>${trPr}${cellsXml}</w:tr>`;
   }).join('');
-  return `<w:tbl>${tblPr}<w:tblGrid>${grid}</w:tblGrid>${rowsXml}</w:tbl>${docxPara('', {spacing: {before: 0, after: 120}})}`;
+  return `<w:tbl>${tblPr}<w:tblGrid>${grid}</w:tblGrid>${rowsXml}</w:tbl>${docxPara('', {spacing: {before: 0, after: 80, line: 120}})}`;
 }
 function isMostlyAscii(text) {
   const s = String(text || '').trim();
@@ -6723,10 +6795,412 @@ function isMostlyAscii(text) {
   const ascii = (s.match(/[A-Za-z0-9.,;:()\-/ ]/g) || []).length;
   return ascii / s.length > 0.72;
 }
+function isTableCaption(el, rawText) {
+  const t = String(rawText || '').trim();
+  if (!t || t.length > 88) return false;
+  if (!/^(表\s*[A-Z0-9]+[-−]\d+|Table\s+[A-Z0-9]+[-−]?\d*)/i.test(t)) return false;
+  if (/[。．]$/.test(t)) return false;
+  const onlyBold = el && el.children?.length === 1 && ['STRONG', 'B'].includes(el.children[0].tagName) && el.textContent.trim() === el.children[0].textContent.trim();
+  if (onlyBold) return true;
+  return /^(表\s*[A-Z0-9]+[-−]\d+|Table\s+[A-Z0-9]+[-−]?\d*)[\s　:：]/.test(t) && !/^(表\s*[A-Z0-9]+[-−]\d+)[にはをので、]/.test(t);
+}
+function isFigureCaption(el, rawText) {
+  const t = String(rawText || '').trim();
+  if (!t || t.length > 88) return false;
+  if (!/^(図\s*[A-Z0-9]+[-−]\d+|Fig(?:ure)?\.?\s*[A-Z0-9]+[-−]?\d*)/i.test(t)) return false;
+  if (/[。．]$/.test(t)) return false;
+  const onlyBold = el && el.children?.length === 1 && ['STRONG', 'B'].includes(el.children[0].tagName) && el.textContent.trim() === el.children[0].textContent.trim();
+  if (onlyBold) return true;
+  return /^(図\s*[A-Z0-9]+[-−]\d+|Fig(?:ure)?\.?\s*[A-Z0-9]+[-−]?\d*)[\s　:：]/.test(t) && !/^(図\s*[A-Z0-9]+[-−]\d+)[にはをので、]/.test(t);
+}
+
+/* High-DPI Canvas Academic Diagram Renderer — 100% dynamic from decrypted diagram text */
+function dataUrlToBytes(dataUrl) {
+  const b64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function wrapCanvasText(ctx, text, maxW) {
+  const chars = Array.from(String(text || '').trim());
+  const lines = [];
+  let cur = '';
+  for (const ch of chars) {
+    if (ch === '\n') { lines.push(cur); cur = ''; continue; }
+    const next = cur + ch;
+    if (ctx.measureText(next).width > maxW && cur.length > 0) {
+      lines.push(cur);
+      cur = ch;
+    } else {
+      cur = next;
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines.length ? lines : [''];
+}
+function drawArrowLine(ctx, x1, y1, x2, y2, dashed = false, color = '#2C3126') {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2.2;
+  if (dashed) ctx.setLineDash([8, 6]);
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  const head = 11;
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - head * Math.cos(ang - 0.42), y2 - head * Math.sin(ang - 0.42));
+  ctx.lineTo(x2 - head * Math.cos(ang + 0.42), y2 - head * Math.sin(ang + 0.42));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+function drawBoxNode(ctx, x, y, w, h, lines, opts = {}) {
+  ctx.save();
+  ctx.fillStyle = opts.fill || '#F7F8F3';
+  ctx.strokeStyle = opts.stroke || '#2B3025';
+  ctx.lineWidth = opts.lineWidth || 2;
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeRect(x, y, w, h);
+  if (opts.accentTop) {
+    ctx.fillStyle = opts.accentTop;
+    ctx.fillRect(x, y, w, 5);
+  }
+  ctx.fillStyle = opts.textColor || '#181A15';
+  ctx.font = opts.font || '600 22px "Hiragino Kaku Gothic ProN", "PingFang SC", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const lh = opts.lineHeight || 30;
+  const startY = y + h / 2 - ((lines.length - 1) * lh) / 2 + (opts.accentTop ? 2 : 0);
+  lines.forEach((ln, i) => ctx.fillText(ln, x + w / 2, startY + i * lh));
+  ctx.restore();
+}
+function renderMermaidFlowchartPng(rawText, fonts) {
+  const nodes = new Map();
+  const edges = [];
+  const defRe = /([A-Za-z0-9_]+)\s*\["([^"]+)"\]/g;
+  const edgeRe = /([A-Za-z0-9_]+)(?:\s*\["[^"]+"\])?\s*(-->|-\.\s*"([^"]*)"\s*\.->)\s*([A-Za-z0-9_]+)(?:\s*\["[^"]+"\])?/g;
+  let m;
+  while ((m = defRe.exec(rawText))) {
+    if (!nodes.has(m[1])) nodes.set(m[1], {id: m[1], label: m[2].trim(), depth: 0});
+  }
+  for (const line of rawText.split('\n')) {
+    const clean = line.trim();
+    if (!clean || /^flowchart\b/i.test(clean)) continue;
+    // Support chained A --> B --> C lines
+    const tokens = clean.split(/\s*(-->|-\.\s*"[^"]*"\s*\.->)\s*/);
+    for (let i = 0; i + 2 < tokens.length; i += 2) {
+      const fromTok = tokens[i].trim();
+      const arrow = tokens[i + 1].trim();
+      const toTok = tokens[i + 2].trim();
+      const fromId = (fromTok.match(/^([A-Za-z0-9_]+)/) || [])[1];
+      const toId = (toTok.match(/^([A-Za-z0-9_]+)/) || [])[1];
+      if (!fromId || !toId) continue;
+      if (!nodes.has(fromId)) nodes.set(fromId, {id: fromId, label: fromId, depth: 0});
+      if (!nodes.has(toId)) nodes.set(toId, {id: toId, label: toId, depth: 0});
+      const dashed = arrow.startsWith('-.');
+      const eLabel = dashed ? ((arrow.match(/"([^"]*)"/) || [])[1] || '') : '';
+      edges.push({from: fromId, to: toId, dashed, label: eLabel});
+    }
+  }
+  if (nodes.size < 2 || !edges.length) return null;
+  // Topological layer assignment (longest path depth)
+  for (let pass = 0; pass < nodes.size; pass++) {
+    for (const e of edges) {
+      const u = nodes.get(e.from), v = nodes.get(e.to);
+      if (v.depth < u.depth + 1) v.depth = u.depth + 1;
+    }
+  }
+  const layers = new Map();
+  for (const n of nodes.values()) {
+    if (!layers.has(n.depth)) layers.set(n.depth, []);
+    layers.get(n.depth).push(n);
+  }
+  const layerKeys = [...layers.keys()].sort((a, b) => a - b);
+  const canvas = document.createElement('canvas');
+  const W = 1400;
+  const ctx0 = canvas.getContext('2d');
+  const fontFam = `"${fonts.headEa}", "PingFang SC", sans-serif`;
+  ctx0.font = `600 22px ${fontFam}`;
+  const padX = 56, padY = 42, gapX = 48, gapY = 68;
+  const pos = new Map();
+  let curY = padY;
+  for (const k of layerKeys) {
+    const row = layers.get(k);
+    const maxBoxW = Math.min(540, Math.floor((W - padX * 2 - gapX * (row.length - 1)) / row.length));
+    const measured = row.map(n => {
+      const lines = wrapCanvasText(ctx0, n.label, maxBoxW - 36);
+      const bw = Math.min(maxBoxW, Math.max(240, Math.max(...lines.map(l => ctx0.measureText(l).width)) + 44));
+      const bh = Math.max(66, lines.length * 30 + 30);
+      return {n, lines, bw, bh};
+    });
+    const rowW = measured.reduce((s, x) => s + x.bw, 0) + gapX * (row.length - 1);
+    const rowH = Math.max(...measured.map(x => x.bh));
+    let x = (W - rowW) / 2;
+    for (const item of measured) {
+      pos.set(item.n.id, {x, y: curY + (rowH - item.bh) / 2, w: item.bw, h: item.bh, lines: item.lines});
+      x += item.bw + gapX;
+    }
+    curY += rowH + gapY;
+  }
+  const H = curY - gapY + padY;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, W, H);
+  // Subtle outer frame
+  ctx.strokeStyle = '#DCDED4';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, W - 2, H - 2);
+  // Edges first
+  for (const e of edges) {
+    const a = pos.get(e.from), b = pos.get(e.to);
+    if (!a || !b) continue;
+    const x1 = a.x + a.w / 2, y1 = a.y + a.h;
+    const x2 = b.x + b.w / 2, y2 = b.y;
+    if (e.dashed) {
+      drawArrowLine(ctx, a.x + a.w / 2 + (x2 > x1 ? 18 : -18), y1, x2, y2, true, '#5F6D34');
+    } else {
+      drawArrowLine(ctx, x1, y1, x2, y2, false, '#2B3025');
+    }
+    if (e.label) {
+      ctx.save();
+      ctx.font = `600 17px ${fontFam}`;
+      const lw = ctx.measureText(e.label).width + 18;
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(mx - lw / 2, my - 14, lw, 28);
+      ctx.strokeStyle = '#83963A';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(mx - lw / 2, my - 14, lw, 28);
+      ctx.fillStyle = '#3F4F1C';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(e.label, mx, my);
+      ctx.restore();
+    }
+  }
+  // Nodes on top
+  for (const [id, p] of pos.entries()) {
+    const highlight = nodes.get(id).depth === 0 || /I|II|1|2/.test(id);
+    drawBoxNode(ctx, p.x, p.y, p.w, p.h, p.lines, {
+      fill: highlight ? '#F2F5E9' : '#FAFAF6',
+      stroke: highlight ? '#4A5D23' : '#2E3228',
+      accentTop: highlight ? '#6F8232' : null,
+      font: `600 22px ${fontFam}`,
+    });
+  }
+  return {bytes: dataUrlToBytes(canvas.toDataURL('image/png')), widthPx: W, heightPx: H};
+}
+function renderStepChainPng(rawText, fonts) {
+  const fontFam = `"${fonts.headEa}", "PingFang SC", sans-serif`;
+  const lines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
+  const isVertical = lines.some(l => l === '↓' || l === '▼');
+  const isHorizontal = !isVertical && lines.length === 1 && /──▶|→/.test(lines[0]);
+  if (!isVertical && !isHorizontal) return null;
+  const canvas = document.createElement('canvas');
+  const W = 1400;
+  if (isVertical) {
+    const steps = lines.filter(l => l !== '↓' && l !== '▼');
+    const stepH = 74, gap = 42, padY = 38, boxW = 1040, bx = (W - boxW) / 2;
+    const H = padY * 2 + steps.length * stepH + (steps.length - 1) * gap;
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#DCDED4'; ctx.lineWidth = 2; ctx.strokeRect(1, 1, W - 2, H - 2);
+    steps.forEach((s, i) => {
+      const by = padY + i * (stepH + gap);
+      drawBoxNode(ctx, bx, by, boxW, stepH, [s], {
+        fill: i % 2 === 0 ? '#F3F5EB' : '#FAFAF6',
+        stroke: '#3A4520',
+        accentTop: '#6F8232',
+        font: `600 22px ${fontFam}`,
+      });
+      if (i < steps.length - 1) drawArrowLine(ctx, W / 2, by + stepH, W / 2, by + stepH + gap - 2, false, '#4A5D23');
+    });
+    return {bytes: dataUrlToBytes(canvas.toDataURL('image/png')), widthPx: W, heightPx: H};
+  }
+  // Horizontal chain
+  const steps = lines[0].split(/\s*(?:──▶|→)\s*/).filter(Boolean);
+  const padX = 36, padY = 42, gap = 36;
+  const boxW = Math.floor((W - padX * 2 - gap * (steps.length - 1)) / steps.length);
+  const ctx0 = canvas.getContext('2d');
+  ctx0.font = `600 20px ${fontFam}`;
+  const wrapped = steps.map(s => wrapCanvasText(ctx0, s, boxW - 28));
+  const boxH = Math.max(92, Math.max(...wrapped.map(w => w.length)) * 28 + 34);
+  const H = padY * 2 + boxH;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#DCDED4'; ctx.lineWidth = 2; ctx.strokeRect(1, 1, W - 2, H - 2);
+  wrapped.forEach((wl, i) => {
+    const bx = padX + i * (boxW + gap);
+    drawBoxNode(ctx, bx, padY, boxW, boxH, wl, {
+      fill: '#F3F5EB', stroke: '#3A4520', accentTop: '#6F8232',
+      font: `600 20px ${fontFam}`, lineHeight: 28,
+    });
+    if (i < wrapped.length - 1) drawArrowLine(ctx, bx + boxW, padY + boxH / 2, bx + boxW + gap - 2, padY + boxH / 2, false, '#4A5D23');
+  });
+  return {bytes: dataUrlToBytes(canvas.toDataURL('image/png')), widthPx: W, heightPx: H};
+}
+function renderDualPathArchPng(rawText, fonts) {
+  if (!rawText.includes('┌') || !rawText.includes('┴') || !rawText.includes('┐')) return null;
+  const lines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
+  const topLine = lines[0] || '';
+  const pathHdrLine = lines.find(l => l.includes('【') && l.split('【').length >= 3) || '';
+  const pathDetailLine = lines[lines.indexOf(pathHdrLine) + 1] || '';
+  const normLine = lines.find(l => l.includes('(0–1') || l.includes('onPaper')) || '';
+  const botLine = lines[lines.length - 1] || '';
+  const leftHdr = (pathHdrLine.match(/【[^】]+】/g) || [])[0] || 'Path A';
+  const rightHdr = (pathHdrLine.match(/【[^】]+】/g) || [])[1] || 'Path B';
+  const detParts = pathDetailLine.split(/\s{4,}/).filter(Boolean);
+  const leftDet = detParts[0] || '';
+  const rightDet = detParts[1] || '';
+  const topSteps = topLine.split(/\s*→\s*/).filter(Boolean);
+
+  const fontFam = `"${fonts.headEa}", "PingFang SC", sans-serif`;
+  const W = 1400, H = 560;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#DCDED4'; ctx.lineWidth = 2; ctx.strokeRect(1, 1, W - 2, H - 2);
+
+  // Row 1: Top pipeline
+  const r1y = 34, r1h = 74, gap = 36, padX = 48;
+  const nTop = Math.max(1, topSteps.length);
+  const tw = Math.floor((W - padX * 2 - gap * (nTop - 1)) / nTop);
+  ctx.font = `600 19px ${fontFam}`;
+  topSteps.forEach((st, i) => {
+    const x = padX + i * (tw + gap);
+    drawBoxNode(ctx, x, r1y, tw, r1h, wrapCanvasText(ctx, st, tw - 24), {
+      fill: '#FAFAF6', stroke: '#2E3228', font: `600 19px ${fontFam}`, lineHeight: 25,
+    });
+    if (i < nTop - 1) drawArrowLine(ctx, x + tw, r1y + r1h / 2, x + tw + gap - 2, r1y + r1h / 2, false, '#2E3228');
+  });
+
+  // Split connector
+  const midY1 = r1y + r1h + 26;
+  const lx = 360, rx = W - 360;
+  ctx.strokeStyle = '#4A5D23'; ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(W / 2, r1y + r1h); ctx.lineTo(W / 2, midY1);
+  ctx.moveTo(lx, midY1); ctx.lineTo(rx, midY1);
+  ctx.stroke();
+  drawArrowLine(ctx, lx, midY1, lx, midY1 + 32, false, '#4A5D23');
+  drawArrowLine(ctx, rx, midY1, rx, midY1 + 32, false, '#4A5D23');
+
+  // Row 2: Two symmetric path boxes
+  const r2y = midY1 + 34, r2h = 116, bw = 596;
+  drawBoxNode(ctx, lx - bw / 2, r2y, bw, r2h, [leftHdr, ...wrapCanvasText(ctx, leftDet, bw - 36)], {
+    fill: '#F2F5E9', stroke: '#4A5D23', accentTop: '#6F8232', font: `600 20px ${fontFam}`, lineHeight: 29,
+  });
+  drawBoxNode(ctx, rx - bw / 2, r2y, bw, r2h, [rightHdr, ...wrapCanvasText(ctx, rightDet, bw - 36)], {
+    fill: '#F2F5E9', stroke: '#4A5D23', accentTop: '#6F8232', font: `600 20px ${fontFam}`, lineHeight: 29,
+  });
+
+  // Merge connector
+  const midY2 = r2y + r2h + 26;
+  ctx.strokeStyle = '#4A5D23'; ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(lx, r2y + r2h); ctx.lineTo(lx, midY2);
+  ctx.moveTo(rx, r2y + r2h); ctx.lineTo(rx, midY2);
+  ctx.moveTo(lx, midY2); ctx.lineTo(rx, midY2);
+  ctx.stroke();
+  drawArrowLine(ctx, W / 2, midY2, W / 2, midY2 + 30, false, '#4A5D23');
+
+  // Row 3: Normalized coordinate stream
+  const r3y = midY2 + 32, r3h = 72;
+  drawBoxNode(ctx, 110, r3y, W - 220, r3h, [normLine.replace(/`/g, '')], {
+    fill: '#FAFAF6', stroke: '#2E3228', font: `600 20px ${fontFam}`,
+  });
+  drawArrowLine(ctx, W / 2, r3y + r3h, W / 2, r3y + r3h + 38, false, '#2E3228');
+
+  // Row 4: Unified analysis pipeline
+  const r4y = r3y + r3h + 40, r4h = 72;
+  drawBoxNode(ctx, 110, r4y, W - 220, r4h, [botLine], {
+    fill: '#EAEFE0', stroke: '#4A5D23', accentTop: '#4A5D23', font: `700 21px ${fontFam}`,
+  });
+  return {bytes: dataUrlToBytes(canvas.toDataURL('image/png')), widthPx: W, heightPx: H};
+}
+function renderLayoutSchematicPng(rawText, fonts) {
+  const lines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
+  if (!lines.some(l => l.startsWith('対照') || l.startsWith('对照')) || !lines.some(l => l.startsWith('実験') || l.startsWith('实验'))) return null;
+  const ctrlLine = lines.find(l => l.startsWith('対照') || l.startsWith('对照')) || '';
+  const expLine = lines.find(l => l.startsWith('実験') || l.startsWith('实验')) || '';
+  const footNotes = lines.filter(l => !l.startsWith('版面') && !l.startsWith('対照') && !l.startsWith('对照') && !l.startsWith('実験') && !l.startsWith('实验') && !l.startsWith('F') && !l.startsWith('P') && !l.includes('〔'));
+  const expSub = lines.find(l => l.startsWith('F（') || l.startsWith('F(')) || 'F  |  L, I';
+  const fontFam = `"${fonts.headEa}", "PingFang SC", sans-serif`;
+  const W = 1400, H = 560;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#DCDED4'; ctx.lineWidth = 2; ctx.strokeRect(1, 1, W - 2, H - 2);
+
+  const cardW = 580, cardH = 310, cy = 70, lx = 70, rx = W - 70 - cardW;
+  // Panel titles
+  ctx.fillStyle = '#1D201A'; ctx.font = `700 23px ${fontFam}`; ctx.textAlign = 'center';
+  ctx.fillText(ctrlLine.split(/[：:]/)[0] || 'Control', lx + cardW / 2, 42);
+  ctx.fillText(expLine.split(/[：:]/)[0] || 'Revised', rx + cardW / 2, 42);
+
+  // Control panel wireframe
+  ctx.strokeStyle = '#2E3228'; ctx.lineWidth = 2.5; ctx.strokeRect(lx, cy, cardW, cardH);
+  drawBoxNode(ctx, lx + 16, cy + 16, cardW - 32, 62, ['H'], {fill: '#F2F3EE', stroke: '#444', font: `700 22px ${fontFam}`});
+  drawBoxNode(ctx, lx + 16, cy + 92, 260, 202, ['P'], {fill: '#FAFAF6', stroke: '#444', font: `700 24px ${fontFam}`});
+  drawBoxNode(ctx, lx + 292, cy + 92, 272, 202, ['T'], {fill: '#FAFAF6', stroke: '#444', font: `700 24px ${fontFam}`});
+
+  // Revised panel wireframe
+  ctx.strokeStyle = '#4A5D23'; ctx.lineWidth = 2.5; ctx.strokeRect(rx, cy, cardW, cardH);
+  drawBoxNode(ctx, rx + 16, cy + 16, cardW - 32, 62, ['H'], {fill: '#E9EFE0', stroke: '#4A5D23', accentTop: '#6F8232', font: `700 22px ${fontFam}`});
+  drawBoxNode(ctx, rx + 16, cy + 92, 260, 134, ['P'], {fill: '#FAFAF6', stroke: '#4A5D23', font: `700 24px ${fontFam}`});
+  drawBoxNode(ctx, rx + 36, cy + 178, 120, 36, ['D'], {fill: '#E9EFE0', stroke: '#4A5D23', font: `700 18px ${fontFam}`});
+  drawBoxNode(ctx, rx + 16, cy + 238, 260, 56, ['F'], {fill: '#F2F5E9', stroke: '#4A5D23', font: `700 19px ${fontFam}`});
+  drawBoxNode(ctx, rx + 292, cy + 92, 272, 134, ['T'], {fill: '#FAFAF6', stroke: '#4A5D23', font: `700 24px ${fontFam}`});
+  drawBoxNode(ctx, rx + 292, cy + 238, 272, 56, ['L / I'], {fill: '#F2F5E9', stroke: '#4A5D23', font: `700 19px ${fontFam}`});
+
+  // Footer note box from original text lines
+  const footY = 408;
+  ctx.fillStyle = '#F7F8F3'; ctx.fillRect(70, footY, W - 140, 122);
+  ctx.strokeStyle = '#C9CEC0'; ctx.lineWidth = 1.6; ctx.strokeRect(70, footY, W - 140, 122);
+  ctx.fillStyle = '#2B3025'; ctx.font = `600 19px ${fontFam}`; ctx.textAlign = 'left';
+  footNotes.slice(0, 4).forEach((ln, i) => ctx.fillText(ln, 96, footY + 26 + i * 28));
+  void expSub;
+  return {bytes: dataUrlToBytes(canvas.toDataURL('image/png')), widthPx: W, heightPx: H};
+}
+function renderDiagramPng(rawText, isMermaid, fonts) {
+  if (typeof document === 'undefined' || !document.createElement) return null;
+  try {
+    const clean = String(rawText || '').trim();
+    if (!clean) return null;
+    if (isMermaid || /^flowchart\s+/i.test(clean)) return renderMermaidFlowchartPng(clean, fonts);
+    return renderDualPathArchPng(clean, fonts) || renderLayoutSchematicPng(clean, fonts) || renderStepChainPng(clean, fonts);
+  } catch (_) {
+    return null;
+  }
+}
+function docxDrawingXml(rId, docPrId, widthPx, heightPx, maxWidthEmu = 5486400) {
+  const maxHeightEmu = 5000000;
+  let cx = maxWidthEmu;
+  let cy = Math.round(cx * (heightPx / Math.max(1, widthPx)));
+  if (cy > maxHeightEmu) {
+    cy = maxHeightEmu;
+    cx = Math.round(cy * (widthPx / Math.max(1, heightPx)));
+  }
+  return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${docPrId}" name="Figure ${docPrId}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${docPrId}" name="fig${docPrId}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+}
+
 function buildThesisDocx(langOverride) {
   if (!payload) throw new Error('no payload');
   const lang = langOverride === 'zh' || langOverride === 'ja' ? langOverride : state.thesisLang;
   const isJa = lang === 'ja';
+  const fonts = docxFonts(lang);
   const meta = payload.meta?.[lang] || payload.meta?.ja || {};
   const fullTitle = String(meta.title || 'Thesis');
   const titleParts = fullTitle.split(/\s*[—―]\s*/).filter(Boolean);
@@ -6739,36 +7213,178 @@ function buildThesisDocx(langOverride) {
   const chapters = payload.fullVersions?.byVersion?.[ver]?.[lang] || activeChaptersFor(lang) || [];
   const parser = new DOMParser();
 
-  // ---- Section 1: Title Page (表紙) ----
+  const mediaFiles = [];
+  const imageRels = [];
+  const figEntries = [];
+  const tblEntries = [];
+  let figCounter = 0;
+
+  // ---- Section 1: Official Cover Page (表紙) ----
   const sec1 = [];
-  sec1.push(docxPara('', {spacing: {before: 420, after: 120}}));
-  sec1.push(docxPara(docxRun(meta.affiliation || '', {eastAsia: '游ゴシック', sz: 26, bold: true}), {align: 'center', spacing: {before: 120, after: 360}}));
-  sec1.push(docxPara('', {spacing: {before: 240, after: 160}, bottomBorder: 12}));
-  sec1.push(docxPara(docxRun(mainTitle, {eastAsia: '游明朝', sz: 34, bold: true}), {align: 'center', spacing: {before: 420, after: subTitle ? 140 : 420, line: 420}}));
+  sec1.push(docxPara(docxRun(isJa ? '修 士 論 文' : '硕 士 学 位 论 文', {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 28, bold: true, spacingVal: 120}), {align: 'center', spacing: {before: 520, after: 480}}));
+  sec1.push(docxPara('', {spacing: {before: 120, after: 120}, bottomBorder: 6, borderColor: '2B3025'}));
+  sec1.push(docxPara(docxRun(mainTitle, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 32, bold: true}), {align: 'center', spacing: {before: 520, after: subTitle ? 180 : 520, line: 440}}));
   if (subTitle) {
-    sec1.push(docxPara(docxRun(subTitle, {eastAsia: '游明朝', sz: 25, bold: true}), {align: 'center', spacing: {before: 0, after: 420, line: 360}}));
+    sec1.push(docxPara(docxRun(subTitle, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 24, bold: true}), {align: 'center', spacing: {before: 0, after: 520, line: 360}}));
   }
-  sec1.push(docxPara('', {spacing: {before: 0, after: 1100}, bottomBorder: 12}));
-  const coverLines = isJa ? [
-    `提出日：${today}（草稿 v${revLabel} / 最終提出時に更新）`,
-    '学籍番号：[最終提出時記載]',
-    '専攻・コース：[最終提出時記載]',
-    '指導教員：[最終提出時記載]',
-    `著者：${meta.author || '[最終提出時記載]'}`,
+  sec1.push(docxPara('', {spacing: {before: 0, after: 1120}, bottomBorder: 6, borderColor: '2B3025'}));
+  const affText = String(meta.affiliation || '').replace(/\s*(修士論文|硕士论文)\s*$/, '').trim();
+  const coverRows = isJa ? [
+    ['提出日', `${today}（草稿 v${revLabel} / 最終提出時に更新）`],
+    ['所属', affText || '[最終提出時記載]'],
+    ['専攻・コース', '[最終提出時記載]'],
+    ['学生番号', '[最終提出時記載]'],
+    ['氏名', String(meta.author || '[最終提出時記載]')],
+    ['研究指導教員', '[最終提出時記載]'],
   ] : [
-    `提交日期：${today}（草稿 v${revLabel} / 最终提交前更新）`,
-    '学籍编号：[最终提交时填写]',
-    '专业・方向：[最终提交时填写]',
-    '指导教师：[最终提交时填写]',
-    `作者：${meta.author || '[最终提交时填写]'}`,
+    ['提交日期', `${today}（草稿 v${revLabel} / 最终提交前更新）`],
+    ['所属', affText || '[最终提交时填写]'],
+    ['专业・方向', '[最终提交时填写]'],
+    ['学籍编号', '[最终提交时填写]'],
+    ['姓名', String(meta.author || '[最终提交时填写]')],
+    ['指导教师', '[最终提交时填写]'],
   ];
-  for (const line of coverLines) {
-    sec1.push(docxPara(docxRun(line, {sz: 23}), {align: 'center', spacing: {before: 80, after: 80, line: 340}}));
-  }
-  const a4Margins = '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1701" w:right="1417" w:bottom="1701" w:left="1701" w:header="850" w:footer="850" w:gutter="0"/>';
+  const coverTbl = `<w:tbl><w:tblPr><w:tblW w:w="7000" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="none"/><w:bottom w:val="none"/><w:left w:val="none"/><w:right w:val="none"/><w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="2100"/><w:gridCol w:w="4900"/></w:tblGrid>${coverRows.map(([k, v]) => `<w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc><w:tcPr><w:tcW w:w="2100" w:type="dxa"/></w:tcPr>${docxPara(docxRun(k, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 22, bold: true}), {align: 'left', spacing: {before: 80, after: 80, line: 300}})}</w:tc><w:tc><w:tcPr><w:tcW w:w="4900" w:type="dxa"/></w:tcPr>${docxPara(docxRun(v, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 22}), {align: 'left', spacing: {before: 80, after: 80, line: 300}})}</w:tc></w:tr>`).join('')}</w:tbl>`;
+  sec1.push(coverTbl);
+  const a4Margins = '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1701" w:header="720" w:footer="720" w:gutter="0"/>';
   sec1.push(docxSectBreak(`<w:sectPr><w:type w:val="nextPage"/>${a4Margins}</w:sectPr>`));
 
-  // ---- Section 2: Front Matter (要旨 / Abstract / 目次) ----
+  // ---- Build Section 3 (Body) FIRST so Figure & Table Lists can populate Front Matter ----
+  const sec3 = [];
+  for (let ci = 0; ci < chapters.length; ci++) {
+    const ch = chapters[ci];
+    const isRefCh = ch.id === 'ch99';
+    const doc = parser.parseFromString(`<div>${ch.html || ''}</div>`, 'text/html');
+    const root = doc.body.firstElementChild;
+    let firstH1Seen = false;
+    const walkBlock = el => {
+      if (!el || el.nodeType !== 1) return;
+      const tag = el.tagName.toLowerCase();
+      const cls = typeof el.className === 'string' ? el.className : '';
+      if (tag === 'button' || tag === 'svg' || tag === 'script' || tag === 'style' || /(annot-trigger|inline-notes|rating-bar)/.test(cls)) return;
+      if (tag === 'hr') return;
+      if (tag === 'h1') {
+        const text = (el.textContent || '').trim();
+        if (!text) return;
+        firstH1Seen = true;
+        sec3.push(docxPara(docxRun(text, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 28, bold: true}), {
+          style: 'Heading1',
+          pageBreakBefore: ci > 0,
+        }));
+        return;
+      }
+      if (tag === 'h2') {
+        const text = (el.textContent || '').trim();
+        if (!text) return;
+        sec3.push(docxPara(docxRun(text, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 24, bold: true}), {style: 'Heading2'}));
+        return;
+      }
+      if (tag === 'h3' || tag === 'h4') {
+        const text = (el.textContent || '').trim();
+        if (!text) return;
+        sec3.push(docxPara(docxRun(text, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 21, bold: true}), {style: 'Heading3'}));
+        return;
+      }
+      if (tag === 'pre') {
+        const rawCode = (el.textContent || '').trim();
+        const isMermaid = cls.includes('code-box') && /^flowchart\b/i.test(rawCode);
+        const png = renderDiagramPng(rawCode, isMermaid, fonts);
+        if (png?.bytes?.length) {
+          figCounter++;
+          const fname = `fig${figCounter}.png`;
+          const rId = `rIdFig${figCounter}`;
+          mediaFiles.push({name: `word/media/${fname}`, content: png.bytes});
+          imageRels.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${fname}"/>`);
+          sec3.push(docxPara(docxDrawingXml(rId, figCounter, png.widthPx, png.heightPx), {
+            align: 'center', keepNext: true, keepLines: true, spacing: {before: 160, after: 40, line: 240},
+          }));
+        } else if (rawCode) {
+          sec3.push(docxPara(docxRun(rawCode, {ascii: fonts.monoAc, eastAsia: fonts.monoEa, sz: 16}), {
+            style: 'CodeBlock', keepLines: true, keepNext: true,
+          }));
+        }
+        return;
+      }
+      if (tag === 'table') {
+        sec3.push(docxTableFromDom(el, fonts));
+        return;
+      }
+      if (tag === 'blockquote') {
+        const runs = docxInlineFromDom(el, {sz: 20, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc});
+        if (runs) sec3.push(docxPara(runs, {style: 'Quote'}));
+        return;
+      }
+      if (tag === 'ul' || tag === 'ol') {
+        const ordered = tag === 'ol';
+        let idx = 1;
+        for (const li of el.children) {
+          if (li.tagName.toLowerCase() !== 'li') continue;
+          const liText = (li.textContent || '').trim();
+          const isRefLi = isRefCh && (li.hasAttribute?.('data-reference-definition') || /^\[\d+\]/.test(liText));
+          if (isRefLi) {
+            const runs = docxInlineFromDom(li, {sz: 19, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc});
+            if (runs) sec3.push(docxPara(runs, {style: 'RefItem'}));
+          } else {
+            const prefix = ordered ? `${idx++}. ` : '・';
+            const runs = docxRun(prefix, {sz: 21, eastAsia: fonts.bodyEa, ascii: fonts.bodyAc}) + docxInlineFromDom(li, {sz: 21, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc});
+            sec3.push(docxPara(runs, {ind: {left: 420, hanging: 210}, spacing: {before: 20, after: 40, line: 300}}));
+          }
+        }
+        return;
+      }
+      if (tag === 'p' || (tag !== 'div' && el.matches?.('.para'))) {
+        const pid = el.dataset?.pid || el.closest?.('[data-pid]')?.dataset?.pid;
+        const ov = pid ? getOverrideText(lang, pid) : undefined;
+        if (ov === '') return;
+        const rawText = (ov !== undefined ? ov : (el.textContent || '')).trim();
+        if (!rawText) return;
+        if (/^(\[TODO-|TODO-[A-Z0-9])/i.test(rawText)) {
+          sec3.push(docxPara(docxRun(rawText, {sz: 18, color: '5A5D54', eastAsia: fonts.headEa, ascii: fonts.bodyAc}), {style: 'EditorialNote'}));
+          return;
+        }
+        const runs = ov !== undefined
+          ? docxInlineFromMarkdown(ov, {sz: 21, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc})
+          : docxInlineFromDom(el, {sz: 21, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc});
+        if (!runs) return;
+        if (isTableCaption(el, rawText)) {
+          tblEntries.push(rawText);
+          sec3.push(docxPara(docxRun(rawText, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 19, bold: true}), {style: 'TableCaption', keepNext: true}));
+        } else if (isFigureCaption(el, rawText)) {
+          figEntries.push(rawText);
+          sec3.push(docxPara(docxRun(rawText, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 19, bold: true}), {style: 'FigureCaption'}));
+        } else if (isRefCh && /^\[\d+\]/.test(rawText)) {
+          sec3.push(docxPara(ov !== undefined ? docxInlineFromMarkdown(ov, {sz: 19, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc}) : docxInlineFromDom(el, {sz: 19, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc}), {style: 'RefItem'}));
+        } else {
+          const isKey = /^(キーワード|关键词|Keywords)\s*[:：]/i.test(rawText);
+          sec3.push(docxPara(runs, {style: (isKey || isMostlyAscii(rawText)) ? 'Normal' : 'BodyIndent'}));
+        }
+        return;
+      }
+      if (tag === 'div' && el.dataset?.pid && !el.querySelector('table, ul, ol, blockquote, h1, h2, h3, h4, p, pre, .table-wrap')) {
+        const ov = getOverrideText(lang, el.dataset.pid);
+        if (ov === '') return;
+        const rawText = (ov !== undefined ? ov : (el.textContent || '')).trim();
+        if (!rawText) return;
+        if (/^(\[TODO-|TODO-[A-Z0-9])/i.test(rawText)) {
+          sec3.push(docxPara(docxRun(rawText, {sz: 18, color: '5A5D54', eastAsia: fonts.headEa, ascii: fonts.bodyAc}), {style: 'EditorialNote'}));
+          return;
+        }
+        const runs = ov !== undefined
+          ? docxInlineFromMarkdown(ov, {sz: 21, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc})
+          : docxInlineFromDom(el, {sz: 21, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc});
+        if (runs) sec3.push(docxPara(runs, {style: isMostlyAscii(rawText) ? 'Normal' : 'BodyIndent'}));
+        return;
+      }
+      for (const child of el.children) walkBlock(child);
+    };
+    walkBlock(root);
+    if (!firstH1Seen && ch.title) {
+      sec3.push(docxPara(docxRun(ch.title, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 28, bold: true}), {style: 'Heading1', pageBreakBefore: ci > 0}));
+    }
+  }
+  sec3.push(`<w:sectPr><w:headerReference w:type="default" r:id="rIdHeader1"/><w:footerReference w:type="default" r:id="rIdFooter1"/>${a4Margins}<w:pgNumType w:fmt="decimal" w:start="1"/></w:sectPr>`);
+
+  // ---- Section 2: Front Matter (要旨 / Abstract / 目次 / 図目次 / 表目次) ----
   const sec2 = [];
   const absHtml = payload.abstractsByLang?.[lang]?.html || '';
   if (absHtml) {
@@ -6783,14 +7399,14 @@ function buildThesisDocx(langOverride) {
         const isEngAbs = /^abstract$/i.test(txt);
         if (seenFirstH2 && isEngAbs) sec2.push(docxPageBreak());
         seenFirstH2 = true;
-        sec2.push(docxPara(docxRun(txt, {eastAsia: '游ゴシック', sz: 28, bold: true}), {align: 'center', spacing: {before: 120, after: 320}}));
+        sec2.push(docxPara(docxRun(txt, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 28, bold: true}), {align: 'center', spacing: {before: 120, after: 300}}));
       } else if (tag === 'p') {
         const isKw = /^(キーワード|关键词|Keywords)\s*[:：]/i.test(txt);
         const eng = isMostlyAscii(txt);
-        const runs = docxInlineFromDom(el, {sz: isKw ? 20 : 21});
+        const runs = docxInlineFromDom(el, {sz: isKw ? 20 : 21, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc});
         sec2.push(docxPara(runs, {
           style: (!isKw && !eng) ? 'BodyIndent' : 'Normal',
-          spacing: {before: isKw ? 240 : 0, after: 120, line: 340},
+          spacing: {before: isKw ? 240 : 0, after: 90, line: 310},
           align: isKw ? 'left' : 'both',
         }));
       }
@@ -6798,8 +7414,8 @@ function buildThesisDocx(langOverride) {
     sec2.push(docxPageBreak());
   }
 
-  // Automatic TOC field pre-populated with chapters & H2 headings
-  sec2.push(docxPara(docxRun(isJa ? '目次' : '目录', {eastAsia: '游ゴシック', sz: 28, bold: true}), {align: 'center', spacing: {before: 120, after: 320}}));
+  // Table of Contents (with right-aligned dot-leader tab stops + Word auto TOC field)
+  sec2.push(docxPara(docxRun(isJa ? '目次' : '目录', {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 28, bold: true}), {align: 'center', spacing: {before: 80, after: 220}}));
   const tocLines = [];
   for (const ch of chapters) {
     tocLines.push({level: 1, text: ch.title});
@@ -6808,164 +7424,111 @@ function buildThesisDocx(langOverride) {
     }
   }
   sec2.push('<w:p><w:r><w:fldChar w:fldCharType="begin" w:dirty="true"/></w:r><w:r><w:instrText xml:space="preserve"> TOC \\o "1-3" \\h \\z \\u </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r></w:p>');
+  const tocTabs = [{val: 'right', leader: 'dot', pos: 8788}];
   for (const item of tocLines) {
     const isTop = item.level === 1;
     sec2.push(docxPara(
-      docxRun(item.text, {eastAsia: isTop ? '游ゴシック' : '游明朝', sz: isTop ? 21 : 19, bold: isTop}),
-      {ind: isTop ? {left: 0} : {left: 360}, spacing: {before: isTop ? 120 : 20, after: isTop ? 40 : 20, line: 280}}
+      docxRun(item.text, {eastAsia: isTop ? fonts.headEa : fonts.bodyEa, ascii: fonts.bodyAc, sz: isTop ? 20 : 18, bold: isTop}) +
+      '<w:r><w:tab/></w:r>' +
+      docxRun('—', {sz: 17, color: '888888'}),
+      {tabs: tocTabs, ind: isTop ? {left: 0} : {left: 340}, spacing: {before: isTop ? 80 : 12, after: isTop ? 24 : 12, line: 245}}
     ));
   }
   sec2.push('<w:p><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>');
-  sec2.push(docxSectBreak(`<w:sectPr><w:footerReference w:type="default" r:id="rIdFooter1"/><w:type w:val="nextPage"/>${a4Margins}<w:pgNumType w:fmt="lowerRoman" w:start="1"/></w:sectPr>`));
 
-  // ---- Section 3: Body (ch01–ch08) + References/Appendices (ch99) ----
-  const sec3 = [];
-  for (let ci = 0; ci < chapters.length; ci++) {
-    const ch = chapters[ci];
-    const isRefCh = ch.id === 'ch99';
-    const doc = parser.parseFromString(`<div>${ch.html || ''}</div>`, 'text/html');
-    const root = doc.body.firstElementChild;
-    let firstH1Seen = false;
-    const walkBlock = el => {
-      if (!el || el.nodeType !== 1) return;
-      const tag = el.tagName.toLowerCase();
-      if (tag === 'hr') return;
-      if (tag === 'h1') {
-        const text = (el.textContent || '').trim();
-        if (!text) return;
-        firstH1Seen = true;
-        sec3.push(docxPara(docxRun(text, {eastAsia: '游ゴシック', sz: 28, bold: true}), {
-          style: 'Heading1',
-          pageBreakBefore: ci > 0,
-          spacing: {before: 120, after: 280, line: 340},
-        }));
-        return;
+  if (figEntries.length || tblEntries.length) {
+    sec2.push(docxPageBreak());
+    if (figEntries.length) {
+      sec2.push(docxPara(docxRun(isJa ? '図目次' : '图目录', {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 24, bold: true}), {align: 'left', spacing: {before: 80, after: 140}, bottomBorder: 6, borderColor: '2B3025'}));
+      for (const ft of figEntries) {
+        sec2.push(docxPara(docxRun(ft, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 19}), {spacing: {before: 24, after: 24, line: 260}}));
       }
-      if (tag === 'h2') {
-        const text = (el.textContent || '').trim();
-        if (!text) return;
-        sec3.push(docxPara(docxRun(text, {eastAsia: '游ゴシック', sz: 24, bold: true}), {style: 'Heading2'}));
-        return;
+    }
+    if (tblEntries.length) {
+      sec2.push(docxPara(docxRun(isJa ? '表目次' : '表目录', {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 24, bold: true}), {align: 'left', spacing: {before: figEntries.length ? 260 : 80, after: 140}, bottomBorder: 6, borderColor: '2B3025'}));
+      for (const tt of tblEntries) {
+        sec2.push(docxPara(docxRun(tt, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 19}), {spacing: {before: 20, after: 20, line: 245}}));
       }
-      if (tag === 'h3' || tag === 'h4') {
-        const text = (el.textContent || '').trim();
-        if (!text) return;
-        sec3.push(docxPara(docxRun(text, {eastAsia: '游ゴシック', sz: 21, bold: true}), {style: 'Heading3'}));
-        return;
-      }
-      if (tag === 'table') {
-        sec3.push(docxTableFromDom(el));
-        return;
-      }
-      if (tag === 'blockquote') {
-        const runs = docxInlineFromDom(el, {sz: 20});
-        if (runs) sec3.push(docxPara(runs, {style: 'Quote'}));
-        return;
-      }
-      if (tag === 'ul' || tag === 'ol') {
-        const ordered = tag === 'ol';
-        let idx = 1;
-        for (const li of el.children) {
-          if (li.tagName.toLowerCase() !== 'li') continue;
-          const liText = (li.textContent || '').trim();
-          const isRefLi = isRefCh && (li.hasAttribute?.('data-reference-definition') || /^\[\d+\]/.test(liText));
-          if (isRefLi) {
-            const runs = docxInlineFromDom(li, {sz: 19});
-            if (runs) sec3.push(docxPara(runs, {style: 'RefItem'}));
-          } else {
-            const prefix = ordered ? `${idx++}. ` : '・';
-            const runs = docxRun(prefix, {sz: 21}) + docxInlineFromDom(li, {sz: 21});
-            sec3.push(docxPara(runs, {ind: {left: 420, hanging: 210}, spacing: {before: 20, after: 40, line: 340}}));
-          }
-        }
-        return;
-      }
-      if (tag === 'p' || (tag !== 'div' && el.matches?.('.para'))) {
-        const pid = el.dataset?.pid || el.closest?.('[data-pid]')?.dataset?.pid;
-        const ov = pid ? getOverrideText(lang, pid) : undefined;
-        if (ov === '') return;
-        const rawText = (ov !== undefined ? ov : (el.textContent || '')).trim();
-        if (!rawText) return;
-        const runs = ov !== undefined ? docxInlineFromMarkdown(ov, {sz: 21}) : docxInlineFromDom(el, {sz: 21});
-        if (!runs) return;
-        if (/^表\s*\d+[-−]\d+/.test(rawText) || /^Table\s*\d+/i.test(rawText)) {
-          sec3.push(docxPara(runs, {style: 'Caption', keepNext: true, spacing: {before: 180, after: 60, line: 280}}));
-        } else if (/^図\s*\d+[-−]\d+/.test(rawText) || /^Figure\s*\d+/i.test(rawText)) {
-          sec3.push(docxPara(runs, {style: 'Caption', spacing: {before: 60, after: 180, line: 280}}));
-        } else if (isRefCh && /^\[\d+\]/.test(rawText)) {
-          sec3.push(docxPara(ov !== undefined ? docxInlineFromMarkdown(ov, {sz: 19}) : docxInlineFromDom(el, {sz: 19}), {style: 'RefItem'}));
-        } else {
-          const isKey = /^(キーワード|关键词|Keywords)\s*[:：]/i.test(rawText);
-          sec3.push(docxPara(runs, {style: (isKey || isMostlyAscii(rawText)) ? 'Normal' : 'BodyIndent'}));
-        }
-        return;
-      }
-      if (tag === 'div' && el.dataset?.pid && !el.querySelector('table, ul, ol, blockquote, h1, h2, h3, h4, p, .table-wrap')) {
-        const ov = getOverrideText(lang, el.dataset.pid);
-        if (ov === '') return;
-        const rawText = (ov !== undefined ? ov : (el.textContent || '')).trim();
-        if (!rawText) return;
-        const runs = ov !== undefined ? docxInlineFromMarkdown(ov, {sz: 21}) : docxInlineFromDom(el, {sz: 21});
-        if (runs) sec3.push(docxPara(runs, {style: isMostlyAscii(rawText) ? 'Normal' : 'BodyIndent'}));
-        return;
-      }
-      for (const child of el.children) walkBlock(child);
-    };
-    walkBlock(root);
-    if (!firstH1Seen && ch.title) {
-      sec3.push(docxPara(docxRun(ch.title, {eastAsia: '游ゴシック', sz: 28, bold: true}), {style: 'Heading1', pageBreakBefore: ci > 0}));
     }
   }
-  sec3.push(`<w:sectPr><w:headerReference w:type="default" r:id="rIdHeader1"/><w:footerReference w:type="default" r:id="rIdFooter1"/>${a4Margins}<w:pgNumType w:fmt="decimal" w:start="1"/></w:sectPr>`);
+  sec2.push(docxSectBreak(`<w:sectPr><w:footerReference w:type="default" r:id="rIdFooter1"/><w:type w:val="nextPage"/>${a4Margins}<w:pgNumType w:fmt="lowerRoman" w:start="1"/></w:sectPr>`));
 
   const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:docDefaults>
     <w:rPrDefault><w:rPr>
-      <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="游明朝" w:cs="Times New Roman"/>
-      <w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="en-US" w:eastAsia="ja-JP"/>
+      <w:rFonts w:ascii="${fonts.bodyAc}" w:hAnsi="${fonts.bodyAc}" w:eastAsia="${fonts.bodyEa}" w:cs="${fonts.bodyAc}"/>
+      <w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="en-US" w:eastAsia="${isJa ? 'ja-JP' : 'zh-CN'}"/>
     </w:rPr></w:rPrDefault>
-    <w:pPrDefault><w:pPr><w:spacing w:after="100" w:line="360" w:lineRule="auto"/></w:pPr></w:pPrDefault>
+    <w:pPrDefault><w:pPr>
+      <w:kinsoku/><w:overflowPunct/><w:autoSpaceDE/><w:autoSpaceDN/><w:widowControl/>
+      <w:spacing w:after="40" w:line="310" w:lineRule="auto"/>
+    </w:pPr></w:pPrDefault>
   </w:docDefaults>
   <w:style w:type="paragraph" w:default="1" w:styleId="Normal">
     <w:name w:val="Normal"/>
-    <w:pPr><w:jc w:val="both"/><w:spacing w:after="80" w:line="360" w:lineRule="auto"/></w:pPr>
+    <w:pPr><w:jc w:val="both"/><w:kinsoku/><w:overflowPunct/><w:autoSpaceDE/><w:autoSpaceDN/><w:widowControl/><w:spacing w:after="40" w:line="310" w:lineRule="auto"/></w:pPr>
   </w:style>
   <w:style w:type="paragraph" w:styleId="BodyIndent">
     <w:name w:val="BodyIndent"/><w:basedOn w:val="Normal"/>
-    <w:pPr><w:ind w:firstLineChars="100"/></w:pPr>
+    <w:pPr><w:ind w:firstLineChars="100"/><w:spacing w:after="40" w:line="310" w:lineRule="auto"/></w:pPr>
   </w:style>
   <w:style w:type="paragraph" w:styleId="Heading1">
     <w:name w:val="heading 1"/><w:basedOn w:val="Normal"/>
-    <w:pPr><w:keepNext/><w:outlineLvl w:val="0"/><w:jc w:val="left"/><w:spacing w:before="120" w:after="240" w:line="320" w:lineRule="auto"/></w:pPr>
-    <w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="游ゴシック" w:cs="Times New Roman"/><w:b/><w:bCs/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr>
+    <w:pPr><w:keepNext/><w:outlineLvl w:val="0"/><w:jc w:val="left"/><w:pBdr><w:bottom w:val="single" w:sz="8" w:space="6" w:color="2B3025"/></w:pBdr><w:spacing w:before="120" w:after="240" w:line="320" w:lineRule="auto"/></w:pPr>
+    <w:rPr><w:rFonts w:ascii="${fonts.bodyAc}" w:hAnsi="${fonts.bodyAc}" w:eastAsia="${fonts.headEa}" w:cs="${fonts.bodyAc}"/><w:b/><w:bCs/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr>
   </w:style>
   <w:style w:type="paragraph" w:styleId="Heading2">
     <w:name w:val="heading 2"/><w:basedOn w:val="Normal"/>
-    <w:pPr><w:keepNext/><w:outlineLvl w:val="1"/><w:jc w:val="left"/><w:spacing w:before="240" w:after="100" w:line="300" w:lineRule="auto"/></w:pPr>
-    <w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="游ゴシック" w:cs="Times New Roman"/><w:b/><w:bCs/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr>
+    <w:pPr><w:keepNext/><w:outlineLvl w:val="1"/><w:jc w:val="left"/><w:spacing w:before="220" w:after="90" w:line="290" w:lineRule="auto"/></w:pPr>
+    <w:rPr><w:rFonts w:ascii="${fonts.bodyAc}" w:hAnsi="${fonts.bodyAc}" w:eastAsia="${fonts.headEa}" w:cs="${fonts.bodyAc}"/><w:b/><w:bCs/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr>
   </w:style>
   <w:style w:type="paragraph" w:styleId="Heading3">
     <w:name w:val="heading 3"/><w:basedOn w:val="Normal"/>
-    <w:pPr><w:keepNext/><w:outlineLvl w:val="2"/><w:jc w:val="left"/><w:spacing w:before="160" w:after="60" w:line="300" w:lineRule="auto"/></w:pPr>
-    <w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="游ゴシック" w:cs="Times New Roman"/><w:b/><w:bCs/><w:sz w:val="21"/><w:szCs w:val="21"/></w:rPr>
+    <w:pPr><w:keepNext/><w:outlineLvl w:val="2"/><w:jc w:val="left"/><w:spacing w:before="150" w:after="50" w:line="280" w:lineRule="auto"/></w:pPr>
+    <w:rPr><w:rFonts w:ascii="${fonts.bodyAc}" w:hAnsi="${fonts.bodyAc}" w:eastAsia="${fonts.headEa}" w:cs="${fonts.bodyAc}"/><w:b/><w:bCs/><w:sz w:val="21"/><w:szCs w:val="21"/></w:rPr>
   </w:style>
-  <w:style w:type="paragraph" w:styleId="Caption">
-    <w:name w:val="Caption"/><w:basedOn w:val="Normal"/>
-    <w:pPr><w:jc w:val="center"/><w:spacing w:before="120" w:after="80" w:line="280" w:lineRule="auto"/></w:pPr>
-    <w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="游ゴシック" w:cs="Times New Roman"/><w:b/><w:sz w:val="19"/><w:szCs w:val="19"/></w:rPr>
+  <w:style w:type="paragraph" w:styleId="TableCaption">
+    <w:name w:val="TableCaption"/><w:basedOn w:val="Normal"/>
+    <w:pPr><w:keepNext/><w:jc w:val="center"/><w:spacing w:before="180" w:after="60" w:line="260" w:lineRule="auto"/></w:pPr>
+    <w:rPr><w:rFonts w:ascii="${fonts.bodyAc}" w:hAnsi="${fonts.bodyAc}" w:eastAsia="${fonts.headEa}" w:cs="${fonts.bodyAc}"/><w:b/><w:sz w:val="19"/><w:szCs w:val="19"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="FigureCaption">
+    <w:name w:val="FigureCaption"/><w:basedOn w:val="Normal"/>
+    <w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="180" w:line="260" w:lineRule="auto"/></w:pPr>
+    <w:rPr><w:rFonts w:ascii="${fonts.bodyAc}" w:hAnsi="${fonts.bodyAc}" w:eastAsia="${fonts.headEa}" w:cs="${fonts.bodyAc}"/><w:b/><w:sz w:val="19"/><w:szCs w:val="19"/></w:rPr>
   </w:style>
   <w:style w:type="paragraph" w:styleId="RefItem">
     <w:name w:val="RefItem"/><w:basedOn w:val="Normal"/>
-    <w:pPr><w:jc w:val="left"/><w:ind w:left="480" w:hanging="480"/><w:spacing w:after="60" w:line="300" w:lineRule="auto"/></w:pPr>
+    <w:pPr><w:jc w:val="left"/><w:ind w:left="480" w:hanging="480"/><w:spacing w:after="50" w:line="270" w:lineRule="auto"/></w:pPr>
     <w:rPr><w:sz w:val="19"/><w:szCs w:val="19"/></w:rPr>
   </w:style>
   <w:style w:type="paragraph" w:styleId="Quote">
     <w:name w:val="Quote"/><w:basedOn w:val="Normal"/>
-    <w:pPr><w:ind w:left="480" w:right="240"/><w:pBdr><w:left w:val="single" w:sz="12" w:space="8" w:color="888888"/></w:pBdr><w:spacing w:before="80" w:after="80" w:line="320" w:lineRule="auto"/></w:pPr>
+    <w:pPr><w:ind w:left="440" w:right="240"/><w:pBdr><w:left w:val="single" w:sz="12" w:space="8" w:color="888888"/></w:pBdr><w:spacing w:before="70" w:after="70" w:line="290" w:lineRule="auto"/></w:pPr>
     <w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/><w:color w:val="333333"/></w:rPr>
   </w:style>
+  <w:style w:type="paragraph" w:styleId="EditorialNote">
+    <w:name w:val="EditorialNote"/><w:basedOn w:val="Normal"/>
+    <w:pPr><w:jc w:val="left"/><w:shd w:val="clear" w:color="auto" w:fill="FAF9F4"/><w:ind w:left="180" w:right="120"/><w:pBdr><w:left w:val="single" w:sz="10" w:space="8" w:color="B8B8AA"/></w:pBdr><w:spacing w:before="50" w:after="50" w:line="250" w:lineRule="auto"/></w:pPr>
+    <w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/><w:color w:val="5A5D54"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="CodeBlock">
+    <w:name w:val="CodeBlock"/><w:basedOn w:val="Normal"/>
+    <w:pPr><w:jc w:val="left"/><w:shd w:val="clear" w:color="auto" w:fill="F6F7F2"/><w:pBdr><w:top w:val="single" w:sz="4" w:space="4" w:color="CCCCCC"/><w:bottom w:val="single" w:sz="4" w:space="4" w:color="CCCCCC"/><w:left w:val="single" w:sz="4" w:space="6" w:color="CCCCCC"/><w:right w:val="single" w:sz="4" w:space="6" w:color="CCCCCC"/></w:pBdr><w:spacing w:before="80" w:after="60" w:line="230" w:lineRule="auto"/></w:pPr>
+    <w:rPr><w:rFonts w:ascii="${fonts.monoAc}" w:hAnsi="${fonts.monoAc}" w:eastAsia="${fonts.monoEa}"/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr>
+  </w:style>
 </w:styles>`;
+
+  const fontTableXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:fonts xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:font w:name="Hiragino Mincho ProN"><w:altName w:val="Yu Mincho"/><w:charset w:val="80"/><w:family w:val="roman"/><w:pitch w:val="variable"/></w:font>
+  <w:font w:name="Hiragino Kaku Gothic ProN"><w:altName w:val="Yu Gothic"/><w:charset w:val="80"/><w:family w:val="swiss"/><w:pitch w:val="variable"/></w:font>
+  <w:font w:name="Songti SC"><w:altName w:val="SimSun"/><w:charset w:val="86"/><w:family w:val="roman"/><w:pitch w:val="variable"/></w:font>
+  <w:font w:name="PingFang SC"><w:altName w:val="Microsoft YaHei"/><w:charset w:val="86"/><w:family w:val="swiss"/><w:pitch w:val="variable"/></w:font>
+  <w:font w:name="Times New Roman"><w:charset w:val="00"/><w:family w:val="roman"/><w:pitch w:val="variable"/></w:font>
+  <w:font w:name="Menlo"><w:altName w:val="Consolas"/><w:charset w:val="00"/><w:family w:val="modern"/><w:pitch w:val="fixed"/></w:font>
+</w:fonts>`;
 
   const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
@@ -6974,17 +7537,17 @@ function buildThesisDocx(langOverride) {
 
   const headerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-  ${docxPara(docxRun(fullTitle, {sz: 17, color: '666666'}), {align: 'right', spacing: {before: 0, after: 40}, bottomBorder: 4})}
+  ${docxPara(docxRun(fullTitle, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 16, color: '666666'}), {align: 'right', spacing: {before: 0, after: 40, line: 220}, bottomBorder: 4, borderColor: 'AAAAAA'})}
 </w:hdr>`;
 
   const footerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:p><w:pPr><w:jc w:val="center"/></w:pPr>
-    <w:r><w:rPr><w:sz w:val="19"/><w:color w:val="444444"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r>
-    <w:r><w:rPr><w:sz w:val="19"/><w:color w:val="444444"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>
-    <w:r><w:rPr><w:sz w:val="19"/><w:color w:val="444444"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r>
-    <w:r><w:rPr><w:sz w:val="19"/><w:color w:val="444444"/></w:rPr><w:t>1</w:t></w:r>
-    <w:r><w:rPr><w:sz w:val="19"/><w:color w:val="444444"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>
+    <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="18"/><w:color w:val="444444"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r>
+    <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="18"/><w:color w:val="444444"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>
+    <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="18"/><w:color w:val="444444"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r>
+    <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="18"/><w:color w:val="444444"/></w:rPr><w:t>1</w:t></w:r>
+    <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="18"/><w:color w:val="444444"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>
   </w:p>
 </w:ftr>`;
 
@@ -6997,8 +7560,10 @@ function buildThesisDocx(langOverride) {
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
   <Default Extension="xml" ContentType="application/xml"/>
+  <Default Extension="png" ContentType="image/png"/>
   <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
   <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+  <Override PartName="/word/fontTable.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml"/>
   <Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>
   <Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>
   <Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>
@@ -7014,9 +7579,11 @@ function buildThesisDocx(langOverride) {
   const docRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+  <Relationship Id="rIdFontTable" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/fontTable" Target="fontTable.xml"/>
   <Relationship Id="rIdSettings" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>
   <Relationship Id="rIdHeader1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>
   <Relationship Id="rIdFooter1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>
+  ${imageRels.join('\n  ')}
 </Relationships>`;
 
   const coreXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -7033,10 +7600,12 @@ function buildThesisDocx(langOverride) {
       {name: 'docProps/core.xml', content: coreXml},
       {name: 'word/document.xml', content: docXml},
       {name: 'word/styles.xml', content: stylesXml},
+      {name: 'word/fontTable.xml', content: fontTableXml},
       {name: 'word/settings.xml', content: settingsXml},
       {name: 'word/header1.xml', content: headerXml},
       {name: 'word/footer1.xml', content: footerXml},
       {name: 'word/_rels/document.xml.rels', content: docRelsXml},
+      ...mediaFiles,
     ]),
     filename: `MasterThesis_${lang}_v${revLabel.replace(/[^A-Za-z0-9._-]/g, '_')}.docx`,
   };
