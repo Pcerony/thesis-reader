@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f7f7f1">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ns4lzMtJMg3RpH+7+FGJGgiq7885rNeCVKNojSDmW/o='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-CklOkRVXvZhu0YD1DPrK6aOvgmvh5OxqOr7V8Kj40Hw='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -6741,14 +6741,14 @@ function buildThesisDocx(langOverride) {
 
   // ---- Section 1: Title Page (表紙) ----
   const sec1 = [];
-  sec1.push(docxPara('', {spacing: {before: 1000, after: 200}}));
-  sec1.push(docxPara(docxRun(meta.affiliation || '', {eastAsia: '游ゴシック', sz: 26, bold: true}), {align: 'center', spacing: {before: 200, after: 600}}));
-  sec1.push(docxPara('', {spacing: {before: 400, after: 200}, bottomBorder: 12}));
-  sec1.push(docxPara(docxRun(mainTitle, {eastAsia: '游明朝', sz: 36, bold: true}), {align: 'center', spacing: {before: 520, after: subTitle ? 180 : 520, line: 440}}));
+  sec1.push(docxPara('', {spacing: {before: 420, after: 120}}));
+  sec1.push(docxPara(docxRun(meta.affiliation || '', {eastAsia: '游ゴシック', sz: 26, bold: true}), {align: 'center', spacing: {before: 120, after: 360}}));
+  sec1.push(docxPara('', {spacing: {before: 240, after: 160}, bottomBorder: 12}));
+  sec1.push(docxPara(docxRun(mainTitle, {eastAsia: '游明朝', sz: 34, bold: true}), {align: 'center', spacing: {before: 420, after: subTitle ? 140 : 420, line: 420}}));
   if (subTitle) {
-    sec1.push(docxPara(docxRun(subTitle, {eastAsia: '游明朝', sz: 26, bold: true}), {align: 'center', spacing: {before: 0, after: 520, line: 380}}));
+    sec1.push(docxPara(docxRun(subTitle, {eastAsia: '游明朝', sz: 25, bold: true}), {align: 'center', spacing: {before: 0, after: 420, line: 360}}));
   }
-  sec1.push(docxPara('', {spacing: {before: 0, after: 2200}, bottomBorder: 12}));
+  sec1.push(docxPara('', {spacing: {before: 0, after: 1100}, bottomBorder: 12}));
   const coverLines = isJa ? [
     `提出日：${today}（草稿 v${revLabel} / 最終提出時に更新）`,
     '学籍番号：[最終提出時記載]',
