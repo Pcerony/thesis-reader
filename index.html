@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f7f7f1">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-yuQZFWh+TbsQK1xbGeX0u5KRrStyQ2FWWYXJXHQkOmU='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-4y4WUrY3SrCJcXBPy7zXHmdUPGrTxfFFyBq9sqSwCvo='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -3947,7 +3947,10 @@ function renderDrawer() {
   const dataSec = element('div', undefined, 'drawer-sec');
   dataSec.append(element('div', isJa ? '保存・キャッシュ' : '备份与缓存', 'drawer-label'));
   const dataRow = element('div', undefined, 'seg');
+  const wordDrawerBtn = button(isJa ? '↓ Word (.docx)' : '↓ 导出 Word (.docx)', () => exportWordDocx(), 'btn sm primary');
+  wordDrawerBtn.id = 'drawerExportWordBtn';
   dataRow.append(
+    wordDrawerBtn,
     button(isJa ? 'Markdown 保存' : '导出 Markdown', () => downloadFile(exportMarkdown(), 'review-memos.md', 'text/markdown;charset=utf-8'), 'btn sm'),
     button(isJa ? 'JSON 保存' : '导出存档 (.json)', () => downloadFile(exportArchiveJson(), 'thesis-archive.json', 'application/json;charset=utf-8'), 'btn sm')
   );
@@ -5218,6 +5221,10 @@ function buildFullPaper(lang, readingByChapter) {
     aiBtn.setAttribute('aria-pressed', String(aiOpen));
     topBar.append(aiBtn);
   }
+  const wordBtn = button(revText('↓ Word (.docx)', '↓ Word (.docx)'), () => exportWordDocx(lang), 'btn sm');
+  wordBtn.id = 'fullWordBtn';
+  wordBtn.title = revText('导出符合学术规范的 Word 文稿 (.docx)', '論文提出形式の Word (.docx) を出力');
+  topBar.append(wordBtn);
   if (showVerDiff) {
     const vCtrls = element('div', undefined, 'fm-controls');
     const uni = uniformFullVer();
@@ -6493,6 +6500,539 @@ function jumpToPid(pid) {
   const passage = $(pid);
   jump(passage || $('versionPanel'));
   if (!passage) announce('この箇所は見つかりません');
+}
+
+/* Pure-JS OOXML (.docx) exporter — offline-capable, zero external deps */
+const DOCX_CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    t[i] = c >>> 0;
+  }
+  return t;
+})();
+function docxCrc32(bytes) {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = DOCX_CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+function makeDocxZip(entries) {
+  const enc = new TextEncoder();
+  const parts = [];
+  const central = [];
+  let offset = 0;
+  const dosDate = ((2026 - 1980) << 9) | (12 << 5) | 24;
+  const dosTime = (11 << 11);
+  for (const entry of entries) {
+    const nameBytes = enc.encode(entry.name);
+    const dataBytes = typeof entry.content === 'string' ? enc.encode(entry.content) : entry.content;
+    const crc = docxCrc32(dataBytes);
+    const lfh = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(lfh.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint16(10, dosTime, true);
+    lv.setUint16(12, dosDate, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, dataBytes.length, true);
+    lv.setUint32(22, dataBytes.length, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    lfh.set(nameBytes, 30);
+    parts.push(lfh, dataBytes);
+
+    const cdh = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(cdh.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, dosTime, true);
+    cv.setUint16(14, dosDate, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, dataBytes.length, true);
+    cv.setUint32(24, dataBytes.length, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    cdh.set(nameBytes, 46);
+    central.push(cdh);
+    offset += lfh.length + dataBytes.length;
+  }
+  let cdSize = 0;
+  for (const c of central) cdSize += c.length;
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, entries.length, true);
+  ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, cdSize, true);
+  ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+  const total = offset + cdSize + eocd.length;
+  const out = new Uint8Array(total);
+  let pos = 0;
+  for (const p of parts) { out.set(p, pos); pos += p.length; }
+  for (const c of central) { out.set(c, pos); pos += c.length; }
+  out.set(eocd, pos);
+  return out;
+}
+function xmlEsc(str) {
+  return String(str ?? '')
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+function docxRun(text, opts = {}) {
+  if (!text) return '';
+  const rPr = [];
+  if (opts.eastAsia || opts.ascii) {
+    const ea = xmlEsc(opts.eastAsia || '游明朝');
+    const ac = xmlEsc(opts.ascii || 'Times New Roman');
+    rPr.push(`<w:rFonts w:ascii="${ac}" w:hAnsi="${ac}" w:eastAsia="${ea}" w:cs="${ac}"/>`);
+  }
+  if (opts.bold) rPr.push('<w:b/><w:bCs/>');
+  if (opts.italic) rPr.push('<w:i/><w:iCs/>');
+  if (opts.sz) rPr.push(`<w:sz w:val="${opts.sz}"/><w:szCs w:val="${opts.sz}"/>`);
+  if (opts.color) rPr.push(`<w:color w:val="${opts.color}"/>`);
+  const prXml = rPr.length ? `<w:rPr>${rPr.join('')}</w:rPr>` : '';
+  const parts = String(text).split('\n');
+  return parts.map((seg, i) => {
+    const br = i > 0 ? '<w:br/>' : '';
+    const t = seg ? `<w:t xml:space="preserve">${xmlEsc(seg)}</w:t>` : '';
+    return `<w:r>${prXml}${br}${t}</w:r>`;
+  }).join('');
+}
+function docxInlineFromMarkdown(md, baseOpts = {}) {
+  const src = String(md || '');
+  const re = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*)/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(src))) {
+    if (m.index > last) out += docxRun(src.slice(last, m.index), baseOpts);
+    const tok = m[0];
+    if (tok.startsWith('**')) out += docxRun(tok.slice(2, -2), {...baseOpts, bold: true});
+    else if (tok.startsWith('`')) out += docxRun(tok.slice(1, -1), {...baseOpts, ascii: 'Consolas', eastAsia: '游ゴシック', sz: baseOpts.sz ? Math.max(16, baseOpts.sz - 2) : 19});
+    else out += docxRun(tok.slice(1, -1), {...baseOpts, italic: true});
+    last = re.lastIndex;
+  }
+  if (last < src.length) out += docxRun(src.slice(last), baseOpts);
+  return out;
+}
+function docxInlineFromDom(node, opts = {}) {
+  if (!node) return '';
+  if (node.nodeType === 3) return docxRun(node.nodeValue || '', opts);
+  if (node.nodeType !== 1) return '';
+  const tag = node.tagName.toLowerCase();
+  if (tag === 'button' || tag === 'svg' || tag === 'script' || tag === 'style') return '';
+  const cls = node.className || '';
+  if (typeof cls === 'string' && /(rating-|annot-ctrl|inline-note|bracket-)/.test(cls)) return '';
+  if (tag === 'br') return '<w:r><w:br/></w:r>';
+  const next = {...opts};
+  if (tag === 'strong' || tag === 'b') next.bold = true;
+  if (tag === 'em' || tag === 'i') next.italic = true;
+  if (tag === 'code') { next.ascii = 'Consolas'; next.eastAsia = '游ゴシック'; next.sz = opts.sz ? Math.max(16, opts.sz - 2) : 19; }
+  let out = '';
+  for (const child of node.childNodes || []) out += docxInlineFromDom(child, next);
+  return out;
+}
+function docxPara(runsXml, opts = {}) {
+  const pPr = [];
+  if (opts.style) pPr.push(`<w:pStyle w:val="${xmlEsc(opts.style)}"/>`);
+  if (opts.keepNext) pPr.push('<w:keepNext/>');
+  if (opts.pageBreakBefore) pPr.push('<w:pageBreakBefore/>');
+  if (opts.align) pPr.push(`<w:jc w:val="${opts.align}"/>`);
+  if (opts.spacing) {
+    const sp = opts.spacing;
+    const attrs = [];
+    if (sp.before != null) attrs.push(`w:before="${sp.before}"`);
+    if (sp.after != null) attrs.push(`w:after="${sp.after}"`);
+    if (sp.line != null) attrs.push(`w:line="${sp.line}" w:lineRule="auto"`);
+    pPr.push(`<w:spacing ${attrs.join(' ')}/>`);
+  }
+  if (opts.ind) {
+    const ind = opts.ind;
+    const attrs = [];
+    if (ind.left != null) attrs.push(`w:left="${ind.left}"`);
+    if (ind.right != null) attrs.push(`w:right="${ind.right}"`);
+    if (ind.hanging != null) attrs.push(`w:hanging="${ind.hanging}"`);
+    if (ind.firstLineChars != null) attrs.push(`w:firstLineChars="${ind.firstLineChars}"`);
+    if (ind.firstLine != null) attrs.push(`w:firstLine="${ind.firstLine}"`);
+    pPr.push(`<w:ind ${attrs.join(' ')}/>`);
+  }
+  if (opts.bottomBorder) {
+    pPr.push(`<w:pBdr><w:bottom w:val="single" w:sz="${opts.bottomBorder}" w:space="4" w:color="444444"/></w:pBdr>`);
+  }
+  const prXml = pPr.length ? `<w:pPr>${pPr.join('')}</w:pPr>` : '';
+  return `<w:p>${prXml}${runsXml}</w:p>`;
+}
+function docxPageBreak() {
+  return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+}
+function docxSectBreak(sectPrXml) {
+  return `<w:p><w:pPr>${sectPrXml}</w:pPr></w:p>`;
+}
+function docxTableFromDom(tblEl) {
+  const trs = Array.from(tblEl.querySelectorAll('tr'));
+  if (!trs.length) return '';
+  const maxCols = Math.max(1, ...trs.map(tr => tr.querySelectorAll('th,td').length));
+  const totalW = 8788;
+  const colW = Math.floor(totalW / maxCols);
+  const grid = Array.from({length: maxCols}, () => `<w:gridCol w:w="${colW}"/>`).join('');
+  const tblPr = `<w:tblPr>
+    <w:tblW w:w="${totalW}" w:type="dxa"/>
+    <w:jc w:val="center"/>
+    <w:tblBorders>
+      <w:top w:val="single" w:sz="12" w:space="0" w:color="111111"/>
+      <w:bottom w:val="single" w:sz="12" w:space="0" w:color="111111"/>
+      <w:left w:val="none"/><w:right w:val="none"/><w:insideH w:val="none"/><w:insideV w:val="none"/>
+    </w:tblBorders>
+    <w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar>
+  </w:tblPr>`;
+  const rowsXml = trs.map((tr, rIdx) => {
+    const isHead = rIdx === 0 && (tr.parentElement?.tagName.toLowerCase() === 'thead' || tr.querySelector('th'));
+    const cells = Array.from(tr.querySelectorAll('th,td'));
+    const trPr = `<w:trPr><w:cantSplit/>${isHead ? '<w:tblHeader/>' : ''}</w:trPr>`;
+    const cellsXml = cells.map(cell => {
+      const bdr = isHead
+        ? '<w:tcBorders><w:bottom w:val="single" w:sz="6" w:space="0" w:color="222222"/></w:tcBorders>'
+        : (rIdx === trs.length - 1 ? '' : '<w:tcBorders><w:bottom w:val="single" w:sz="2" w:space="0" w:color="CCCCCC"/></w:tcBorders>');
+      const shade = isHead ? '<w:shd w:val="clear" w:color="auto" w:fill="F4F4EE"/>' : '';
+      const runs = docxInlineFromDom(cell, {sz: 18, bold: Boolean(isHead)});
+      return `<w:tc><w:tcPr><w:tcW w:w="${colW}" w:type="dxa"/>${bdr}${shade}<w:vAlign w:val="center"/></w:tcPr>${docxPara(runs, {align: isHead ? 'center' : 'left', spacing: {before: 20, after: 20, line: 260}})}</w:tc>`;
+    }).join('');
+    return `<w:tr>${trPr}${cellsXml}</w:tr>`;
+  }).join('');
+  return `<w:tbl>${tblPr}<w:tblGrid>${grid}</w:tblGrid>${rowsXml}</w:tbl>${docxPara('', {spacing: {before: 0, after: 120}})}`;
+}
+function isMostlyAscii(text) {
+  const s = String(text || '').trim();
+  if (!s) return false;
+  const ascii = (s.match(/[A-Za-z0-9.,;:()\-/ ]/g) || []).length;
+  return ascii / s.length > 0.72;
+}
+function buildThesisDocx(langOverride) {
+  if (!payload) throw new Error('no payload');
+  const lang = langOverride === 'zh' || langOverride === 'ja' ? langOverride : state.thesisLang;
+  const isJa = lang === 'ja';
+  const meta = payload.meta?.[lang] || payload.meta?.ja || {};
+  const fullTitle = String(meta.title || 'Thesis');
+  const titleParts = fullTitle.split(/\s*[—―]\s*/).filter(Boolean);
+  const mainTitle = titleParts[0] || fullTitle;
+  const subTitle = titleParts.length > 1 ? '—' + titleParts.slice(1).join('—') + (fullTitle.trim().endsWith('—') ? '—' : '') : '';
+  const revLabel = (typeof revHead?.versionLabel === 'string' && revHead.versionLabel) || payload.versionInfo?.label || '2.0';
+  const today = new Date().toISOString().slice(0, 10);
+  const availFull = availableFullVersions();
+  const ver = availFull.includes('v2') ? 'v2' : availFull[0];
+  const chapters = payload.fullVersions?.byVersion?.[ver]?.[lang] || activeChaptersFor(lang) || [];
+  const parser = new DOMParser();
+
+  // ---- Section 1: Title Page (表紙) ----
+  const sec1 = [];
+  sec1.push(docxPara('', {spacing: {before: 1000, after: 200}}));
+  sec1.push(docxPara(docxRun(meta.affiliation || '', {eastAsia: '游ゴシック', sz: 26, bold: true}), {align: 'center', spacing: {before: 200, after: 600}}));
+  sec1.push(docxPara('', {spacing: {before: 400, after: 200}, bottomBorder: 12}));
+  sec1.push(docxPara(docxRun(mainTitle, {eastAsia: '游明朝', sz: 36, bold: true}), {align: 'center', spacing: {before: 520, after: subTitle ? 180 : 520, line: 440}}));
+  if (subTitle) {
+    sec1.push(docxPara(docxRun(subTitle, {eastAsia: '游明朝', sz: 26, bold: true}), {align: 'center', spacing: {before: 0, after: 520, line: 380}}));
+  }
+  sec1.push(docxPara('', {spacing: {before: 0, after: 2200}, bottomBorder: 12}));
+  const coverLines = isJa ? [
+    `提出日：${today}（草稿 v${revLabel} / 最終提出時に更新）`,
+    '学籍番号：[最終提出時記載]',
+    '専攻・コース：[最終提出時記載]',
+    '指導教員：[最終提出時記載]',
+    `著者：${meta.author || '[最終提出時記載]'}`,
+  ] : [
+    `提交日期：${today}（草稿 v${revLabel} / 最终提交前更新）`,
+    '学籍编号：[最终提交时填写]',
+    '专业・方向：[最终提交时填写]',
+    '指导教师：[最终提交时填写]',
+    `作者：${meta.author || '[最终提交时填写]'}`,
+  ];
+  for (const line of coverLines) {
+    sec1.push(docxPara(docxRun(line, {sz: 23}), {align: 'center', spacing: {before: 80, after: 80, line: 340}}));
+  }
+  const a4Margins = '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1701" w:right="1417" w:bottom="1701" w:left="1701" w:header="850" w:footer="850" w:gutter="0"/>';
+  sec1.push(docxSectBreak(`<w:sectPr><w:type w:val="nextPage"/>${a4Margins}</w:sectPr>`));
+
+  // ---- Section 2: Front Matter (要旨 / Abstract / 目次) ----
+  const sec2 = [];
+  const absHtml = payload.abstractsByLang?.[lang]?.html || '';
+  if (absHtml) {
+    const absDoc = parser.parseFromString(`<div>${absHtml}</div>`, 'text/html');
+    const absRoot = absDoc.body.firstElementChild;
+    let seenFirstH2 = false;
+    for (const el of absRoot.children) {
+      const tag = el.tagName.toLowerCase();
+      const txt = (el.textContent || '').trim();
+      if (!txt) continue;
+      if (tag === 'h2') {
+        const isEngAbs = /^abstract$/i.test(txt);
+        if (seenFirstH2 && isEngAbs) sec2.push(docxPageBreak());
+        seenFirstH2 = true;
+        sec2.push(docxPara(docxRun(txt, {eastAsia: '游ゴシック', sz: 28, bold: true}), {align: 'center', spacing: {before: 120, after: 320}}));
+      } else if (tag === 'p') {
+        const isKw = /^(キーワード|关键词|Keywords)\s*[:：]/i.test(txt);
+        const eng = isMostlyAscii(txt);
+        const runs = docxInlineFromDom(el, {sz: isKw ? 20 : 21});
+        sec2.push(docxPara(runs, {
+          style: (!isKw && !eng) ? 'BodyIndent' : 'Normal',
+          spacing: {before: isKw ? 240 : 0, after: 120, line: 340},
+          align: isKw ? 'left' : 'both',
+        }));
+      }
+    }
+    sec2.push(docxPageBreak());
+  }
+
+  // Automatic TOC field pre-populated with chapters & H2 headings
+  sec2.push(docxPara(docxRun(isJa ? '目次' : '目录', {eastAsia: '游ゴシック', sz: 28, bold: true}), {align: 'center', spacing: {before: 120, after: 320}}));
+  const tocLines = [];
+  for (const ch of chapters) {
+    tocLines.push({level: 1, text: ch.title});
+    for (const h of ch.headings || []) {
+      if (h.level === 2 && h.text) tocLines.push({level: 2, text: h.text});
+    }
+  }
+  sec2.push('<w:p><w:r><w:fldChar w:fldCharType="begin" w:dirty="true"/></w:r><w:r><w:instrText xml:space="preserve"> TOC \\o "1-3" \\h \\z \\u </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r></w:p>');
+  for (const item of tocLines) {
+    const isTop = item.level === 1;
+    sec2.push(docxPara(
+      docxRun(item.text, {eastAsia: isTop ? '游ゴシック' : '游明朝', sz: isTop ? 21 : 19, bold: isTop}),
+      {ind: isTop ? {left: 0} : {left: 360}, spacing: {before: isTop ? 120 : 20, after: isTop ? 40 : 20, line: 280}}
+    ));
+  }
+  sec2.push('<w:p><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>');
+  sec2.push(docxSectBreak(`<w:sectPr><w:footerReference w:type="default" r:id="rIdFooter1"/><w:type w:val="nextPage"/>${a4Margins}<w:pgNumType w:fmt="lowerRoman" w:start="1"/></w:sectPr>`));
+
+  // ---- Section 3: Body (ch01–ch08) + References/Appendices (ch99) ----
+  const sec3 = [];
+  for (let ci = 0; ci < chapters.length; ci++) {
+    const ch = chapters[ci];
+    const isRefCh = ch.id === 'ch99';
+    const doc = parser.parseFromString(`<div>${ch.html || ''}</div>`, 'text/html');
+    const root = doc.body.firstElementChild;
+    let firstH1Seen = false;
+    const walkBlock = el => {
+      if (!el || el.nodeType !== 1) return;
+      const tag = el.tagName.toLowerCase();
+      if (tag === 'hr') return;
+      if (tag === 'h1') {
+        const text = (el.textContent || '').trim();
+        if (!text) return;
+        firstH1Seen = true;
+        sec3.push(docxPara(docxRun(text, {eastAsia: '游ゴシック', sz: 28, bold: true}), {
+          style: 'Heading1',
+          pageBreakBefore: ci > 0,
+          spacing: {before: 120, after: 280, line: 340},
+        }));
+        return;
+      }
+      if (tag === 'h2') {
+        const text = (el.textContent || '').trim();
+        if (!text) return;
+        sec3.push(docxPara(docxRun(text, {eastAsia: '游ゴシック', sz: 24, bold: true}), {style: 'Heading2'}));
+        return;
+      }
+      if (tag === 'h3' || tag === 'h4') {
+        const text = (el.textContent || '').trim();
+        if (!text) return;
+        sec3.push(docxPara(docxRun(text, {eastAsia: '游ゴシック', sz: 21, bold: true}), {style: 'Heading3'}));
+        return;
+      }
+      if (tag === 'table') {
+        sec3.push(docxTableFromDom(el));
+        return;
+      }
+      if (tag === 'blockquote') {
+        const runs = docxInlineFromDom(el, {sz: 20});
+        if (runs) sec3.push(docxPara(runs, {style: 'Quote'}));
+        return;
+      }
+      if (tag === 'ul' || tag === 'ol') {
+        const ordered = tag === 'ol';
+        let idx = 1;
+        for (const li of el.children) {
+          if (li.tagName.toLowerCase() !== 'li') continue;
+          const prefix = ordered ? `${idx++}. ` : '・';
+          const runs = docxRun(prefix, {sz: 21}) + docxInlineFromDom(li, {sz: 21});
+          sec3.push(docxPara(runs, {ind: {left: 420, hanging: 210}, spacing: {before: 20, after: 40, line: 340}}));
+        }
+        return;
+      }
+      if (tag === 'p' || el.matches?.('.para, [data-pid]')) {
+        const pid = el.dataset?.pid;
+        const ov = pid ? getOverrideText(lang, pid) : undefined;
+        if (ov === '') return;
+        const rawText = (ov !== undefined ? ov : (el.textContent || '')).trim();
+        if (!rawText) return;
+        const runs = ov !== undefined ? docxInlineFromMarkdown(ov, {sz: 21}) : docxInlineFromDom(el, {sz: 21});
+        if (!runs) return;
+        if (/^表\s*\d+[-−]\d+/.test(rawText) || /^Table\s*\d+/i.test(rawText)) {
+          sec3.push(docxPara(runs, {style: 'Caption', keepNext: true, spacing: {before: 180, after: 60, line: 280}}));
+        } else if (/^図\s*\d+[-−]\d+/.test(rawText) || /^Figure\s*\d+/i.test(rawText)) {
+          sec3.push(docxPara(runs, {style: 'Caption', spacing: {before: 60, after: 180, line: 280}}));
+        } else if (isRefCh && /^\[\d+\]/.test(rawText)) {
+          sec3.push(docxPara(ov !== undefined ? docxInlineFromMarkdown(ov, {sz: 19}) : docxInlineFromDom(el, {sz: 19}), {style: 'RefItem'}));
+        } else {
+          const isKey = /^(キーワード|关键词|Keywords)\s*[:：]/i.test(rawText);
+          sec3.push(docxPara(runs, {style: (isKey || isMostlyAscii(rawText)) ? 'Normal' : 'BodyIndent'}));
+        }
+        return;
+      }
+      for (const child of el.children) walkBlock(child);
+    };
+    walkBlock(root);
+    if (!firstH1Seen && ch.title) {
+      sec3.push(docxPara(docxRun(ch.title, {eastAsia: '游ゴシック', sz: 28, bold: true}), {style: 'Heading1', pageBreakBefore: ci > 0}));
+    }
+  }
+  sec3.push(`<w:sectPr><w:headerReference w:type="default" r:id="rIdHeader1"/><w:footerReference w:type="default" r:id="rIdFooter1"/>${a4Margins}<w:pgNumType w:fmt="decimal" w:start="1"/></w:sectPr>`);
+
+  const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:docDefaults>
+    <w:rPrDefault><w:rPr>
+      <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="游明朝" w:cs="Times New Roman"/>
+      <w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="en-US" w:eastAsia="ja-JP"/>
+    </w:rPr></w:rPrDefault>
+    <w:pPrDefault><w:pPr><w:spacing w:after="100" w:line="360" w:lineRule="auto"/></w:pPr></w:pPrDefault>
+  </w:docDefaults>
+  <w:style w:type="paragraph" w:default="1" w:styleId="Normal">
+    <w:name w:val="Normal"/>
+    <w:pPr><w:jc w:val="both"/><w:spacing w:after="80" w:line="360" w:lineRule="auto"/></w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="BodyIndent">
+    <w:name w:val="BodyIndent"/><w:basedOn w:val="Normal"/>
+    <w:pPr><w:ind w:firstLineChars="100"/></w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Heading1">
+    <w:name w:val="heading 1"/><w:basedOn w:val="Normal"/>
+    <w:pPr><w:keepNext/><w:outlineLvl w:val="0"/><w:jc w:val="left"/><w:spacing w:before="120" w:after="240" w:line="320" w:lineRule="auto"/></w:pPr>
+    <w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="游ゴシック" w:cs="Times New Roman"/><w:b/><w:bCs/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Heading2">
+    <w:name w:val="heading 2"/><w:basedOn w:val="Normal"/>
+    <w:pPr><w:keepNext/><w:outlineLvl w:val="1"/><w:jc w:val="left"/><w:spacing w:before="240" w:after="100" w:line="300" w:lineRule="auto"/></w:pPr>
+    <w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="游ゴシック" w:cs="Times New Roman"/><w:b/><w:bCs/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Heading3">
+    <w:name w:val="heading 3"/><w:basedOn w:val="Normal"/>
+    <w:pPr><w:keepNext/><w:outlineLvl w:val="2"/><w:jc w:val="left"/><w:spacing w:before="160" w:after="60" w:line="300" w:lineRule="auto"/></w:pPr>
+    <w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="游ゴシック" w:cs="Times New Roman"/><w:b/><w:bCs/><w:sz w:val="21"/><w:szCs w:val="21"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Caption">
+    <w:name w:val="Caption"/><w:basedOn w:val="Normal"/>
+    <w:pPr><w:jc w:val="center"/><w:spacing w:before="120" w:after="80" w:line="280" w:lineRule="auto"/></w:pPr>
+    <w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="游ゴシック" w:cs="Times New Roman"/><w:b/><w:sz w:val="19"/><w:szCs w:val="19"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="RefItem">
+    <w:name w:val="RefItem"/><w:basedOn w:val="Normal"/>
+    <w:pPr><w:jc w:val="left"/><w:ind w:left="480" w:hanging="480"/><w:spacing w:after="60" w:line="300" w:lineRule="auto"/></w:pPr>
+    <w:rPr><w:sz w:val="19"/><w:szCs w:val="19"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Quote">
+    <w:name w:val="Quote"/><w:basedOn w:val="Normal"/>
+    <w:pPr><w:ind w:left="480" w:right="240"/><w:pBdr><w:left w:val="single" w:sz="12" w:space="8" w:color="888888"/></w:pBdr><w:spacing w:before="80" w:after="80" w:line="320" w:lineRule="auto"/></w:pPr>
+    <w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/><w:color w:val="333333"/></w:rPr>
+  </w:style>
+</w:styles>`;
+
+  const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <w:body>${sec1.join('')}${sec2.join('')}${sec3.join('')}</w:body>
+</w:document>`;
+
+  const headerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  ${docxPara(docxRun(fullTitle, {sz: 17, color: '666666'}), {align: 'right', spacing: {before: 0, after: 40}, bottomBorder: 4})}
+</w:hdr>`;
+
+  const footerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:p><w:pPr><w:jc w:val="center"/></w:pPr>
+    <w:r><w:rPr><w:sz w:val="19"/><w:color w:val="444444"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r>
+    <w:r><w:rPr><w:sz w:val="19"/><w:color w:val="444444"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>
+    <w:r><w:rPr><w:sz w:val="19"/><w:color w:val="444444"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r>
+    <w:r><w:rPr><w:sz w:val="19"/><w:color w:val="444444"/></w:rPr><w:t>1</w:t></w:r>
+    <w:r><w:rPr><w:sz w:val="19"/><w:color w:val="444444"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>
+  </w:p>
+</w:ftr>`;
+
+  const settingsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:updateFields w:val="true"/>
+</w:settings>`;
+
+  const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+  <Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>
+  <Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>
+  <Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>
+  <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
+</Types>`;
+
+  const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
+</Relationships>`;
+
+  const docRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+  <Relationship Id="rIdSettings" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>
+  <Relationship Id="rIdHeader1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>
+  <Relationship Id="rIdFooter1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>
+</Relationships>`;
+
+  const coreXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <dc:title>${xmlEsc(fullTitle)}</dc:title>
+  <dc:creator>${xmlEsc(meta.author || 'Author')}</dc:creator>
+  <dcterms:created xsi:type="dcterms:W3CDTF">${new Date().toISOString()}</dcterms:created>
+</cp:coreProperties>`;
+
+  return {
+    bytes: makeDocxZip([
+      {name: '[Content_Types].xml', content: contentTypesXml},
+      {name: '_rels/.rels', content: rootRelsXml},
+      {name: 'docProps/core.xml', content: coreXml},
+      {name: 'word/document.xml', content: docXml},
+      {name: 'word/styles.xml', content: stylesXml},
+      {name: 'word/settings.xml', content: settingsXml},
+      {name: 'word/header1.xml', content: headerXml},
+      {name: 'word/footer1.xml', content: footerXml},
+      {name: 'word/_rels/document.xml.rels', content: docRelsXml},
+    ]),
+    filename: `MasterThesis_${lang}_v${revLabel.replace(/[^A-Za-z0-9._-]/g, '_')}.docx`,
+  };
+}
+function exportWordDocx(langOverride) {
+  try {
+    const {bytes, filename} = buildThesisDocx(langOverride);
+    downloadFile(bytes, filename, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    announce(state.thesisLang === 'zh' ? `已导出 ${filename}` : `${filename} を出力しました`);
+  } catch (e) {
+    announce(state.thesisLang === 'zh' ? 'Word 导出失败' : 'Word 出力に失敗しました');
+  }
 }
 
 function exportMarkdown() {
