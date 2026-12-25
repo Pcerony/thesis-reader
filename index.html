@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f7f7f1">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-1+0fxAJvWusxJd8uKZJVfKikrAxPGBpG9L1wp9Lca1A='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-UZ4VWEB/TWXRU/nnOSO1poKsyz2+771CKrbx3eAEoL4='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -6674,7 +6674,7 @@ function docxPara(runsXml, opts = {}) {
     const attrs = [];
     if (sp.before != null) attrs.push(`w:before="${sp.before}"`);
     if (sp.after != null) attrs.push(`w:after="${sp.after}"`);
-    if (sp.line != null) attrs.push(`w:line="${sp.line}" w:lineRule="auto"`);
+    if (sp.line != null) attrs.push(`w:line="${sp.line}" w:lineRule="${sp.lineRule || 'auto'}"`);
     pPr.push(`<w:spacing ${attrs.join(' ')}/>`);
   }
   if (opts.ind) {
@@ -6694,7 +6694,9 @@ function docxPara(runsXml, opts = {}) {
     pPr.push(`<w:pBdr><w:bottom w:val="single" w:sz="${opts.bottomBorder}" w:space="4" w:color="${opts.borderColor || '333333'}"/></w:pBdr>`);
   }
   const prXml = pPr.length ? `<w:pPr>${pPr.join('')}</w:pPr>` : '';
-  return `<w:p>${prXml}${runsXml}</w:p>`;
+  const bmStart = opts.bookmark ? `<w:bookmarkStart w:id="${opts.bookmark.id}" w:name="${xmlEsc(opts.bookmark.name)}"/>` : '';
+  const bmEnd = opts.bookmark ? `<w:bookmarkEnd w:id="${opts.bookmark.id}"/>` : '';
+  return `<w:p>${pPr.length ? prXml : ''}${bmStart}${runsXml}${bmEnd}</w:p>`;
 }
 function docxPageBreak() {
   return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
@@ -7221,44 +7223,57 @@ function buildThesisDocx(langOverride) {
   const tblEntries = [];
   let figCounter = 0;
 
-  // ---- Section 1: Official Cover Page (表紙) ----
+  // ---- Section 1: Official Cover Page (R9.03 centered vertical format) ----
   const sec1 = [];
-  sec1.push(docxPara(docxRun(isJa ? '修 士 論 文' : '硕 士 学 位 论 文', {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 28, bold: true, spacingVal: 120}), {align: 'center', spacing: {before: 520, after: 480}}));
-  sec1.push(docxPara('', {spacing: {before: 120, after: 120}, bottomBorder: 6, borderColor: '2B3025'}));
-  sec1.push(docxPara(docxRun(mainTitle, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 28, bold: true}), {align: 'center', spacing: {before: 520, after: subTitle ? 180 : 520, line: 420}}));
+  const docTypeLabel = isJa ? '修 士 論 文' : '硕 士 学 位 论 文';
+  sec1.push(docxPara(docxRun(docTypeLabel, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 32, bold: true, spacingVal: 140}), {align: 'center', spacing: {before: 720, after: 240}}));
+  sec1.push(docxPara('', {spacing: {before: 40, after: 80}, ind: {left: 2200, right: 2200}, bottomBorder: 6, borderColor: '2B3025'}));
+  sec1.push(docxPara(docxRun(mainTitle, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 28, bold: true}), {align: 'center', spacing: {before: 320, after: subTitle ? 100 : 200, line: 380}}));
   if (subTitle) {
-    sec1.push(docxPara(docxRun(subTitle, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 24, bold: true}), {align: 'center', spacing: {before: 0, after: 520, line: 360}}));
+    sec1.push(docxPara(docxRun(subTitle, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 23, bold: true}), {align: 'center', spacing: {before: 0, after: 200, line: 320}}));
   }
-  sec1.push(docxPara('', {spacing: {before: 0, after: 1120}, bottomBorder: 6, borderColor: '2B3025'}));
-  const affText = String(meta.affiliation || '').replace(/\s*(修士論文|硕士论文)\s*$/, '').trim();
-  const coverRows = isJa ? [
-    ['提出日', `${today}（草稿 v${revLabel} / 最終提出時に更新）`],
-    ['所属', affText || '[最終提出時記載]'],
-    ['専攻・コース', '[最終提出時記載]'],
-    ['学生番号', '[最終提出時記載]'],
-    ['氏名', String(meta.author || '[最終提出時記載]')],
-    ['研究指導教員', '[最終提出時記載]'],
-  ] : [
-    ['提交日期', `${today}（草稿 v${revLabel} / 最终提交前更新）`],
-    ['所属', affText || '[最终提交时填写]'],
-    ['专业・方向', '[最终提交时填写]'],
-    ['学籍编号', '[最终提交时填写]'],
-    ['姓名', String(meta.author || '[最终提交时填写]')],
-    ['指导教师', '[最终提交时填写]'],
-  ];
-  const coverTbl = `<w:tbl><w:tblPr><w:tblW w:w="7000" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="none"/><w:bottom w:val="none"/><w:left w:val="none"/><w:right w:val="none"/><w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="2100"/><w:gridCol w:w="4900"/></w:tblGrid>${coverRows.map(([k, v]) => `<w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc><w:tcPr><w:tcW w:w="2100" w:type="dxa"/></w:tcPr>${docxPara(docxRun(k, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 22, bold: true}), {align: 'left', spacing: {before: 80, after: 80, line: 300}})}</w:tc><w:tc><w:tcPr><w:tcW w:w="4900" w:type="dxa"/></w:tcPr>${docxPara(docxRun(v, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 22}), {align: 'left', spacing: {before: 80, after: 80, line: 300}})}</w:tc></w:tr>`).join('')}</w:tbl>`;
-  sec1.push(coverTbl);
+  const titleEn = String(meta.titleEn || '').trim();
+  if (titleEn) {
+    const enParts = titleEn.split(/\s*[—―]\s*/).filter(Boolean);
+    const enMain = enParts[0] || titleEn;
+    const enSub = enParts.length > 1 ? '—' + enParts.slice(1).join('—') + (titleEn.endsWith('—') ? '—' : '') : '';
+    sec1.push(docxPara(docxRun(enMain, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 21}), {align: 'center', spacing: {before: 80, after: enSub ? 40 : 200, line: 280}}));
+    if (enSub) {
+      sec1.push(docxPara(docxRun(enSub, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 19, italic: true, color: '444444'}), {align: 'center', spacing: {before: 0, after: 200, line: 260}}));
+    }
+  }
+  sec1.push(docxPara('', {spacing: {before: 40, after: 1080}, ind: {left: 2200, right: 2200}, bottomBorder: 6, borderColor: '2B3025'}));
+  const affText = String(meta.university || meta.affiliation || '').replace(/\s*(修士論文|硕士论文)\s*$/, '').trim();
+  const coverLines = [
+    {text: affText, sz: 23, after: 60},
+    {text: String(meta.course || ''), sz: 23, after: 180},
+    {text: String(meta.enrollment || ''), sz: 21, after: 120},
+    {text: String(meta.studentId || ''), sz: 21, after: 220},
+    {text: String(meta.author || ''), sz: 25, bold: true, after: 50},
+    {text: String(meta.authorRomaji || ''), sz: 20, after: 220},
+    {text: String(meta.supervisor || ''), sz: 22, after: 560},
+    {text: String(meta.graduationDate || (isJa ? `2027 年 3 月（草稿 v${revLabel} / ${today}）` : `2027 年 3 月（草稿 v${revLabel} / ${today}）`)), sz: 23, after: 0},
+  ].filter(item => item.text && item.text.trim());
+  for (const item of coverLines) {
+    sec1.push(docxPara(docxRun(item.text, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: item.sz, bold: Boolean(item.bold)}), {align: 'center', spacing: {before: 0, after: item.after, line: 300}}));
+  }
   const a4Margins = '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1701" w:header="720" w:footer="720" w:gutter="0"/>';
   sec1.push(docxSectBreak(`<w:sectPr><w:type w:val="nextPage"/>${a4Margins}</w:sectPr>`));
 
-  // ---- Build Section 3 (Body) FIRST so Figure & Table Lists can populate Front Matter ----
+  // ---- Build Section 3 (Body) FIRST so Figure/Table Lists and TOC bookmarks populate Front Matter ----
   const sec3 = [];
+  const tocEntries = [];
+  let bmIdSeq = 0;
+  const nextBm = prefix => ({id: ++bmIdSeq, name: `${prefix}_${bmIdSeq}`});
   for (let ci = 0; ci < chapters.length; ci++) {
     const ch = chapters[ci];
-    const isRefCh = ch.id === 'ch99';
+    const isBackMatter = ch.id === 'ch99';
+    let inRefSection = false;
+    let inAckSection = false;
     const doc = parser.parseFromString(`<div>${ch.html || ''}</div>`, 'text/html');
     const root = doc.body.firstElementChild;
     let firstH1Seen = false;
+    let firstBmTopSeen = false;
     const walkBlock = el => {
       if (!el || el.nodeType !== 1) return;
       const tag = el.tagName.toLowerCase();
@@ -7269,22 +7284,57 @@ function buildThesisDocx(langOverride) {
         const text = (el.textContent || '').trim();
         if (!text) return;
         firstH1Seen = true;
+        if (isBackMatter) return; // Skip wrapper H1; promote each H2 inside ch99 to unnumbered top-level Heading1
+        const bm = nextBm(`ch_${ch.id}`);
+        tocEntries.push({level: 1, text, anchor: bm.name});
         sec3.push(docxPara(docxRun(text, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 28, bold: true}), {
           style: 'Heading1',
           pageBreakBefore: ci > 0,
+          bookmark: bm,
         }));
         return;
       }
       if (tag === 'h2') {
         const text = (el.textContent || '').trim();
         if (!text) return;
-        const isAppendix = /^付録\s*[A-ZＡ-Ｚ]|^附录\s*[A-Z]/i.test(text);
-        sec3.push(docxPara(docxRun(text, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 24, bold: true}), {style: 'Heading2', pageBreakBefore: isAppendix}));
+        if (isBackMatter) {
+          inRefSection = /^参考文献|^References/i.test(text);
+          inAckSection = /^(謝辞|致谢|Acknowledge)/i.test(text);
+          const bm = nextBm('bm_h1');
+          tocEntries.push({level: 1, text, anchor: bm.name});
+          const pBreak = ci > 0 || firstBmTopSeen;
+          firstBmTopSeen = true;
+          sec3.push(docxPara(docxRun(text, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 28, bold: true}), {
+            style: 'Heading1',
+            align: inAckSection ? 'center' : 'left',
+            pageBreakBefore: pBreak,
+            bookmark: bm,
+          }));
+          return;
+        }
+        const bm = nextBm(`h2_${ch.id}`);
+        tocEntries.push({level: 2, text, anchor: bm.name});
+        sec3.push(docxPara(docxRun(text, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 24, bold: true}), {
+          style: 'Heading2',
+          bookmark: bm,
+        }));
         return;
       }
       if (tag === 'h3' || tag === 'h4') {
         const text = (el.textContent || '').trim();
         if (!text) return;
+        if (isBackMatter && tag === 'h3') {
+          const isAppendixItem = /^(付録|附录)\s*[A-ZＡ-Ｚ]/i.test(text);
+          const isLaterAppendix = /^(付録|附录)\s*[B-ZＢ-Ｚ]/i.test(text);
+          const bm = nextBm('bm_h2');
+          if (isAppendixItem) tocEntries.push({level: 2, text, anchor: bm.name});
+          sec3.push(docxPara(docxRun(text, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 24, bold: true}), {
+            style: 'Heading2',
+            pageBreakBefore: isLaterAppendix,
+            bookmark: bm,
+          }));
+          return;
+        }
         sec3.push(docxPara(docxRun(text, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 21, bold: true}), {style: 'Heading3'}));
         return;
       }
@@ -7323,7 +7373,7 @@ function buildThesisDocx(langOverride) {
         for (const li of el.children) {
           if (li.tagName.toLowerCase() !== 'li') continue;
           const liText = (li.textContent || '').trim();
-          const isRefLi = isRefCh && (li.hasAttribute?.('data-reference-definition') || /^\[\d+\]/.test(liText));
+          const isRefLi = inRefSection && (li.hasAttribute?.('data-reference-definition') || /^\[\d+\]/.test(liText));
           if (isRefLi) {
             const runs = docxInlineFromDom(li, {sz: 19, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc});
             if (runs) sec3.push(docxPara(runs, {style: 'RefItem'}));
@@ -7343,6 +7393,10 @@ function buildThesisDocx(langOverride) {
         if (!rawText) return;
         if (/^(\[TODO-|TODO-[A-Z0-9])/i.test(rawText)) {
           sec3.push(docxPara(docxRun(rawText, {sz: 18, color: '5A5D54', eastAsia: fonts.headEa, ascii: fonts.bodyAc}), {style: 'EditorialNote'}));
+          return;
+        }
+        if (inAckSection && /^202\d\s*年/.test(rawText)) {
+          sec3.push(docxPara(docxRun(rawText, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 21}), {align: 'right', spacing: {before: 240, after: 0, line: 340, lineRule: 'exact'}}));
           return;
         }
         // Split <p class="caption-line"><strong>図X-Y ...</strong> note...</p> into clean caption + muted note
@@ -7379,11 +7433,13 @@ function buildThesisDocx(langOverride) {
         } else if (isFigureCaption(el, rawText)) {
           figEntries.push(rawText);
           sec3.push(docxPara(docxRun(rawText, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 19, bold: true}), {style: 'FigureCaption'}));
-        } else if (isRefCh && /^\[\d+\]/.test(rawText)) {
+        } else if (inRefSection && /^\[\d+\]/.test(rawText)) {
           sec3.push(docxPara(ov !== undefined ? docxInlineFromMarkdown(ov, {sz: 19, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc}) : docxInlineFromDom(el, {sz: 19, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc}), {style: 'RefItem'}));
         } else {
           const isKey = /^(キーワード|关键词|Keywords)\s*[:：]/i.test(rawText);
-          sec3.push(docxPara(runs, {style: (isKey || isMostlyAscii(rawText)) ? 'Normal' : 'BodyIndent'}));
+          const pOpts = {style: (isKey || isMostlyAscii(rawText)) ? 'Normal' : 'BodyIndent'};
+          if (inAckSection) pOpts.spacing = {before: 0, after: 65, line: 340, lineRule: 'exact'};
+          sec3.push(docxPara(runs, pOpts));
         }
         return;
       }
@@ -7396,7 +7452,10 @@ function buildThesisDocx(langOverride) {
           sec3.push(docxPara(docxRun(rawText, {sz: 18, color: '5A5D54', eastAsia: fonts.headEa, ascii: fonts.bodyAc}), {style: 'EditorialNote'}));
           return;
         }
-        // Split <p class="caption-line"><strong>図X-Y ...</strong> note...</p> into clean caption + muted note
+        if (inAckSection && /^202\d\s*年/.test(rawText)) {
+          sec3.push(docxPara(docxRun(rawText, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 21}), {align: 'right', spacing: {before: 240, after: 0, line: 340, lineRule: 'exact'}}));
+          return;
+        }
         const firstStrong = (ov === undefined && el.classList?.contains('caption-line'))
           ? Array.from(el.children || []).find(c => ['STRONG', 'B'].includes(c.tagName))
           : null;
@@ -7423,14 +7482,20 @@ function buildThesisDocx(langOverride) {
         const runs = ov !== undefined
           ? docxInlineFromMarkdown(ov, {sz: 21, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc})
           : docxInlineFromDom(el, {sz: 21, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc});
-        if (runs) sec3.push(docxPara(runs, {style: isMostlyAscii(rawText) ? 'Normal' : 'BodyIndent'}));
+        if (runs) {
+          const pOpts = {style: isMostlyAscii(rawText) ? 'Normal' : 'BodyIndent'};
+          if (inAckSection) pOpts.spacing = {before: 0, after: 65, line: 340, lineRule: 'exact'};
+          sec3.push(docxPara(runs, pOpts));
+        }
         return;
       }
       for (const child of el.children) walkBlock(child);
     };
     walkBlock(root);
-    if (!firstH1Seen && ch.title) {
-      sec3.push(docxPara(docxRun(ch.title, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 28, bold: true}), {style: 'Heading1', pageBreakBefore: ci > 0}));
+    if (!firstH1Seen && !isBackMatter && ch.title) {
+      const bm = nextBm(`ch_${ch.id}`);
+      tocEntries.unshift({level: 1, text: ch.title, anchor: bm.name});
+      sec3.push(docxPara(docxRun(ch.title, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 28, bold: true}), {style: 'Heading1', pageBreakBefore: ci > 0, bookmark: bm}));
     }
   }
   sec3.push(`<w:sectPr><w:headerReference w:type="default" r:id="rIdHeader1"/><w:footerReference w:type="default" r:id="rIdFooter1"/>${a4Margins}<w:pgNumType w:fmt="decimal" w:start="1"/></w:sectPr>`);
@@ -7450,7 +7515,8 @@ function buildThesisDocx(langOverride) {
         const isEngAbs = /^abstract$/i.test(txt);
         if (seenFirstH2 && isEngAbs) sec2.push(docxPageBreak());
         seenFirstH2 = true;
-        sec2.push(docxPara(docxRun(txt, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 28, bold: true}), {align: 'center', spacing: {before: 120, after: 300}}));
+        const bm = nextBm('fm');
+        sec2.push(docxPara(docxRun(txt, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 28, bold: true}), {style: 'Heading1', align: 'center', spacing: {before: 120, after: 300}, bookmark: bm}));
       } else if (tag === 'p') {
         const isKw = /^(キーワード|关键词|Keywords)\s*[:：]/i.test(txt);
         const eng = isMostlyAscii(txt);
@@ -7465,27 +7531,24 @@ function buildThesisDocx(langOverride) {
     sec2.push(docxPageBreak());
   }
 
-  // Table of Contents (with right-aligned dot-leader tab stops + Word auto TOC field)
+  // Table of Contents (clickable internal hyperlinks + right-aligned dot-leader + PAGEREF fields)
   sec2.push(docxPara(docxRun(isJa ? '目次' : '目录', {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 28, bold: true}), {align: 'center', spacing: {before: 80, after: 220}}));
-  const tocLines = [];
-  for (const ch of chapters) {
-    tocLines.push({level: 1, text: ch.title});
-    for (const h of ch.headings || []) {
-      if (h.level === 2 && h.text) tocLines.push({level: 2, text: h.text});
-    }
-  }
-  sec2.push('<w:p><w:r><w:fldChar w:fldCharType="begin" w:dirty="true"/></w:r><w:r><w:instrText xml:space="preserve"> TOC \\o "1-3" \\h \\z \\u </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r></w:p>');
   const tocTabs = [{val: 'right', leader: 'dot', pos: 8788}];
-  for (const item of tocLines) {
+  for (const item of tocEntries) {
     const isTop = item.level === 1;
-    sec2.push(docxPara(
-      docxRun(item.text, {eastAsia: isTop ? fonts.headEa : fonts.bodyEa, ascii: fonts.bodyAc, sz: isTop ? 20 : 18, bold: isTop}) +
+    const linkInner =
+      docxRun(item.text, {eastAsia: isTop ? fonts.headEa : fonts.bodyEa, ascii: fonts.bodyAc, sz: isTop ? 19 : 17, bold: isTop, color: isTop ? '1A1D16' : '2B3025'}) +
       '<w:r><w:tab/></w:r>' +
-      docxRun('—', {sz: 17, color: '888888'}),
-      {tabs: tocTabs, ind: isTop ? {left: 0} : {left: 340}, spacing: {before: isTop ? 80 : 12, after: isTop ? 24 : 12, line: 245}}
+      `<w:r><w:rPr><w:rFonts w:ascii="${fonts.bodyAc}" w:hAnsi="${fonts.bodyAc}"/><w:sz w:val="17"/><w:color w:val="444444"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r>` +
+      `<w:r><w:instrText xml:space="preserve"> PAGEREF ${xmlEsc(item.anchor)} \\h </w:instrText></w:r>` +
+      '<w:r><w:fldChar w:fldCharType="separate"/></w:r>' +
+      `<w:r><w:rPr><w:rFonts w:ascii="${fonts.bodyAc}" w:hAnsi="${fonts.bodyAc}"/><w:sz w:val="17"/><w:color w:val="444444"/></w:rPr><w:t>1</w:t></w:r>` +
+      '<w:r><w:fldChar w:fldCharType="end"/></w:r>';
+    sec2.push(docxPara(
+      `<w:hyperlink w:anchor="${xmlEsc(item.anchor)}" w:history="1">${linkInner}</w:hyperlink>`,
+      {tabs: tocTabs, ind: isTop ? {left: 0} : {left: 340}, spacing: {before: isTop ? 64 : 10, after: isTop ? 18 : 10, line: 235}}
     ));
   }
-  sec2.push('<w:p><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>');
 
   if (figEntries.length || tblEntries.length) {
     sec2.push(docxPageBreak());
