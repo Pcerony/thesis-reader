@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f7f7f1">
 <link rel="icon" href="data:,">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-UZ4VWEB/TWXRU/nnOSO1poKsyz2+771CKrbx3eAEoL4='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-elk8wo8yDLlLJ9vIuIw2uDGt22oEKUNhdDA9mcvFG4M='; style-src 'unsafe-inline'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <title>限定閲覧</title>
 <style>
@@ -6622,8 +6622,23 @@ function docxRun(text, opts = {}) {
     return `<w:r>${prXml}${br}${t}</w:r>`;
   }).join('');
 }
+function stripDocxGates(text) {
+  let s = String(text || '');
+  if (!s) return '';
+  s = s.replace(/\s*なお、正式な発表番号・巻号頁は大会目録等での最終確認を残している（C-001）。/g, '');
+  s = s.replace(/\s*正式发表编号与卷期页码将在学会会议录等资料中作最终核对（C-001）。/g, '');
+  s = s.replace(/\s*\[TODO-C001\][^。.]*[。.]?/g, '');
+  s = s.replace(/\s*\[TODO-ETHICS[^\]]*\][^。.]*[。.]?/g, '');
+  s = s.replace(/\s*\[TODO-C009[^\]]*\][^。.]*[。.]?/g, '');
+  s = s.replace(/\[TODO-C006\/C007\]\s*/g, '');
+  s = s.replace(/\[TODO-[^\]]*\]\s*/g, '');
+  s = s.replace(/\s*[（(]C-0\d\d[^）)]*[）)]/g, '');
+  s = s.replace(/^\s*C-0\d\d\s*$/g, '');
+  s = s.replace(/\s*\bC-0\d\d\b/g, '');
+  return s;
+}
 function docxInlineFromMarkdown(md, baseOpts = {}) {
-  const src = String(md || '');
+  const src = baseOpts.stripGates ? stripDocxGates(md) : String(md || '');
   const re = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*)/g;
   let out = '', last = 0, m;
   while ((m = re.exec(src))) {
@@ -6639,12 +6654,15 @@ function docxInlineFromMarkdown(md, baseOpts = {}) {
 }
 function docxInlineFromDom(node, opts = {}) {
   if (!node) return '';
-  if (node.nodeType === 3) return docxRun(node.nodeValue || '', opts);
+  if (node.nodeType === 3) {
+    const val = opts.stripGates ? stripDocxGates(node.nodeValue || '') : (node.nodeValue || '');
+    return val ? docxRun(val, opts) : '';
+  }
   if (node.nodeType !== 1) return '';
   const tag = node.tagName.toLowerCase();
   if (tag === 'button' || tag === 'svg' || tag === 'script' || tag === 'style') return '';
   const cls = node.className || '';
-  if (typeof cls === 'string' && /(rating-|annot-ctrl|annot-trigger|inline-note|bracket-)/.test(cls)) return '';
+  if (typeof cls === 'string' && /(rating-|annot-ctrl|annot-trigger|inline-note|bracket-|todo-pill)/.test(cls)) return '';
   if (tag === 'br') return '<w:r><w:br/></w:r>';
   const next = {...opts};
   if (tag === 'strong' || tag === 'b') next.bold = true;
@@ -7252,7 +7270,7 @@ function buildThesisDocx(langOverride) {
     {text: String(meta.author || ''), sz: 25, bold: true, after: 50},
     {text: String(meta.authorRomaji || ''), sz: 20, after: 220},
     {text: String(meta.supervisor || ''), sz: 22, after: 560},
-    {text: String(meta.graduationDate || (isJa ? `2027 年 3 月（草稿 v${revLabel} / ${today}）` : `2027 年 3 月（草稿 v${revLabel} / ${today}）`)), sz: 23, after: 0},
+    {text: String(meta.graduationDate || '2027 年 3 月'), sz: 23, after: 0},
   ].filter(item => item.text && item.text.trim());
   for (const item of coverLines) {
     sec1.push(docxPara(docxRun(item.text, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: item.sz, bold: Boolean(item.bold)}), {align: 'center', spacing: {before: 0, after: item.after, line: 300}}));
@@ -7265,12 +7283,27 @@ function buildThesisDocx(langOverride) {
   const tocEntries = [];
   let bmIdSeq = 0;
   const nextBm = prefix => ({id: ++bmIdSeq, name: `${prefix}_${bmIdSeq}`});
+  const docRootClean = doc => {
+    for (const pill of Array.from(doc.querySelectorAll('.todo-pill'))) {
+      const ptxt = (pill.textContent || '').trim();
+      const next = pill.nextSibling;
+      if (next && next.nodeType === 3) {
+        if (/^TODO-(C001|ETHICS|C009)\b(?!:)/i.test(ptxt)) {
+          next.nodeValue = String(next.nodeValue || '').replace(/^\s*[^。.]*[。.]?\s*/, '');
+        } else if (/^TODO-C006\/C007\b/i.test(ptxt)) {
+          next.nodeValue = String(next.nodeValue || '').replace(/^\s+/, '');
+        }
+      }
+      pill.remove();
+    }
+  };
   for (let ci = 0; ci < chapters.length; ci++) {
     const ch = chapters[ci];
     const isBackMatter = ch.id === 'ch99';
     let inRefSection = false;
     let inAckSection = false;
     const doc = parser.parseFromString(`<div>${ch.html || ''}</div>`, 'text/html');
+    docRootClean(doc);
     const root = doc.body.firstElementChild;
     let firstH1Seen = false;
     let firstBmTopSeen = false;
@@ -7372,14 +7405,15 @@ function buildThesisDocx(langOverride) {
         let idx = 1;
         for (const li of el.children) {
           if (li.tagName.toLowerCase() !== 'li') continue;
-          const liText = (li.textContent || '').trim();
+          const liText = stripDocxGates(li.textContent || '').trim();
+          if (!liText) continue;
           const isRefLi = inRefSection && (li.hasAttribute?.('data-reference-definition') || /^\[\d+\]/.test(liText));
           if (isRefLi) {
-            const runs = docxInlineFromDom(li, {sz: 19, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc});
+            const runs = docxInlineFromDom(li, {sz: 19, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc, stripGates: true});
             if (runs) sec3.push(docxPara(runs, {style: 'RefItem'}));
           } else {
             const prefix = ordered ? `${idx++}. ` : '・';
-            const runs = docxRun(prefix, {sz: 21, eastAsia: fonts.bodyEa, ascii: fonts.bodyAc}) + docxInlineFromDom(li, {sz: 21, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc});
+            const runs = docxRun(prefix, {sz: 21, eastAsia: fonts.bodyEa, ascii: fonts.bodyAc}) + docxInlineFromDom(li, {sz: 21, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc, stripGates: true});
             sec3.push(docxPara(runs, {ind: {left: 420, hanging: 210}, spacing: {before: 20, after: 40, line: 300}}));
           }
         }
@@ -7389,12 +7423,9 @@ function buildThesisDocx(langOverride) {
         const pid = el.dataset?.pid || el.closest?.('[data-pid]')?.dataset?.pid;
         const ov = pid ? getOverrideText(lang, pid) : undefined;
         if (ov === '') return;
-        const rawText = (ov !== undefined ? ov : (el.textContent || '')).trim();
+        const rawText = stripDocxGates(ov !== undefined ? ov : (el.textContent || '')).trim();
         if (!rawText) return;
-        if (/^(\[TODO-|TODO-[A-Z0-9])/i.test(rawText)) {
-          sec3.push(docxPara(docxRun(rawText, {sz: 18, color: '5A5D54', eastAsia: fonts.headEa, ascii: fonts.bodyAc}), {style: 'EditorialNote'}));
-          return;
-        }
+        if (/^(\[TODO-|TODO-[A-Z0-9])/i.test((ov !== undefined ? ov : (el.textContent || '')).trim())) return;
         if (inAckSection && /^202\d\s*年/.test(rawText)) {
           sec3.push(docxPara(docxRun(rawText, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 21}), {align: 'right', spacing: {before: 240, after: 0, line: 340, lineRule: 'exact'}}));
           return;
@@ -7424,8 +7455,8 @@ function buildThesisDocx(langOverride) {
           }
         }
         const runs = ov !== undefined
-          ? docxInlineFromMarkdown(ov, {sz: 21, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc})
-          : docxInlineFromDom(el, {sz: 21, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc});
+          ? docxInlineFromMarkdown(ov, {sz: 21, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc, stripGates: true})
+          : docxInlineFromDom(el, {sz: 21, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc, stripGates: true});
         if (!runs) return;
         if (isTableCaption(el, rawText)) {
           tblEntries.push(rawText);
@@ -7434,7 +7465,7 @@ function buildThesisDocx(langOverride) {
           figEntries.push(rawText);
           sec3.push(docxPara(docxRun(rawText, {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 19, bold: true}), {style: 'FigureCaption'}));
         } else if (inRefSection && /^\[\d+\]/.test(rawText)) {
-          sec3.push(docxPara(ov !== undefined ? docxInlineFromMarkdown(ov, {sz: 19, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc}) : docxInlineFromDom(el, {sz: 19, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc}), {style: 'RefItem'}));
+          sec3.push(docxPara(ov !== undefined ? docxInlineFromMarkdown(ov, {sz: 19, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc, stripGates: true}) : docxInlineFromDom(el, {sz: 19, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc, stripGates: true}), {style: 'RefItem'}));
         } else {
           const isKey = /^(キーワード|关键词|Keywords)\s*[:：]/i.test(rawText);
           const pOpts = {style: (isKey || isMostlyAscii(rawText)) ? 'Normal' : 'BodyIndent'};
@@ -7446,12 +7477,10 @@ function buildThesisDocx(langOverride) {
       if (tag === 'div' && el.dataset?.pid && !el.querySelector('table, ul, ol, blockquote, h1, h2, h3, h4, p, pre, .table-wrap')) {
         const ov = getOverrideText(lang, el.dataset.pid);
         if (ov === '') return;
-        const rawText = (ov !== undefined ? ov : (el.textContent || '')).trim();
+        const origDivText = (ov !== undefined ? ov : (el.textContent || '')).trim();
+        if (/^(\[TODO-|TODO-[A-Z0-9])/i.test(origDivText)) return;
+        const rawText = stripDocxGates(origDivText).trim();
         if (!rawText) return;
-        if (/^(\[TODO-|TODO-[A-Z0-9])/i.test(rawText)) {
-          sec3.push(docxPara(docxRun(rawText, {sz: 18, color: '5A5D54', eastAsia: fonts.headEa, ascii: fonts.bodyAc}), {style: 'EditorialNote'}));
-          return;
-        }
         if (inAckSection && /^202\d\s*年/.test(rawText)) {
           sec3.push(docxPara(docxRun(rawText, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 21}), {align: 'right', spacing: {before: 240, after: 0, line: 340, lineRule: 'exact'}}));
           return;
@@ -7480,8 +7509,8 @@ function buildThesisDocx(langOverride) {
           }
         }
         const runs = ov !== undefined
-          ? docxInlineFromMarkdown(ov, {sz: 21, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc})
-          : docxInlineFromDom(el, {sz: 21, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc});
+          ? docxInlineFromMarkdown(ov, {sz: 21, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc, stripGates: true})
+          : docxInlineFromDom(el, {sz: 21, eastAsia: fonts.bodyEa, headEa: fonts.headEa, ascii: fonts.bodyAc, stripGates: true});
         if (runs) {
           const pOpts = {style: isMostlyAscii(rawText) ? 'Normal' : 'BodyIndent'};
           if (inAckSection) pOpts.spacing = {before: 0, after: 65, line: 340, lineRule: 'exact'};
@@ -7550,21 +7579,6 @@ function buildThesisDocx(langOverride) {
     ));
   }
 
-  if (figEntries.length || tblEntries.length) {
-    sec2.push(docxPageBreak());
-    if (figEntries.length) {
-      sec2.push(docxPara(docxRun(isJa ? '図目次' : '图目录', {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 22, bold: true}), {align: 'left', spacing: {before: 40, after: 100}, bottomBorder: 6, borderColor: '2B3025'}));
-      for (const ft of figEntries) {
-        sec2.push(docxPara(docxRun(ft, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 17}), {spacing: {before: 14, after: 14, line: 220}}));
-      }
-    }
-    if (tblEntries.length) {
-      sec2.push(docxPara(docxRun(isJa ? '表目次' : '表目录', {eastAsia: fonts.headEa, ascii: fonts.bodyAc, sz: 22, bold: true}), {align: 'left', spacing: {before: figEntries.length ? 180 : 40, after: 100}, bottomBorder: 6, borderColor: '2B3025'}));
-      for (const tt of tblEntries) {
-        sec2.push(docxPara(docxRun(tt, {eastAsia: fonts.bodyEa, ascii: fonts.bodyAc, sz: 17}), {spacing: {before: 12, after: 12, line: 215}}));
-      }
-    }
-  }
   sec2.push(docxSectBreak(`<w:sectPr><w:footerReference w:type="default" r:id="rIdFooter1"/><w:type w:val="nextPage"/>${a4Margins}<w:pgNumType w:fmt="lowerRoman" w:start="1"/></w:sectPr>`));
 
   const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -7721,7 +7735,14 @@ function buildThesisDocx(langOverride) {
       {name: 'word/_rels/document.xml.rels', content: docRelsXml},
       ...mediaFiles,
     ]),
-    filename: `MasterThesis_${lang}_v${revLabel.replace(/[^A-Za-z0-9._-]/g, '_')}.docx`,
+    filename: (() => {
+      const idTok = String(meta.studentId || '').trim().split(/[\s　]+/).pop() || '';
+      const nameTok = String(meta.author || '').replace(/[\s　]+/g, '');
+      if (idTok && nameTok && !/[［\[]/.test(idTok + nameTok)) {
+        return `${idTok}_${nameTok}_${isJa ? '修士論文' : '硕士论文'}.docx`;
+      }
+      return `MasterThesis_${lang}.docx`;
+    })(),
   };
 }
 function exportWordDocx(langOverride) {
